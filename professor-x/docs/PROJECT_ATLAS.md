@@ -15,8 +15,14 @@ Status legend: ACTIVE · NEXT · BUILT · VALIDATED · PARKED · SHELVED(evidenc
   Refs: MILESTONE.md, memory: local_models_mission_and_ux, milestone_north_star.
 
 ## 1. SELF-IMPROVEMENT LEVERS (the MHE portfolio — all stay alive)
-- **Lever 1 Parametric / weights** — distillation flywheel. ACTIVE (un-paused 2026-06-21 after the
-  corrupt-GGUF find; clean distilled 0.40 > stock 0.30). Resume: re-quant from f16 + K-pass gate.
+- **Lever 1 Parametric / weights** — distillation flywheel. **SHELVED 2026-06-26 (hardware/data-blocked,
+  6-strike evidence) — NOT deleted.** Across 6 honest attempts (turn-1 → distilled-clean → p3 → p4 → p5
+  → p6) distillation never beat stock. p6 (on-policy + gold-teacher) FIXED adherence (made_edit 100%)
+  but pass@1 0.438 < stock 0.562 on held-out MBPP — small-corpus SFT degrades the base. Root cause:
+  stock qwen3:8b is already heavily Qwen-distilled; can't out-distill it with ~hundreds of examples and
+  no stronger LIVE teacher (32b ~46min/task, 14b-coder ~21min/task = intractable on 12GB). **The base 8b
+  is the capability ceiling for this hardware.** RESUME only with a 24GB GPU (live 32b teacher) or a much
+  larger diverse corpus. Verdict: docs/research/2026-06-26-VERDICT-distillation-shelved-6-strikes.md.
   ❌ **RESOLVED (2026-06-22, TGC gate): the "0.40 > 0.30" un-pause claim is FALSE.** D-integration ran
   the trust gate on the recipe-fixed `profx-distilled-p3`: held-out renamed-anchor pass@1 (K=3) =
   **0.238 (p3) vs 0.500 (stock qwen3:8b) → −0.262, REJECT** (does not generalize; 26pts worse than
