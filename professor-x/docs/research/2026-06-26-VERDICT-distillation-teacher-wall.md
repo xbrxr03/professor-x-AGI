@@ -41,3 +41,18 @@ renamed anchors (in-distribution: does distillation work AT ALL?) AND family anc
 ## The moat is intact regardless
 TGC trust-gate (rejected 5 candidates honestly) + Living Verifier (codebook-growth + auto-minter) +
 the 946-task offline benchmark are real, working contributions independent of the weights lever.
+
+---
+## UPDATE: 14b-coder teacher also intractable via the harness (2026-06-26)
+qwen2.5-coder:14b (fits 12GB) smoke = **1274s (~21 min) for ONE task, also FAILED (0/1).** The
+bottleneck isn't raw inference — it's the **agentic loop**: coder models aren't tuned for the ReAct/
+native-tool format, so they thrash to max-steps. So BOTH teacher-via-harness paths (32b, 14b) are dead
+on a 3060: you can't cheaply collect teacher trajectories by running a stronger model through the slow
+multi-step harness. → **gold-synth is the only tractable teacher** (bypasses teacher inference; uses the
+MBPP reference solutions we already have).
+
+## Phase C launched: p6 = on-policy + gold-teacher
+Combined corpus = 135 on-policy (adherence) + 400 gold-synth (capability) = 535 examples. Training p6
+now. Gate plan: made_edit% + pass@1 on (a) held-out MBPP slice (in-distribution: did gold-teaching add
+general capability?) and (b) family anchors (transfer). This is the last tractable distillation lever;
+its result is the earned verdict either way.
