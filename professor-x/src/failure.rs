@@ -138,9 +138,9 @@ pub fn extract_failure_class(raw: &str) -> Option<FailureClass> {
 pub fn target_component_class(class: FailureClass) -> &'static str {
     match class {
         FailureClass::Context => "HarnessConfig",
-        FailureClass::ToolSelection
-        | FailureClass::ToolExecution
-        | FailureClass::PolicyDenied => "SkillDefinition",
+        FailureClass::ToolSelection | FailureClass::ToolExecution | FailureClass::PolicyDenied => {
+            "SkillDefinition"
+        }
         FailureClass::Retrieval
         | FailureClass::Reasoning
         | FailureClass::MaxSteps
@@ -202,10 +202,25 @@ mod tests {
     fn failure_class_routes_to_the_right_component_class() {
         // Tool-choice/execution failures want a reusable skill; budget failures want config;
         // everything else wants global system-prompt guidance.
-        assert_eq!(target_component_class(FailureClass::ToolExecution), "SkillDefinition");
-        assert_eq!(target_component_class(FailureClass::ToolSelection), "SkillDefinition");
-        assert_eq!(target_component_class(FailureClass::Context), "HarnessConfig");
-        assert_eq!(target_component_class(FailureClass::Reasoning), "SystemPrompt");
-        assert_eq!(target_component_class(FailureClass::MaxSteps), "SystemPrompt");
+        assert_eq!(
+            target_component_class(FailureClass::ToolExecution),
+            "SkillDefinition"
+        );
+        assert_eq!(
+            target_component_class(FailureClass::ToolSelection),
+            "SkillDefinition"
+        );
+        assert_eq!(
+            target_component_class(FailureClass::Context),
+            "HarnessConfig"
+        );
+        assert_eq!(
+            target_component_class(FailureClass::Reasoning),
+            "SystemPrompt"
+        );
+        assert_eq!(
+            target_component_class(FailureClass::MaxSteps),
+            "SystemPrompt"
+        );
     }
 }

@@ -260,8 +260,9 @@ impl ToolExecutor {
                 Ok(ToolDispatch::output(entries.join("\n")))
             }
             "fs.write" => {
-                let path = req_str(&action.params, "path")?;
-                let content = req_str(&action.params, "content")?;
+                let params = normalize_nested_object_input(&action.params);
+                let path = req_str(&params, "path")?;
+                let content = req_str(&params, "content")?;
                 let resolved_path = resolve_workspace_path(&self.workspace_root, path);
                 let existed = resolved_path.exists();
                 let old = if existed {
@@ -297,11 +298,15 @@ impl ToolExecutor {
                 Ok(ToolDispatch::output(summary))
             }
             "fs.hash_edit" => {
-                let path = req_str(&action.params, "path")?;
-                let line = req_usize(&action.params, "line")?;
-                let hash = req_str(&action.params, "hash")?;
-                let new_text = req_str(&action.params, "new_text")?;
-                let mode = action.params["mode"].as_str().unwrap_or("apply");
+                let params = normalize_nested_object_input(&action.params);
+                let path = req_str(&params, "path")?;
+                let line = req_usize(&params, "line")?;
+                let hash = params
+                    .get("hash")
+                    .and_then(|value| value.as_str())
+                    .unwrap_or("");
+                let new_text = req_str(&params, "new_text")?;
+                let mode = params["mode"].as_str().unwrap_or("apply");
                 if !matches!(mode, "check" | "apply") {
                     anyhow::bail!("fs.hash_edit mode must be 'check' or 'apply'");
                 }
@@ -332,7 +337,9 @@ impl ToolExecutor {
                     .unwrap_or_default();
                 Ok(ToolDispatch::with_artifact(
                     format!(
-                        "hash_edit {mode} {path} line {line} — {}; verified={}{}",
+                        "hash_edit {mode} {path} line {}{} — {}; verified={}{}",
+                        outcome.applied_line,
+                        outcome.note,
                         diff_summary(&outcome.before, &outcome.after),
                         verification.check,
                         checkpoint_suffix
@@ -341,13 +348,14 @@ impl ToolExecutor {
                 ))
             }
             "fs.replace" => {
-                let path = req_str(&action.params, "path")?;
-                let old = req_str(&action.params, "old")?;
-                let new = req_str(&action.params, "new")?;
+                let params = normalize_nested_object_input(&action.params);
+                let path = req_str(&params, "path")?;
+                let old = req_str(&params, "old")?;
+                let new = req_str(&params, "new")?;
                 if old.is_empty() {
                     anyhow::bail!("fs.replace requires non-empty 'old' text");
                 }
-                let mode = action.params["mode"].as_str().unwrap_or("apply");
+                let mode = params["mode"].as_str().unwrap_or("apply");
                 if !matches!(mode, "check" | "apply") {
                     anyhow::bail!("fs.replace mode must be 'check' or 'apply'");
                 }
@@ -1186,6 +1194,46 @@ fn req_str<'a>(p: &'a serde_json::Value, key: &str) -> Result<&'a str> {
         .ok_or_else(|| anyhow::anyhow!("missing param '{key}'"))
 }
 
+fn normalize_nested_object_input(params: &serde_json::Value) -> serde_json::Value {
+    let Some(input) = params.get("input") else {
+        return params.clone();
+    };
+    let nested = match input {
+        serde_json::Value::Object(map) => serde_json::Value::Object(map.clone()),
+        serde_json::Value::String(raw) => match parse_nested_object_input(raw) {
+            Some(value) => value,
+            None => return params.clone(),
+        },
+        _ => return params.clone(),
+    };
+    let mut merged = match nested {
+        serde_json::Value::Object(map) => map,
+        _ => return params.clone(),
+    };
+    if let Some(existing) = params.as_object() {
+        for (key, value) in existing {
+            if key != "input" {
+                merged.entry(key.clone()).or_insert_with(|| value.clone());
+            }
+        }
+    }
+    serde_json::Value::Object(merged)
+}
+
+fn parse_nested_object_input(raw: &str) -> Option<serde_json::Value> {
+    if let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(raw) {
+        return Some(serde_json::Value::Object(map));
+    }
+    // Weak local models often emit JSON-like strings with invalid `\'` escapes inside a JSON
+    // string value. Removing the backslash preserves the intended literal `'` and lets the
+    // nested object decode without widening behavior for unrelated malformed payloads.
+    let repaired = raw.replace("\\'", "'");
+    match serde_json::from_str::<serde_json::Value>(&repaired) {
+        Ok(serde_json::Value::Object(map)) => Some(serde_json::Value::Object(map)),
+        _ => None,
+    }
+}
+
 fn req_string_array(p: &serde_json::Value, key: &str) -> Result<Vec<String>> {
     let values = p[key]
         .as_array()
@@ -1864,6 +1912,143 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(root.join("src/lib.rs")).unwrap(),
             "pub fn y() {}\n"
+        );
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn fs_hash_edit_accepts_missing_hash_with_line_fallback() {
+        let root = temp_workspace();
+        std::fs::write(root.join("src/lib.rs"), "pub fn x() {}\n").unwrap();
+        let registry = Arc::new(std::sync::RwLock::new(ToolRegistry::new()));
+        let executor = ToolExecutor::new(registry).with_workspace_root(root.clone());
+
+        let res = executor
+            .execute(&Action {
+                tool_name: "fs.hash_edit".to_string(),
+                params: json!({
+                    "path": "src/lib.rs",
+                    "line": 1,
+                    "new_text": "pub fn y() {}",
+                    "mode": "apply",
+                }),
+                risk_score: 40,
+            })
+            .await;
+        assert!(
+            res.success,
+            "missing hash should fall back to line apply: {:?}",
+            res.error
+        );
+        assert!(res.output.contains("verified="));
+        assert_eq!(
+            std::fs::read_to_string(root.join("src/lib.rs")).unwrap(),
+            "pub fn y() {}\n"
+        );
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn fs_hash_edit_accepts_nested_input_and_autocorrects_python_body_line() {
+        let root = temp_workspace();
+        std::fs::write(
+            root.join("src/lib.py"),
+            "def slugify(s):\n    return s.replace(\" \", \"\")\n",
+        )
+        .unwrap();
+        let registry = Arc::new(std::sync::RwLock::new(ToolRegistry::new()));
+        let executor = ToolExecutor::new(registry).with_workspace_root(root.clone());
+        let hash = crate::toolbridge::hashedit::line_hash("def slugify(s):", 3);
+
+        let res = executor
+            .execute(&Action {
+                tool_name: "fs.hash_edit".to_string(),
+                params: json!({
+                    "input": format!(
+                        "{{\"path\":\"src/lib.py\",\"line\":1,\"hash\":\"{}\",\"new_text\":\"    return s.replace(' ', '-')\",\"mode\":\"apply\"}}",
+                        hash
+                    )
+                }),
+                risk_score: 40,
+            })
+            .await;
+        assert!(
+            res.success,
+            "nested input + wrong def line should recover: {:?}",
+            res.error
+        );
+        assert!(res.output.contains("line 2"));
+        assert!(res.output.contains("requested def line"));
+        assert_eq!(
+            std::fs::read_to_string(root.join("src/lib.py")).unwrap(),
+            "def slugify(s):\n    return s.replace(' ', '-')\n"
+        );
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn fs_hash_edit_accepts_nested_input_with_invalid_single_quote_escapes() {
+        let root = temp_workspace();
+        std::fs::write(
+            root.join("src/lib.py"),
+            "def slugify(s):\n    return s.replace(\" \", \"\")\n",
+        )
+        .unwrap();
+        let registry = Arc::new(std::sync::RwLock::new(ToolRegistry::new()));
+        let executor = ToolExecutor::new(registry).with_workspace_root(root.clone());
+        let hash = crate::toolbridge::hashedit::line_hash("def slugify(s):", 3);
+
+        let res = executor
+            .execute(&Action {
+                tool_name: "fs.hash_edit".to_string(),
+                params: json!({
+                    "input": format!(
+                        "{{\"path\":\"src/lib.py\",\"line\":1,\"hash\":\"{}\",\"new_text\":\"    return s.replace(\\\" \\\", \\'-\\')\",\"mode\":\"apply\"}}",
+                        hash
+                    )
+                }),
+                risk_score: 40,
+            })
+            .await;
+        assert!(
+            res.success,
+            "nested input with invalid \\' escapes should still decode: {:?}",
+            res.error
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("src/lib.py")).unwrap(),
+            "def slugify(s):\n    return s.replace(\" \", '-')\n"
+        );
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn fs_write_accepts_nested_input_object_payload() {
+        let root = temp_workspace();
+        let registry = Arc::new(std::sync::RwLock::new(ToolRegistry::new()));
+        let executor = ToolExecutor::new(registry).with_workspace_root(root.clone());
+
+        let res = executor
+            .execute(&Action {
+                tool_name: "fs.write".to_string(),
+                params: json!({
+                    "input": "{\"path\":\"notes/todo.txt\",\"content\":\"hello\\n\"}"
+                }),
+                risk_score: 70,
+            })
+            .await;
+        assert!(
+            res.success,
+            "nested input payload should decode for fs.write: {:?}",
+            res.error
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("notes/todo.txt")).unwrap(),
+            "hello\n"
         );
 
         let _ = std::fs::remove_dir_all(root);

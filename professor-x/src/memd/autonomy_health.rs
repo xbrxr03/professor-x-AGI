@@ -55,10 +55,7 @@ pub fn summarize_autonomy_health(runs: &[WorkLoopRunRecord]) -> AutonomyHealth {
     };
 
     // A run "failed" if any of its cycles failed. Count the streak from the most recent run.
-    let consecutive_failed_runs = runs
-        .iter()
-        .take_while(|r| r.failed_cycles > 0)
-        .count() as u32;
+    let consecutive_failed_runs = runs.iter().take_while(|r| r.failed_cycles > 0).count() as u32;
 
     let mut alerts = Vec::new();
     if runs.is_empty() {

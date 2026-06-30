@@ -41,6 +41,9 @@ pub struct GenerateRequest {
     /// better ReAct format compliance).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub think: Option<bool>,
+    /// Optional residency hint. `0` requests unload for the target model.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keep_alive: Option<u32>,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -229,6 +232,11 @@ struct TagsResponse {
 }
 
 #[derive(Debug, Deserialize)]
+struct PsResponse {
+    models: Vec<PsModelInfo>,
+}
+
+#[derive(Debug, Deserialize)]
 struct ModelInfo {
     name: String,
     #[serde(default)]
@@ -243,6 +251,16 @@ struct ModelDetails {
     parameter_size: Option<String>,
 }
 
+#[derive(Debug, Deserialize)]
+struct PsModelInfo {
+    name: String,
+    model: String,
+    #[serde(default)]
+    size_vram: u64,
+    #[serde(default)]
+    context_length: u32,
+}
+
 /// An installed Ollama model with its rough scale, for VRAM-aware selection.
 #[derive(Debug, Clone)]
 pub struct InstalledModel {
@@ -251,10 +269,51 @@ pub struct InstalledModel {
     pub size_bytes: u64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuntimeModelStatus {
+    pub name: String,
+    pub model: String,
+    pub size_vram_bytes: u64,
+    pub context_length: u32,
+}
+
+impl RuntimeModelStatus {
+    pub fn uses_gpu(&self) -> bool {
+        self.size_vram_bytes > 0
+    }
+
+    pub fn matches_requested_model(&self, requested: &str) -> bool {
+        model_names_match(requested, &self.name, &self.model)
+    }
+
+    pub fn processor_label(&self) -> &'static str {
+        if self.uses_gpu() {
+            "gpu"
+        } else {
+            "cpu"
+        }
+    }
+}
+
 /// Parse a parameter-size string like "8.2B" / "32B" / "1.5B" into billions.
 fn parse_params_b(s: &str) -> Option<f32> {
     let t = s.trim().trim_end_matches(|c| c == 'B' || c == 'b').trim();
     t.parse::<f32>().ok()
+}
+
+fn normalized_model_name(name: &str) -> &str {
+    name.trim_end_matches(":latest")
+}
+
+fn canonical_model_name(name: &str) -> String {
+    normalized_model_name(name).to_ascii_lowercase()
+}
+
+fn model_names_match(requested: &str, loaded_name: &str, loaded_model: &str) -> bool {
+    let requested = canonical_model_name(requested);
+    let loaded_name = canonical_model_name(loaded_name);
+    let loaded_model = canonical_model_name(loaded_model);
+    requested == loaded_name || requested == loaded_model
 }
 
 // ── Client ────────────────────────────────────────────────────────────────────
@@ -304,12 +363,10 @@ impl OllamaClient {
         }
 
         let tags: TagsResponse = resp.json().await?;
-        let model_base = self.model.split(':').next().unwrap_or(&self.model);
-        let loaded = tags.models.iter().any(|m| {
-            m.name == self.model
-                || m.name.starts_with(model_base)
-                || m.name.trim_end_matches(":latest") == self.model.trim_end_matches(":latest")
-        });
+        let loaded = tags
+            .models
+            .iter()
+            .any(|m| model_names_match(&self.model, &m.name, &m.name));
         Ok(loaded)
     }
 
@@ -362,6 +419,68 @@ impl OllamaClient {
         models.into_iter().next().map(|m| m.name)
     }
 
+    /// Query the live Ollama runtime and report whether the selected model is
+    /// actually resident on GPU or has silently fallen back to CPU.
+    pub async fn runtime_model_status(&self) -> Result<Option<RuntimeModelStatus>> {
+        Ok(self
+            .runtime_models()
+            .await?
+            .into_iter()
+            .find(|model| model.matches_requested_model(&self.model)))
+    }
+
+    pub async fn runtime_models(&self) -> Result<Vec<RuntimeModelStatus>> {
+        let url = format!("{}/api/ps", self.base_url);
+        let resp = self
+            .http
+            .get(&url)
+            .timeout(Duration::from_secs(5))
+            .send()
+            .await?;
+        if !resp.status().is_success() {
+            bail!("ollama ps failed {}", resp.status());
+        }
+        let ps: PsResponse = resp.json().await?;
+        Ok(ps
+            .models
+            .into_iter()
+            .map(|m| RuntimeModelStatus {
+                name: m.name,
+                model: m.model,
+                size_vram_bytes: m.size_vram,
+                context_length: m.context_length,
+            })
+            .collect())
+    }
+
+    pub async fn evict_runtime_model(&self, model: &str) -> Result<()> {
+        let url = format!("{}/api/generate", self.base_url);
+        let req = GenerateRequest {
+            model: model.to_string(),
+            prompt: String::new(),
+            stream: false,
+            system: None,
+            options: None,
+            context: None,
+            images: None,
+            think: None,
+            keep_alive: Some(0),
+        };
+        let resp = self
+            .http
+            .post(&url)
+            .timeout(Duration::from_secs(20))
+            .json(&req)
+            .send()
+            .await?;
+        if !resp.status().is_success() {
+            let status = resp.status();
+            let body = resp.text().await.unwrap_or_default();
+            bail!("ollama unload failed {status}: {body}");
+        }
+        Ok(())
+    }
+
     /// Single-turn generate. Used for ReAct Thought generation.
     /// Retries up to MAX_RETRIES with exponential backoff.
     pub async fn generate(
@@ -380,6 +499,7 @@ impl OllamaClient {
             context: None,
             images: None,
             think,
+            keep_alive: None,
         };
 
         self.generate_with_retry(&req).await
@@ -517,6 +637,7 @@ impl OllamaClient {
             context: None,
             images: Some(images),
             think: Some(false),
+            keep_alive: None,
         };
         self.generate_with_retry(&req).await
     }
@@ -633,7 +754,7 @@ fn base64_encode(data: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::ModelOptions;
+    use super::{model_names_match, ModelOptions, RuntimeModelStatus};
 
     #[test]
     fn evolution_options_disable_thinking_for_coder_compatibility() {
@@ -641,5 +762,57 @@ mod tests {
 
         assert_eq!(opts.think, Some(false));
         assert_eq!(opts.num_ctx, Some(32768));
+    }
+
+    #[test]
+    fn runtime_status_reports_cpu_when_vram_zero() {
+        let status = RuntimeModelStatus {
+            name: "qwen3:8b-q4_K_M".to_string(),
+            model: "qwen3:8b-q4_K_M".to_string(),
+            size_vram_bytes: 0,
+            context_length: 4096,
+        };
+        assert!(!status.uses_gpu());
+        assert_eq!(status.processor_label(), "cpu");
+    }
+
+    #[test]
+    fn runtime_status_reports_gpu_when_vram_nonzero() {
+        let status = RuntimeModelStatus {
+            name: "qwen3:8b-q4_K_M".to_string(),
+            model: "qwen3:8b-q4_K_M".to_string(),
+            size_vram_bytes: 5_928_255_488,
+            context_length: 32768,
+        };
+        assert!(status.uses_gpu());
+        assert_eq!(status.processor_label(), "gpu");
+    }
+
+    #[test]
+    fn model_names_match_latest_suffix_and_base_name() {
+        assert!(model_names_match(
+            "qwen3:8b-q4_K_M",
+            "qwen3:8b-q4_K_M:latest",
+            "qwen3:8b-q4_K_M"
+        ));
+        assert!(model_names_match(
+            "qwen3:8b-q4_K_M:latest",
+            "qwen3:8b-q4_K_M",
+            "qwen3:8b-q4_K_M"
+        ));
+        assert!(model_names_match(
+            "qwen3:8b-q4_K_M",
+            "qwen3:8b-q4_k_m:latest",
+            "qwen3:8b-q4_k_m"
+        ));
+    }
+
+    #[test]
+    fn model_names_do_not_alias_different_sizes() {
+        assert!(!model_names_match(
+            "qwen3:8b-q4_K_M",
+            "qwen3:14b-q4_K_M",
+            "qwen3:14b-q4_K_M"
+        ));
     }
 }

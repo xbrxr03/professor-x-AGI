@@ -62,7 +62,11 @@ pub fn current_generation() -> u32 {
 pub fn manifest_dir(repo_root: &Path) -> Result<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         // <manifest>/target/<profile>/professor-x  →  pop profile, target, file.
-        if let Some(manifest) = exe.parent().and_then(|p| p.parent()).and_then(|p| p.parent()) {
+        if let Some(manifest) = exe
+            .parent()
+            .and_then(|p| p.parent())
+            .and_then(|p| p.parent())
+        {
             if manifest.join("Cargo.toml").exists() {
                 return Ok(manifest.to_path_buf());
             }
@@ -125,7 +129,10 @@ pub async fn rebuild_release(repo_root: &Path) -> Result<PathBuf> {
     }
 
     if !bin.exists() {
-        anyhow::bail!("release build reported success but {} is missing", bin.display());
+        anyhow::bail!(
+            "release build reported success but {} is missing",
+            bin.display()
+        );
     }
     // The stash is the old inode (still backing this running process); unlinking it is safe.
     if let Some(s) = stash {
@@ -189,14 +196,26 @@ mod tests {
 
     #[test]
     fn clean_build_under_cap_reexecs_and_bumps_generation() {
-        assert_eq!(decide(true, 0, 8), ReloadDecision::Reexec { next_generation: 1 });
-        assert_eq!(decide(true, 7, 8), ReloadDecision::Reexec { next_generation: 8 });
+        assert_eq!(
+            decide(true, 0, 8),
+            ReloadDecision::Reexec { next_generation: 1 }
+        );
+        assert_eq!(
+            decide(true, 7, 8),
+            ReloadDecision::Reexec { next_generation: 8 }
+        );
     }
 
     #[test]
     fn generation_cap_stops_reexec_storms() {
-        assert_eq!(decide(true, 8, 8), ReloadDecision::StayGenerationCap { generation: 8 });
-        assert_eq!(decide(true, 99, 8), ReloadDecision::StayGenerationCap { generation: 99 });
+        assert_eq!(
+            decide(true, 8, 8),
+            ReloadDecision::StayGenerationCap { generation: 8 }
+        );
+        assert_eq!(
+            decide(true, 99, 8),
+            ReloadDecision::StayGenerationCap { generation: 99 }
+        );
     }
 
     #[test]

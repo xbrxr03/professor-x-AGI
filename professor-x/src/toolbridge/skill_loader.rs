@@ -337,7 +337,10 @@ mod tests {
         let v = verify_skill(&fm, content, Path::new("px-stub/SKILL.md"));
         assert!(!v.passed);
         assert!(v.checks.iter().any(|c| c.name == "body" && !c.passed));
-        assert!(v.checks.iter().any(|c| c.name == "permission_scope" && !c.passed));
+        assert!(v
+            .checks
+            .iter()
+            .any(|c| c.name == "permission_scope" && !c.passed));
     }
 
     #[test]

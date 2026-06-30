@@ -1137,9 +1137,21 @@ mod tests {
     fn fresh_artifact_passes_freshness_gate() {
         let started = Utc::now();
         // Written just after start, and within the allowed skew when slightly before.
-        assert!(artifact_is_fresh(started + chrono::Duration::seconds(3), started, 5));
-        assert!(artifact_is_fresh(started - chrono::Duration::seconds(4), started, 5));
-        assert!(!artifact_is_fresh(started - chrono::Duration::seconds(6), started, 5));
+        assert!(artifact_is_fresh(
+            started + chrono::Duration::seconds(3),
+            started,
+            5
+        ));
+        assert!(artifact_is_fresh(
+            started - chrono::Duration::seconds(4),
+            started,
+            5
+        ));
+        assert!(!artifact_is_fresh(
+            started - chrono::Duration::seconds(6),
+            started,
+            5
+        ));
     }
 
     #[test]
@@ -1148,7 +1160,10 @@ mod tests {
         let path = dir.join("e.md");
         fs::write(&path, "content").unwrap();
         let check = check_artifact_freshness(ArtifactKind::ExperimentResult, &path, None);
-        assert!(check.passed, "no start time => unanchored pass, got {check:?}");
+        assert!(
+            check.passed,
+            "no start time => unanchored pass, got {check:?}"
+        );
         assert!(check.detail.contains("unanchored"));
     }
 
