@@ -32,7 +32,7 @@ use tracing::{debug, info, warn};
 use uuid::Uuid;
 
 use crate::agentd::graph::{ExecutionStep, TaskNode, TaskStatus, TaskType};
-use crate::evolved::lcap::LcapPolicy;
+use crate::evolved::lcap::{LcapPolicy, TaskCategory};
 use crate::evolved::tracker::TaskOutcome;
 use crate::failure::{classify_failure_mode, normalize_failure_mode};
 use crate::memd::affect::{arousal_from_load, state_label, valence_from_outcome, AffectState};
@@ -50,6 +50,7 @@ use crate::ollama::{
 };
 use crate::policyd::{AuditStore, Decision, PermissionScope, PolicyEngine};
 use crate::toolbridge::executor::{Action, Observation};
+use crate::toolbridge::hashedit::resolve_workspace_path;
 use crate::toolbridge::{ToolExecutor, ToolRegistry};
 use tokio_util::sync::CancellationToken;
 
@@ -551,14 +552,20 @@ impl ReactLoop {
             }),
         );
 
+        let prep_started = std::time::Instant::now();
+
         // ICE: retrieve similar past tasks from episodic memory
+        let ice_started = std::time::Instant::now();
         let ice_examples = self.retrieve_ice(&task.description).await;
+        let ice_ms = ice_started.elapsed().as_millis() as u64;
 
         // FED (H15): predict success before execution from ICE hit quality
         let predicted_success = predict_success_from_ice(&ice_examples);
 
         // Cognition context: relevant items from cognition base
+        let cognition_started = std::time::Instant::now();
         let cognition_context = self.retrieve_cognition(&task.description).await;
+        let cognition_ms = cognition_started.elapsed().as_millis() as u64;
 
         // Module-engagement signals for phi, captured BEFORE binding. The
         // episodic/cognition modules are "engaged" when recall surfaced
@@ -574,8 +581,10 @@ impl ReactLoop {
         // echoed in both episodic and cognition is grounded; one standing alone
         // is suppressed. Reduces confabulation, raises integration. Best-effort —
         // a no-op when embeddings are unavailable.
+        let binding_started = std::time::Instant::now();
         let (ice_examples, cognition_context) =
             self.apply_binding(ice_examples, cognition_context).await;
+        let binding_ms = binding_started.elapsed().as_millis() as u64;
 
         // Behavior-keyed retrieval (flag-gated, default OFF): append the nearest past fix by failure
         // signature AFTER binding, so the behavioral hint is not suppressed by cross-modal binding.
@@ -595,6 +604,7 @@ impl ReactLoop {
 
         // Seed 2 read-back: surface tool-sequences that have reliably worked for
         // this task category, so the agent acts on its own learned causality.
+        let causal_hint_started = std::time::Instant::now();
         {
             let hint = self
                 .memory
@@ -605,6 +615,7 @@ impl ReactLoop {
                 *h = hint;
             }
         }
+        let causal_hint_ms = causal_hint_started.elapsed().as_millis() as u64;
 
         let selected_arm = {
             let lc = self.lcap.lock().unwrap();
@@ -641,54 +652,64 @@ impl ReactLoop {
         // OWN behaviour — which tools, how many steps, success odds, failure
         // mode. The "I" is the perspective from which predictions are made.
         // Error is measured at task end; persistent error = genuine self-ignorance.
+        let self_prediction_started = std::time::Instant::now();
+        let mut self_prediction_source = "llm";
         {
-            let tool_names: Vec<&str> = vec![
-                "fs.read",
-                "fs.hash_read",
-                "fs.window_open",
-                "fs.window_goto",
-                "fs.window_scroll",
-                "fs.list",
-                "fs.write",
-                "fs.hash_edit",
-                "web.search",
-                "web.fetch",
-                "vision.analyze",
-                "shell.restricted",
-                "patch.review",
-                "patch.apply",
-                "memory.read",
-                "memory.write",
-                "finish",
-                "fail",
-            ];
-            let pred_prompt =
-                self_prediction::build_prediction_prompt(&task.description, &tool_names);
-            // Fast, non-thinking — this is a structured 4-field prediction,
-            // not deliberation. Thinking here would add a full generation per task.
-            let pred_opts = ModelOptions {
-                temperature: Some(0.2),
-                num_ctx: Some(2048),
-                top_p: Some(0.9),
-                stop: None,
-                think: Some(false),
-            };
-            let prediction = match self
-                .ollama
-                .generate(
-                    &pred_prompt,
-                    Some("You are predicting your own behaviour honestly. Output only the requested fields."),
-                    Some(pred_opts),
-                )
-                .await
+            let prediction = if let Some(prediction) =
+                heuristic_self_prediction(&category, task, predicted_success)
             {
-                Ok(resp) => {
-                    let (_, answer) = resp.split_thinking();
-                    self_prediction::parse_prediction(&answer)
-                }
-                Err(e) => {
-                    debug!("react: self-prediction skipped: {e}");
-                    SelfPrediction::uninformed()
+                self_prediction_source = "heuristic";
+                prediction
+            } else {
+                let tool_names: Vec<&str> = vec![
+                    "fs.read",
+                    "fs.hash_read",
+                    "fs.window_open",
+                    "fs.window_goto",
+                    "fs.window_scroll",
+                    "fs.list",
+                    "fs.write",
+                    "fs.hash_edit",
+                    "web.search",
+                    "web.fetch",
+                    "vision.analyze",
+                    "shell.restricted",
+                    "patch.review",
+                    "patch.apply",
+                    "memory.read",
+                    "memory.write",
+                    "finish",
+                    "fail",
+                ];
+                let pred_prompt =
+                    self_prediction::build_prediction_prompt(&task.description, &tool_names);
+                // Fast, non-thinking — this is a structured 4-field prediction,
+                // not deliberation. Thinking here would add a full generation per task.
+                let pred_opts = ModelOptions {
+                    temperature: Some(0.2),
+                    num_ctx: Some(2048),
+                    top_p: Some(0.9),
+                    stop: None,
+                    think: Some(false),
+                };
+                match self
+                    .ollama
+                    .generate(
+                        &pred_prompt,
+                        Some("You are predicting your own behaviour honestly. Output only the requested fields."),
+                        Some(pred_opts),
+                    )
+                    .await
+                {
+                    Ok(resp) => {
+                        let (_, answer) = resp.split_thinking();
+                        self_prediction::parse_prediction(&answer)
+                    }
+                    Err(e) => {
+                        debug!("react: self-prediction skipped: {e}");
+                        self_prediction_source = "uninformed";
+                        SelfPrediction::uninformed()
+                    }
                 }
             };
             if let Ok(mut sp) = self.self_prediction.lock() {
@@ -715,6 +736,7 @@ impl ReactLoop {
                 };
             }
         }
+        let self_prediction_ms = self_prediction_started.elapsed().as_millis() as u64;
 
         if let Some(override_budget) = self.memory_budget_override {
             self.emit_event(
@@ -731,6 +753,24 @@ impl ReactLoop {
                 }),
             );
         }
+        self.emit_event(
+            None,
+            Some(task.id),
+            "react.pre_attempt_ready",
+            "task context prepared before first attempt",
+            json!({
+                "total_ms": prep_started.elapsed().as_millis() as u64,
+                "ice_ms": ice_ms,
+                "cognition_ms": cognition_ms,
+                "binding_ms": binding_ms,
+                "causal_hint_ms": causal_hint_ms,
+                "self_prediction_ms": self_prediction_ms,
+                "self_prediction_source": self_prediction_source,
+                "ice_examples": ice_examples.len(),
+                "cognition_items": cognition_context.len(),
+                "num_ctx": num_ctx,
+            }),
+        );
 
         for attempt in 0..task.max_attempts {
             task.attempt_count = attempt + 1;
@@ -1318,6 +1358,12 @@ impl ReactLoop {
                 synthesis_forced,
                 FORFEIT_AFTER_SYNTHESIS_STEP,
             ) {
+                if self
+                    .finish_if_verifier_passes_after_edit(task, step_idx, session_id)
+                    .await
+                {
+                    return Ok(true);
+                }
                 warn!(
                     "react: synthesis/forfeit guard stopped task '{}' before max steps",
                     task.description
@@ -1516,7 +1562,23 @@ impl ReactLoop {
                     // requested answer. Treat empty finish as a retryable
                     // interface error and make the expected payload explicit.
                     if parsed.tool_name == "finish" || parsed.tool_name == "done" {
-                        if let Some(answer) = finish_answer_from_params(&parsed.params) {
+                        let direct_answer = finish_answer_from_params(&parsed.params);
+                        let synthesized_answer = if direct_answer.is_none() {
+                            self.synthesize_final_answer(task, &react_opts).await
+                        } else {
+                            None
+                        };
+                        let used_synthesized =
+                            direct_answer.is_none() && synthesized_answer.is_some();
+                        let finish_params = if direct_answer.is_some() {
+                            parsed.params.clone()
+                        } else if let Some(answer) = &synthesized_answer {
+                            json!({ "answer": answer })
+                        } else {
+                            parsed.params.clone()
+                        };
+
+                        if let Some(answer) = direct_answer.or(synthesized_answer) {
                             if task_requires_file_edit(task) && !has_successful_file_mutation(task)
                             {
                                 self.emit_event(
@@ -1532,7 +1594,7 @@ impl ReactLoop {
                                     thought: parsed.thought,
                                     action: Action {
                                         tool_name: parsed.tool_name,
-                                        params: parsed.params,
+                                        params: finish_params,
                                         risk_score: 0,
                                     },
                                     observation: guidance,
@@ -1556,7 +1618,7 @@ impl ReactLoop {
                                         thought: parsed.thought.clone(),
                                         action: Action {
                                             tool_name: parsed.tool_name.clone(),
-                                            params: parsed.params.clone(),
+                                            params: finish_params.clone(),
                                             risk_score: 0,
                                         },
                                         observation: verifier_requires_new_edit_observation(),
@@ -1602,7 +1664,7 @@ impl ReactLoop {
                                         thought: parsed.thought,
                                         action: Action {
                                             tool_name: parsed.tool_name,
-                                            params: parsed.params,
+                                            params: finish_params,
                                             risk_score: 0,
                                         },
                                         observation: verifier_failed_observation(verifier, &result),
@@ -1629,7 +1691,7 @@ impl ReactLoop {
                                 thought: parsed.thought,
                                 action: Action {
                                     tool_name: parsed.tool_name,
-                                    params: parsed.params,
+                                    params: finish_params,
                                     risk_score: 0,
                                 },
                                 observation: Observation {
@@ -1648,9 +1710,20 @@ impl ReactLoop {
                             self.emit_event(
                                 Some(session_id),
                                 Some(task.id),
-                                "task.finish_requested",
-                                "model requested finish with answer",
-                                json!({"step": step_idx + 1}),
+                                if used_synthesized {
+                                    "task.finish_synthesized"
+                                } else {
+                                    "task.finish_requested"
+                                },
+                                if used_synthesized {
+                                    "empty finish repaired via synthesized answer"
+                                } else {
+                                    "model requested finish with answer"
+                                },
+                                json!({
+                                    "step": step_idx + 1,
+                                    "source": if used_synthesized { "synthesized" } else { "model" },
+                                }),
                             );
                             return Ok(true);
                         }
@@ -1772,24 +1845,47 @@ impl ReactLoop {
                     if let Some(prior) = task.steps.iter().find(|s| {
                         s.action.tool_name == parsed.tool_name && s.action.params == parsed.params
                     }) {
-                        let prior_out = if prior.observation.success {
-                            prior
-                                .observation
-                                .output
-                                .chars()
-                                .take(800)
-                                .collect::<String>()
+                        if duplicate_action_retry_allowed(
+                            task,
+                            prior,
+                            &parsed.tool_name,
+                            &parsed.params,
+                        ) {
+                            self.emit_event(
+                                Some(session_id),
+                                Some(task.id),
+                                "react.duplicate_reset",
+                                format!(
+                                    "allowing retry of '{}' after fresh read of the same file",
+                                    parsed.tool_name
+                                ),
+                                json!({"step": step_idx + 1, "tool": parsed.tool_name}),
+                            );
                         } else {
-                            format!(
-                                "(it failed: {})",
-                                prior.observation.error.as_deref().unwrap_or("unknown")
+                            let prior_out = if prior.observation.success {
+                                prior
+                                    .observation
+                                    .output
+                                    .chars()
+                                    .take(800)
+                                    .collect::<String>()
+                            } else {
+                                format!(
+                                    "(it failed: {})",
+                                    prior.observation.error.as_deref().unwrap_or("unknown")
+                                )
+                            };
+                            // Escalate the nudge once the model is visibly stuck (2nd+ consecutive
+                            // duplicate): name the concrete next action instead of a soft "do
+                            // something different" that weak models ignore.
+                            let nudge = duplicate_action_guidance(
+                                task,
+                                &parsed.tool_name,
+                                &prior_out,
+                                consecutive_duplicates,
                             )
-                        };
-                        // Escalate the nudge once the model is visibly stuck (2nd+ consecutive
-                        // duplicate): name the concrete next action instead of a soft "do
-                        // something different" that weak models ignore.
-                        let nudge = if consecutive_duplicates >= 1 {
-                            format!(
+                            .unwrap_or_else(|| if consecutive_duplicates >= 1 {
+                                format!(
                                 "STOP — you have now repeated `{}` {} times and it is BLOCKED. You \
                                  ALREADY have its result:\n{}\n\nYou are stuck in a loop. Your next \
                                  action MUST be different: if you have not yet read the target file, \
@@ -1800,25 +1896,63 @@ impl ReactLoop {
                                 prior_out,
                                 parsed.tool_name
                             )
-                        } else {
-                            format!(
+                            } else {
+                                format!(
                                 "DUPLICATE ACTION — you already ran `{}` with these exact inputs. \
                                  Its result was:\n{}\n\nDo NOT run it again. Use this result to make \
                                  progress, or take a DIFFERENT action. If the task is complete, call finish.",
                                 parsed.tool_name, prior_out
                             )
-                        };
+                            });
+                            self.emit_event(
+                                Some(session_id),
+                                Some(task.id),
+                                "react.duplicate_action",
+                                format!(
+                                    "blocked duplicate '{}' — returned prior result with nudge",
+                                    parsed.tool_name
+                                ),
+                                json!({"step": step_idx + 1, "tool": parsed.tool_name}),
+                            );
+                            let step = ExecutionStep {
+                                index: (step_idx + 1) as u32,
+                                thought: parsed.thought,
+                                action: Action {
+                                    tool_name: parsed.tool_name,
+                                    params: parsed.params,
+                                    risk_score: 0,
+                                },
+                                observation: Observation {
+                                    success: false,
+                                    output: nudge,
+                                    error: Some("duplicate action blocked".to_string()),
+                                    tokens_used: 0,
+                                    execution_ms: 0,
+                                    artifacts: Vec::new(),
+                                },
+                                timestamp: Utc::now(),
+                            };
+                            task.steps.push(step);
+                            duplicate_blocks += 1;
+                            consecutive_duplicates += 1;
+                            continue;
+                        }
+                    }
+
+                    if let Some(obs) =
+                        repeated_failure_block_observation(task, &parsed.tool_name, &parsed.params)
+                    {
                         self.emit_event(
                             Some(session_id),
                             Some(task.id),
-                            "react.duplicate_action",
+                            "react.repeated_failure",
                             format!(
-                                "blocked duplicate '{}' — returned prior result with nudge",
+                                "blocked repeated failing subproblem for '{}'",
                                 parsed.tool_name
                             ),
                             json!({"step": step_idx + 1, "tool": parsed.tool_name}),
                         );
-                        let step = ExecutionStep {
+                        task.steps.push(ExecutionStep {
                             index: (step_idx + 1) as u32,
                             thought: parsed.thought,
                             action: Action {
@@ -1826,19 +1960,11 @@ impl ReactLoop {
                                 params: parsed.params,
                                 risk_score: 0,
                             },
-                            observation: Observation {
-                                success: false,
-                                output: nudge,
-                                error: Some("duplicate action blocked".to_string()),
-                                tokens_used: 0,
-                                execution_ms: 0,
-                                artifacts: Vec::new(),
-                            },
+                            observation: obs,
                             timestamp: Utc::now(),
-                        };
-                        task.steps.push(step);
-                        duplicate_blocks += 1;
-                        consecutive_duplicates += 1;
+                        });
+                        consecutive_failures += 1;
+                        let _ = TaskRunStore::new(Arc::clone(&self.memory.db)).step_recorded(task);
                         continue;
                     }
 
@@ -2002,6 +2128,15 @@ impl ReactLoop {
                     let _ = TaskRunStore::new(Arc::clone(&self.memory.db)).step_recorded(task);
 
                     // Check if the observation signals completion
+                    if observation.success && is_file_mutation_tool(&parsed.tool_name) {
+                        if self
+                            .finish_if_verifier_passes_after_edit(task, step_idx, session_id)
+                            .await
+                        {
+                            return Ok(true);
+                        }
+                    }
+
                     if is_completion_signal(&observation) {
                         return Ok(true);
                     }
@@ -2074,7 +2209,62 @@ impl ReactLoop {
             format!("max steps ({MAX_STEPS}) reached"),
             json!({"max_steps": MAX_STEPS}),
         );
+        if self
+            .finish_if_verifier_passes_after_edit(task, MAX_STEPS, session_id)
+            .await
+        {
+            return Ok(true);
+        }
         Ok(false)
+    }
+
+    async fn finish_if_verifier_passes_after_edit(
+        &self,
+        task: &mut TaskNode,
+        step_idx: usize,
+        session_id: Uuid,
+    ) -> bool {
+        let Some(verifier) = &self.verifier else {
+            return false;
+        };
+        if !has_successful_file_mutation(task) || verifier_failed_since_latest_file_mutation(task) {
+            return false;
+        }
+
+        let result = verifier.run();
+        if !result.passed {
+            return false;
+        }
+
+        let answer = deterministic_verifier_finish_answer(task);
+        task.steps.push(ExecutionStep {
+            index: (task.steps.len() + 1) as u32,
+            thought: "loop guard: verifier already passes after the latest successful edit; auto-finishing"
+                .to_string(),
+            action: Action {
+                tool_name: "finish".to_string(),
+                params: json!({ "answer": answer.clone() }),
+                risk_score: 0,
+            },
+            observation: Observation {
+                success: true,
+                output: answer,
+                error: None,
+                tokens_used: 0,
+                execution_ms: 0,
+                artifacts: Vec::new(),
+            },
+            timestamp: Utc::now(),
+        });
+        let _ = TaskRunStore::new(Arc::clone(&self.memory.db)).step_recorded(task);
+        self.emit_event(
+            Some(session_id),
+            Some(task.id),
+            "task.finish_verifier_passed",
+            "verifier passed after the latest successful edit; finishing immediately",
+            json!({"step": step_idx + 1, "source": "deterministic"}),
+        );
+        true
     }
 
     fn emit_event(
@@ -2254,6 +2444,9 @@ impl ReactLoop {
 
         // Current task
         parts.push(format!("<task>\n{}\n</task>", task.description));
+        if let Some(protocol) = edit_task_protocol(task) {
+            parts.push(protocol);
+        }
 
         // Reflexion buffer from prior failed attempts
         if let Some(refs) = task.reflections_text() {
@@ -2991,10 +3184,17 @@ fn parse_react_step(text: &str) -> Option<ParsedStep> {
     });
 
     // Prefer an explicit "Action Input:" line; otherwise fall back to params inlined in the
-    // call syntax (e.g. `Action: fs.read({"path":"x"})`), then to an empty object.
-    let params_raw = extract_field(text, "Action Input")
-        .or(inline_params)
-        .unwrap_or_else(|| "{}".to_string());
+    // call syntax (e.g. `Action: fs.read({"path":"x"})`). When the explicit input is empty or a
+    // bare `{}` but inline params exist, prefer the inline params.
+    let params_raw = match extract_field(text, "Action Input") {
+        Some(explicit)
+            if should_prefer_inline_action_input(&explicit, inline_params.as_deref()) =>
+        {
+            inline_params.unwrap_or(explicit)
+        }
+        Some(explicit) => explicit,
+        None => inline_params.unwrap_or_else(|| "{}".to_string()),
+    };
 
     let params = serde_json::from_str(&params_raw)
         .unwrap_or_else(|_| serde_json::json!({ "input": params_raw }));
@@ -3042,6 +3242,12 @@ fn normalize_action(raw: &str) -> (String, Option<String>) {
     (tool_name, inline_params)
 }
 
+/// When the model emits both an explicit `Action Input:` and inline call params, prefer the
+/// inline params only if the explicit input is empty or a bare `{}` (weak-model failure mode).
+fn should_prefer_inline_action_input(explicit: &str, inline: Option<&str>) -> bool {
+    inline.is_some() && matches!(explicit.trim(), "" | "{}")
+}
+
 fn finish_answer_from_params(params: &Value) -> Option<String> {
     const KEYS: [&str; 6] = ["answer", "result", "summary", "final", "message", "content"];
     for key in KEYS {
@@ -3049,6 +3255,37 @@ fn finish_answer_from_params(params: &Value) -> Option<String> {
             let answer = answer.trim();
             if !answer.is_empty() {
                 return Some(answer.chars().take(4000).collect());
+            }
+        }
+    }
+    if let Some(input) = params.get("input").and_then(|v| v.as_str()) {
+        if let Some(answer) = extract_jsonish_answer(input, &KEYS) {
+            return Some(answer.chars().take(4000).collect());
+        }
+    }
+    None
+}
+
+fn extract_jsonish_answer(text: &str, keys: &[&str]) -> Option<String> {
+    let lower = text.to_ascii_lowercase();
+    for key in keys {
+        let quoted = format!("\"{key}\"");
+        if let Some(start) = lower.find(&quoted) {
+            let after_key = &text[start + quoted.len()..];
+            let colon = after_key.find(':')?;
+            let mut value = after_key[colon + 1..].trim_start_matches([' ', '_']);
+            let quote = value.chars().next()?;
+            if quote != '"' && quote != '\'' {
+                continue;
+            }
+            value = &value[quote.len_utf8()..];
+            let end = value.find(quote)?;
+            let mut answer = value[..end].trim().to_string();
+            if !answer.contains(' ') && answer.contains('_') {
+                answer = answer.replace('_', " ");
+            }
+            if !answer.is_empty() {
+                return Some(answer);
             }
         }
     }
@@ -3261,19 +3498,107 @@ fn task_requires_file_edit(task: &TaskNode) -> bool {
         .any(|needle| desc.contains(needle))
 }
 
+fn task_target_filename(task: &TaskNode) -> Option<String> {
+    task.description.split_whitespace().find_map(|token| {
+        let cleaned = token
+            .trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '_' && c != '-');
+        [
+            ".py", ".rs", ".toml", ".json", ".md", ".txt", ".yaml", ".yml",
+        ]
+        .iter()
+        .any(|ext| cleaned.ends_with(ext))
+        .then(|| cleaned.to_string())
+    })
+}
+
+fn task_target_workdir(task: &TaskNode) -> Option<String> {
+    task.description
+        .split("The files are in ")
+        .nth(1)
+        .and_then(|rest| rest.lines().next())
+        .map(str::trim)
+        .and_then(|rest| rest.split_whitespace().next())
+        .map(|path| path.trim_end_matches(['.', ',', ';', ':', ')', ']']))
+        .filter(|path| !path.is_empty())
+        .map(str::to_string)
+}
+
+fn task_target_file_path(task: &TaskNode) -> Option<String> {
+    let file = task_target_filename(task)?;
+    let dir = task_target_workdir(task)?;
+    Some(format!("{}/{}", dir.trim_end_matches('/'), file))
+}
+
+fn duplicate_action_guidance(
+    task: &TaskNode,
+    tool: &str,
+    prior_out: &str,
+    consecutive_duplicates: u32,
+) -> Option<String> {
+    if tool != "fs.list" || !task_requires_file_edit(task) {
+        return None;
+    }
+
+    let target_file = task_target_filename(task)?;
+    if !prior_out.contains(&target_file) {
+        return None;
+    }
+
+    let target_path = task_target_file_path(task).unwrap_or(target_file.clone());
+    Some(format!(
+        "DIRECT FILE READ REQUIRED — you already listed this directory and saw `{}` in the result:\n{}\n\nDo NOT call `fs.list` again. Your next action MUST be `fs.window_open` or `fs.read` on `{}`. After you read that file, make the fix with `fs.hash_edit` or `fs.write`.{}",
+        target_file,
+        prior_out,
+        target_path,
+        if consecutive_duplicates >= 1 {
+            " You are blocked until you switch to the exact file read."
+        } else {
+            ""
+        }
+    ))
+}
+
+fn edit_task_protocol(task: &TaskNode) -> Option<String> {
+    if !task_requires_file_edit(task) {
+        return None;
+    }
+    let mut protocol = String::from(
+        "<edit-task-protocol>\n\
+This is a LOCAL FILE EDIT TASK.\n\
+1. Read the target local file first with `fs.window_open`, `fs.read`, or `fs.hash_read`.\n\
+2. Do NOT use `ollama.complete`, `patch.review`, `patch.apply`, `web.search`, `web.fetch`, or `memory.read` to guess local file contents before reading the file yourself.\n\
+3. Never claim file access is blocked unless a tool observation explicitly says so.\n\
+4. After one successful file mutation, stop exploring. If the verifier has not failed since that edit, call `finish` immediately with the concrete result.\n\
+</edit-task-protocol>",
+    );
+    if let Some(target_path) = task_target_file_path(task) {
+        protocol.push_str(&format!(
+            "\n<edit-task-target>\n\
+The task already names the target file. Open THIS exact file first: `{target_path}`.\n\
+Do NOT call `fs.list` before reading `{target_path}` unless a tool result proves the path is wrong.\n\
+</edit-task-target>"
+        ));
+    }
+    Some(protocol)
+}
+
+fn is_file_mutation_tool(tool: &str) -> bool {
+    matches!(tool, "fs.write" | "fs.hash_edit" | "fs.replace" | "patch.apply")
+}
+
 fn has_successful_file_mutation(task: &TaskNode) -> bool {
     latest_successful_file_mutation_index(task).is_some()
 }
 
+fn latest_successful_file_mutation_step(task: &TaskNode) -> Option<&ExecutionStep> {
+    task.steps
+        .iter()
+        .rev()
+        .find(|step| step.observation.success && is_file_mutation_tool(&step.action.tool_name))
+}
+
 fn latest_successful_file_mutation_index(task: &TaskNode) -> Option<u32> {
-    task.steps.iter().rev().find_map(|step| {
-        (step.observation.success
-            && matches!(
-                step.action.tool_name.as_str(),
-                "fs.write" | "fs.hash_edit" | "fs.replace" | "patch.apply"
-            ))
-        .then_some(step.index)
-    })
+    latest_successful_file_mutation_step(task).map(|step| step.index)
 }
 
 fn latest_verifier_failure_index(task: &TaskNode) -> Option<u32> {
@@ -3289,6 +3614,46 @@ fn verifier_failed_since_latest_file_mutation(task: &TaskNode) -> bool {
     };
     latest_successful_file_mutation_index(task)
         .map_or(true, |mutation| mutation <= verifier_failure)
+}
+
+fn deterministic_verifier_finish_answer(task: &TaskNode) -> String {
+    let Some(step) = latest_successful_file_mutation_step(task) else {
+        return "Applied the requested file change and the verifier now passes.".to_string();
+    };
+
+    let file = step
+        .action
+        .params
+        .get("path")
+        .and_then(|value| value.as_str())
+        .and_then(|path| {
+            Path::new(path)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .map(|name| name.to_string())
+                .or_else(|| Some(path.to_string()))
+        });
+    let new_text = step
+        .action
+        .params
+        .get("new_text")
+        .and_then(|value| value.as_str())
+        .map(|text| truncate(text.trim().replace('\n', " ").as_str(), 120))
+        .filter(|text| !text.is_empty());
+
+    match (file, new_text) {
+        (Some(file), Some(new_text)) => {
+            format!("Updated `{file}` to `{new_text}` and the verifier now passes.")
+        }
+        (Some(file), None) => {
+            format!("Applied the requested change in `{file}` and the verifier now passes.")
+        }
+        (None, Some(new_text)) => {
+            format!("Applied the requested file change (`{new_text}`) and the verifier now passes.")
+        }
+        (None, None) => "Applied the requested file change and the verifier now passes."
+            .to_string(),
+    }
 }
 
 fn successful_observation_summary(task: &TaskNode, limit: usize, max_chars: usize) -> String {
@@ -3316,6 +3681,274 @@ fn successful_observation_summary(task: &TaskNode, limit: usize, max_chars: usiz
     }
     lines.reverse();
     lines.join("\n")
+}
+
+fn heuristic_self_prediction(
+    category: &TaskCategory,
+    task: &TaskNode,
+    predicted_success: f32,
+) -> Option<SelfPrediction> {
+    if *category == TaskCategory::ToolUse && task_requires_file_edit(task) {
+        return Some(SelfPrediction {
+            expected_tools: vec![
+                "fs.window_open".to_string(),
+                "fs.hash_edit".to_string(),
+                "finish".to_string(),
+            ],
+            expected_steps: 3,
+            expected_success: predicted_success.clamp(0.05, 0.95),
+            expected_failure_mode: Some(
+                "wrong path, stale read, or malformed line edit payload".to_string(),
+            ),
+        });
+    }
+    None
+}
+
+fn repeated_failure_block_observation(
+    task: &TaskNode,
+    tool: &str,
+    params: &Value,
+) -> Option<Observation> {
+    let retry_key = retry_monitor_key(tool, params)?;
+    let recent_failures = trailing_monitorable_failures(task, 6);
+    let matches: Vec<&ExecutionStep> = recent_failures
+        .into_iter()
+        .filter(|step| step_matches_retry_block(step, tool, &retry_key))
+        .collect();
+    if matches.len() < 2 {
+        return None;
+    }
+
+    let latest = matches[0];
+    let target = retry_target_label(tool, params);
+    let suggestion = repeated_failure_recovery_hint(tool, params, &latest.observation);
+    let recent = matches
+        .iter()
+        .take(3)
+        .map(|step| {
+            format!(
+                "- step {} `{}` failed: {}",
+                step.index,
+                step.action.tool_name,
+                concise_failure_text(&step.observation)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let output = format!(
+        "REPEATED FAILURE BLOCKED — this attempt has already hit the same subproblem {} time(s) on {}.\n{}\n\nDo NOT retry the same failing subproblem again right now. {}",
+        matches.len(),
+        target,
+        recent,
+        suggestion
+    );
+    Some(Observation {
+        success: false,
+        output,
+        error: Some("repeated failure blocked".to_string()),
+        tokens_used: 0,
+        execution_ms: 0,
+        artifacts: Vec::new(),
+    })
+}
+
+fn duplicate_action_retry_allowed(
+    task: &TaskNode,
+    prior: &ExecutionStep,
+    tool: &str,
+    params: &Value,
+) -> bool {
+    if prior.observation.success || retry_monitor_family(tool) != "file-write" {
+        return false;
+    }
+    let Some(path) = params.get("path").and_then(|value| value.as_str()) else {
+        return false;
+    };
+    task.steps.iter().any(|step| {
+        step.index > prior.index
+            && step.observation.success
+            && retry_monitor_family(&step.action.tool_name) == "file-read"
+            && step
+                .action
+                .params
+                .get("path")
+                .and_then(|value| value.as_str())
+                .map(|step_path| step_path.eq_ignore_ascii_case(path))
+                .unwrap_or(false)
+    })
+}
+
+fn trailing_monitorable_failures<'a>(task: &'a TaskNode, limit: usize) -> Vec<&'a ExecutionStep> {
+    let mut failures = Vec::new();
+    for step in task.steps.iter().rev() {
+        if step.observation.success {
+            break;
+        }
+        if is_monitorable_failure_step(step) {
+            failures.push(step);
+        }
+        if failures.len() >= limit {
+            break;
+        }
+    }
+    failures
+}
+
+fn is_monitorable_failure_step(step: &ExecutionStep) -> bool {
+    !matches!(
+        step.action.tool_name.as_str(),
+        "auto.synthesize" | "auto.repair"
+    )
+}
+
+fn step_matches_retry_block(step: &ExecutionStep, tool: &str, retry_key: &str) -> bool {
+    if is_policy_denied(&step.observation) && step.action.tool_name == tool {
+        return true;
+    }
+    retry_monitor_key(&step.action.tool_name, &step.action.params)
+        .as_deref()
+        .map(|key| key == retry_key)
+        .unwrap_or(false)
+}
+
+fn retry_monitor_key(tool: &str, params: &Value) -> Option<String> {
+    let family = retry_monitor_family(tool);
+    let target = if let Some(path) = params.get("path").and_then(|value| value.as_str()) {
+        format!("path:{}", path.to_ascii_lowercase())
+    } else if let Some(command) = params.get("command").and_then(|value| value.as_str()) {
+        let program = command
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if program.is_empty() {
+            return None;
+        }
+        format!("cmd:{program}")
+    } else if let Some(url) = params.get("url").and_then(|value| value.as_str()) {
+        format!("url:{}", truncate(url, 160).to_ascii_lowercase())
+    } else if let Some(query) = params.get("query").and_then(|value| value.as_str()) {
+        format!("query:{}", truncate(query, 160).to_ascii_lowercase())
+    } else if matches!(tool, "web.fetch" | "web.search") {
+        format!("tool:{}", tool.to_ascii_lowercase())
+    } else {
+        return None;
+    };
+    Some(format!("{family}|{target}"))
+}
+
+fn retry_monitor_family(tool: &str) -> &'static str {
+    match tool {
+        "fs.read" | "fs.hash_read" | "fs.window_open" | "fs.window_goto" | "fs.window_scroll" => {
+            "file-read"
+        }
+        "fs.list" => "dir-list",
+        "fs.write" | "fs.hash_edit" | "fs.replace" | "patch.apply" => "file-write",
+        "shell" | "shell.restricted" => "shell",
+        "web.fetch" => "web-fetch",
+        "web.search" => "web-search",
+        _ => "tool",
+    }
+}
+
+fn retry_target_label(tool: &str, params: &Value) -> String {
+    if let Some(path) = params.get("path").and_then(|value| value.as_str()) {
+        format!("`{path}` via {}", retry_monitor_family(tool))
+    } else if let Some(command) = params.get("command").and_then(|value| value.as_str()) {
+        let program = command.split_whitespace().next().unwrap_or(command);
+        format!("command `{program}`")
+    } else if let Some(url) = params.get("url").and_then(|value| value.as_str()) {
+        format!("URL `{}`", truncate(url, 120))
+    } else if let Some(query) = params.get("query").and_then(|value| value.as_str()) {
+        format!("query `{}`", truncate(query, 120))
+    } else {
+        format!("tool `{tool}`")
+    }
+}
+
+fn repeated_failure_recovery_hint(tool: &str, params: &Value, latest: &Observation) -> String {
+    let combined = format!(
+        "{} {}",
+        latest.error.clone().unwrap_or_default(),
+        latest.output
+    )
+    .to_ascii_lowercase();
+    let workspace_root = PermissionScope::default_autonomous().workspace_root;
+    if is_policy_denied(latest) || combined.contains("requires human approval") {
+        return "Choose a lower-risk tool or a different tactic; repeating the same denied tool will not unblock it."
+            .to_string();
+    }
+    if combined.contains("outside workspace") || combined.contains("resolves outside") {
+        return format!(
+            "Stay inside the workspace root `{}` and use a relative path or an in-workspace absolute path.",
+            workspace_root.display()
+        );
+    }
+    if combined.contains("no such file")
+        || combined.contains("cannot find")
+        || (combined.contains("not found") && !combined.contains("granted"))
+    {
+        if let Some(path) = params.get("path").and_then(|value| value.as_str()) {
+            let parent = std::path::Path::new(path)
+                .parent()
+                .and_then(|p| {
+                    let text = p.to_string_lossy().trim().to_string();
+                    (!text.is_empty()).then_some(text)
+                })
+                .unwrap_or_else(|| ".".to_string());
+            return format!(
+                "Inspect the parent path `{parent}` first with `fs.list`, confirm the real filename, then read or edit the correct path."
+            );
+        }
+        return "Inspect the containing directory first, confirm the real path, then retry on the correct target."
+            .to_string();
+    }
+    if combined.contains("is a directory") || combined.contains("not a directory") {
+        return "Switch tool type: use `fs.list` for directories and `fs.read`/`fs.window_open` for files."
+            .to_string();
+    }
+    if tool == "fs.hash_edit" && combined.contains("stale line hash") {
+        return "Re-read the file with `fs.hash_read` or a window tool to get the current line/hash before editing again."
+            .to_string();
+    }
+    if combined.contains("schema validation") || combined.contains("expects object") {
+        return format!(
+            "Fix the JSON shape for `{tool}` before retrying; the current parameters are invalid."
+        );
+    }
+    if retry_monitor_family(tool) == "shell"
+        && (combined.contains("stderr")
+            || combined.contains("exit")
+            || combined.contains("command not found")
+            || combined.contains("timed out"))
+    {
+        return "Read stderr, change the command materially, and prefer a direct file argument over stdin/piping assumptions."
+            .to_string();
+    }
+    "Pick a materially different next step and explain in Thought why the previous attempt failed."
+        .to_string()
+}
+
+fn concise_failure_text(observation: &Observation) -> String {
+    let detail = observation
+        .error
+        .as_deref()
+        .filter(|text| !text.trim().is_empty())
+        .unwrap_or(observation.output.as_str());
+    truncate(&detail.replace('\n', " "), 180)
+}
+
+fn is_policy_denied(observation: &Observation) -> bool {
+    let combined = format!(
+        "{} {}",
+        observation.error.clone().unwrap_or_default(),
+        observation.output
+    )
+    .to_ascii_lowercase();
+    combined.contains("denied by policy")
+        || combined.contains("requires human approval")
+        || combined.contains("outside permission scope")
 }
 
 fn extract_field(text: &str, field: &str) -> Option<String> {
@@ -3363,7 +3996,7 @@ fn is_completion_signal(obs: &Observation) -> bool {
 fn augment_with_repair_hint(
     mut obs: Observation,
     tool: &str,
-    _params: &Value,
+    params: &Value,
     scope: &PermissionScope,
 ) -> Observation {
     let combined =
@@ -3385,6 +4018,10 @@ fn augment_with_repair_hint(
             "FIX: the file changed or the line/hash is wrong. Re-read it with fs.hash_read, then retry with the current L<number>|hash| line."
                 .to_string(),
         )
+    } else if tool == "fs.hash_edit"
+        && combined.contains("edit verification failed (python_py_compile)")
+    {
+        Some(hash_edit_python_syntax_hint(params, scope, &combined))
     } else if combined.contains("no such file")
         || combined.contains("cannot find")
         || (combined.contains("not found") && !combined.contains("granted"))
@@ -3425,6 +4062,58 @@ fn augment_with_repair_hint(
         };
     }
     obs
+}
+
+fn hash_edit_python_syntax_hint(params: &Value, scope: &PermissionScope, combined: &str) -> String {
+    let line = params.get("line").and_then(|value| value.as_u64());
+    let current_line = params
+        .get("path")
+        .and_then(|value| value.as_str())
+        .zip(line)
+        .and_then(|(path, line)| current_file_line_hint(scope, path, line as usize));
+    let mut notes = Vec::new();
+    notes.push(
+        "FIX: the replacement text is invalid Python. Retry with one complete replacement line, not a partial or broken string literal."
+            .to_string(),
+    );
+    if params
+        .get("new_text")
+        .and_then(|value| value.as_str())
+        .map(|text| text.contains('\n'))
+        .unwrap_or(false)
+    {
+        if let Some(line) = line {
+            notes.push(format!(
+                "`fs.hash_edit` targets one line at a time. For L{line}, send only that line's replacement text, not the whole function."
+            ));
+        } else {
+            notes.push(
+                "`fs.hash_edit` targets one line at a time. Send only the replacement text for the targeted line, not the whole function."
+                    .to_string(),
+            );
+        }
+    }
+    if combined.contains("unterminated string literal") {
+        notes.push(
+            "Your quotes are unbalanced. Use matching quote delimiters and avoid partial escapes."
+                .to_string(),
+        );
+        notes.push(
+            "When JSON needs code with quotes, prefer single quotes inside the code string, for example `{\"new_text\":\"    return s.replace(' ', '-')\"}`."
+                .to_string(),
+        );
+    }
+    if let Some(current_line) = current_line {
+        notes.push(current_line);
+    }
+    notes.join(" ")
+}
+
+fn current_file_line_hint(scope: &PermissionScope, path: &str, line: usize) -> Option<String> {
+    let resolved = resolve_workspace_path(&scope.workspace_root, path);
+    let content = std::fs::read_to_string(&resolved).ok()?;
+    let current = content.lines().nth(line.checked_sub(1)?)?;
+    Some(format!("Current L{line}: `{}`.", truncate(current, 180)))
 }
 
 fn auto_repair_enabled_from_env() -> bool {
@@ -3549,7 +4238,7 @@ const TOOLS_DESCRIPTION: &str = "Available tools:
 - fs.window_scroll {\"path\": \"<path>\", \"start\": 120, \"delta\": 80, \"lines\": 80} — read another bounded window relative to a prior start line
 - fs.list          {\"path\": \"<path>\"} — list directory
 - fs.write         {\"path\": \"<path>\", \"content\": \"<text>\"} — write file
-- fs.hash_edit     {\"path\": \"<path>\", \"line\": 12, \"hash\": \"abc\", \"new_text\": \"<full replacement line>\", \"mode\": \"check|apply\"} — replace one line only if the current line hash matches
+- fs.hash_edit     {\"path\": \"<path>\", \"line\": 12, \"hash\": \"abc\", \"new_text\": \"<full replacement line>\", \"mode\": \"check|apply\"} — replace one line; `hash` from window/hash reads is preferred but optional. If the code line itself contains quotes, prefer single quotes inside `new_text` to avoid broken JSON escaping, e.g. `{\"new_text\":\"    return s.replace(' ', '-')\"}`
 - fs.delete        {\"path\": \"<path>\"} — delete file (risk: high, may require approval)
 - web.search       {\"query\": \"<q>\", \"num_results\": 5} — search the web
 - web.fetch        {\"url\": \"<url>\"} — fetch a URL
@@ -3688,15 +4377,19 @@ pub(crate) fn effective_memory_ceiling(lcap_ceiling: u32, override_budget: Optio
 mod tests {
     use super::{
         augment_with_repair_hint, auto_repair_enabled_value, compact_history,
-        edit_required_synthesis_guidance, effective_memory_ceiling, finish_answer_from_params,
-        has_successful_file_mutation, normalize_action, parse_react_step, predict_success_from_ice,
-        run_verifier_command,
-        should_force_synthesis, should_forfeit_after_synthesis, successful_observation_summary,
-        task_requires_file_edit, traceback_file_line, try_python_verifier_repair,
-        verifier_failed_observation, verifier_failed_since_latest_file_mutation,
-        verifier_requires_new_edit_observation, Observation, TaskVerifier,
+        deterministic_verifier_finish_answer, duplicate_action_guidance,
+        duplicate_action_retry_allowed, edit_required_synthesis_guidance, edit_task_protocol,
+        effective_memory_ceiling, finish_answer_from_params, has_successful_file_mutation,
+        heuristic_self_prediction, is_file_mutation_tool, normalize_action, parse_react_step,
+        predict_success_from_ice, repeated_failure_block_observation, retry_monitor_key,
+        run_verifier_command, should_force_synthesis, should_forfeit_after_synthesis,
+        successful_observation_summary, task_requires_file_edit, task_target_file_path,
+        traceback_file_line, try_python_verifier_repair, verifier_failed_observation,
+        verifier_failed_since_latest_file_mutation, verifier_requires_new_edit_observation,
+        Observation, TaskVerifier,
     };
     use crate::agentd::graph::{ExecutionStep, TaskNode, TaskType};
+    use crate::evolved::lcap::TaskCategory;
     use crate::policyd::PermissionScope;
     use crate::toolbridge::executor::Action;
     use chrono::Utc;
@@ -3799,6 +4492,50 @@ mod tests {
         let parsed = parse_react_step(text).expect("should parse");
         assert_eq!(parsed.tool_name, "fs.read");
         assert_eq!(parsed.params, json!({"path": "a.py"}));
+    }
+
+    #[test]
+    fn parse_react_step_accepts_inline_finish_call() {
+        let parsed = parse_react_step(
+            "Thought: enough evidence collected\nAction: finish({\"answer\":\"tests pass\"})",
+        )
+        .expect("inline finish call should parse");
+        assert_eq!(parsed.tool_name, "finish");
+        assert_eq!(parsed.params, json!({"answer": "tests pass"}));
+    }
+
+    #[test]
+    fn parse_react_step_prefers_action_input_over_inline_args() {
+        let parsed = parse_react_step(
+            "Thought: enough evidence collected\nAction: finish({\"answer\":\"stale\"})\nAction Input: {\"answer\":\"fresh\"}",
+        )
+        .expect("explicit action input should parse");
+        assert_eq!(parsed.tool_name, "finish");
+        assert_eq!(parsed.params, json!({"answer": "fresh"}));
+    }
+
+    #[test]
+    fn parse_react_step_prefers_inline_args_over_empty_action_input() {
+        let parsed = parse_react_step(
+            "Thought: enough evidence collected\nAction: finish({\"answer\":\"fresh\"})\nAction Input: {}",
+        )
+        .expect("inline args should win when action input is empty");
+        assert_eq!(parsed.tool_name, "finish");
+        assert_eq!(parsed.params, json!({"answer": "fresh"}));
+    }
+
+    #[test]
+    fn finish_answer_salvages_jsonish_inline_payload() {
+        let params = json!({
+            "input": "{\"answer\":_\"the_`add(a,_b)`_function_in_`calc.py`_has_been_fixed_to_return_`a_+_b`.\"}"
+        });
+        assert_eq!(
+            finish_answer_from_params(&params),
+            Some(
+                "the `add(a, b)` function in `calc.py` has been fixed to return `a + b`."
+                    .to_string()
+            )
+        );
     }
 
     #[test]
@@ -3906,6 +4643,40 @@ mod tests {
     }
 
     #[test]
+    fn edit_task_protocol_only_applies_to_local_edit_tasks() {
+        let research = TaskNode::new(
+            "Summarize recent benchmark results.".to_string(),
+            TaskType::Research,
+            1,
+        );
+        assert_eq!(edit_task_protocol(&research), None);
+
+        let edit = TaskNode::new(
+            "In counts.py, fix get_count(d, k) so it returns 0 for missing keys.".to_string(),
+            TaskType::UserRequest,
+            1,
+        );
+        let protocol = edit_task_protocol(&edit).expect("edit task should inject protocol");
+        assert!(protocol.contains("LOCAL FILE EDIT TASK"));
+        assert!(protocol.contains("Do NOT use `ollama.complete`"));
+        assert!(protocol.contains("call `finish` immediately"));
+    }
+
+    #[test]
+    fn edit_task_protocol_names_exact_target_path_when_available() {
+        let edit = TaskNode::new(
+            "In nums.py, fix evens(xs). The files are in /tmp/px-repofix-fix_006-abc123."
+                .to_string(),
+            TaskType::UserRequest,
+            1,
+        );
+        let protocol = edit_task_protocol(&edit).expect("edit task should inject protocol");
+        assert!(protocol.contains("<edit-task-target>"));
+        assert!(protocol.contains("/tmp/px-repofix-fix_006-abc123/nums.py"));
+        assert!(protocol.contains("Do NOT call `fs.list`"));
+    }
+
+    #[test]
     fn edit_required_guidance_names_mutation_tools() {
         let task = TaskNode::new(
             "In helper.py, fix slugify. The files are in /tmp/x.".to_string(),
@@ -3916,6 +4687,133 @@ mod tests {
         assert!(!obs.success);
         assert!(obs.output.contains("Do not finish"));
         assert!(obs.output.contains("fs.hash_edit"));
+    }
+
+    #[test]
+    fn file_mutation_tool_detection_matches_edit_tools() {
+        assert!(is_file_mutation_tool("fs.hash_edit"));
+        assert!(is_file_mutation_tool("fs.write"));
+        assert!(is_file_mutation_tool("fs.replace"));
+        assert!(is_file_mutation_tool("patch.apply"));
+        assert!(!is_file_mutation_tool("fs.window_open"));
+    }
+
+    #[test]
+    fn repo_fix_task_target_path_is_reconstructed() {
+        let task = TaskNode::new(
+            "In mathx.py, double(x) computes x * 2 but never returns it.\n\nThe files are in /tmp/px-repofix-fix_003-abc123.".to_string(),
+            TaskType::UserRequest,
+            1,
+        );
+        assert_eq!(
+            task_target_file_path(&task).as_deref(),
+            Some("/tmp/px-repofix-fix_003-abc123/mathx.py")
+        );
+    }
+
+    #[test]
+    fn repo_fix_task_target_path_ignores_trailing_sentence_after_workdir() {
+        let task = TaskNode::new(
+            "In seq.py, last(xs) is wrong. The files are in /tmp/px-repofix-fix_002-abc123. Read the buggy file, make a minimal edit to fix it, then finish."
+                .to_string(),
+            TaskType::UserRequest,
+            1,
+        );
+        assert_eq!(
+            task_target_file_path(&task).as_deref(),
+            Some("/tmp/px-repofix-fix_002-abc123/seq.py")
+        );
+    }
+
+    #[test]
+    fn duplicate_list_guidance_names_exact_target_file() {
+        let task = TaskNode::new(
+            "In mathx.py, double(x) computes x * 2 but never returns it.\n\nThe files are in /tmp/px-repofix-fix_003-abc123.".to_string(),
+            TaskType::UserRequest,
+            1,
+        );
+        let guidance = duplicate_action_guidance(
+            &task,
+            "fs.list",
+            "__pycache__/\nmathx.py\ncheck.py",
+            1,
+        )
+        .expect("targeted duplicate guidance");
+        assert!(guidance.contains("DIRECT FILE READ REQUIRED"));
+        assert!(guidance.contains("/tmp/px-repofix-fix_003-abc123/mathx.py"));
+        assert!(guidance.contains("Do NOT call `fs.list` again"));
+    }
+
+    #[test]
+    fn deterministic_verifier_finish_answer_uses_latest_edit_metadata() {
+        let mut task = TaskNode::new(
+            "In helper.py, fix slugify. The files are in /tmp/x.".to_string(),
+            TaskType::UserRequest,
+            1,
+        );
+        task.steps.push(ExecutionStep {
+            index: 1,
+            thought: "edit".to_string(),
+            action: Action {
+                tool_name: "fs.hash_edit".to_string(),
+                params: json!({
+                    "path": "/tmp/x/helper.py",
+                    "line": 2,
+                    "new_text": "    return s.replace(' ', '-')"
+                }),
+                risk_score: 0,
+            },
+            observation: Observation {
+                success: true,
+                output: "hash_edit apply helper.py line 2".to_string(),
+                error: None,
+                tokens_used: 0,
+                execution_ms: 0,
+                artifacts: Vec::new(),
+            },
+            timestamp: Utc::now(),
+        });
+
+        let answer = deterministic_verifier_finish_answer(&task);
+        assert!(answer.contains("helper.py"));
+        assert!(answer.contains("return s.replace(' ', '-')"));
+        assert!(answer.contains("verifier now passes"));
+    }
+
+    #[test]
+    fn tooluse_file_edit_tasks_use_heuristic_self_prediction() {
+        let task = TaskNode::new(
+            "In helper.py, fix slugify. The files are in /tmp/x.".to_string(),
+            TaskType::UserRequest,
+            1,
+        );
+        let pred =
+            heuristic_self_prediction(&TaskCategory::ToolUse, &task, 0.91).expect("heuristic");
+        assert_eq!(
+            pred.expected_tools,
+            vec![
+                "fs.window_open".to_string(),
+                "fs.hash_edit".to_string(),
+                "finish".to_string()
+            ]
+        );
+        assert_eq!(pred.expected_steps, 3);
+        assert_eq!(pred.expected_success, 0.91);
+        assert!(pred
+            .expected_failure_mode
+            .as_deref()
+            .unwrap_or("")
+            .contains("malformed"));
+    }
+
+    #[test]
+    fn non_file_edit_tasks_do_not_use_heuristic_self_prediction() {
+        let task = TaskNode::new(
+            "Summarize recent benchmark results.".to_string(),
+            TaskType::Research,
+            1,
+        );
+        assert!(heuristic_self_prediction(&TaskCategory::Research, &task, 0.5).is_none());
     }
 
     #[test]
@@ -4137,6 +5035,183 @@ mod tests {
     }
 
     #[test]
+    fn retry_monitor_key_groups_file_read_tools_by_path() {
+        let a = retry_monitor_key("fs.read", &json!({"path": "src/main.rs"}));
+        let b = retry_monitor_key(
+            "fs.window_open",
+            &json!({"path": "src/main.rs", "lines": 80}),
+        );
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn repeated_failure_block_triggers_for_same_missing_path_across_read_tools() {
+        let mut task = TaskNode::new("inspect code".to_string(), TaskType::Research, 1);
+        for (index, tool_name) in [(1, "fs.window_open"), (2, "fs.read")] {
+            task.steps.push(ExecutionStep {
+                index,
+                thought: "inspect target".to_string(),
+                action: Action {
+                    tool_name: tool_name.to_string(),
+                    params: json!({"path": "src/main.rs"}),
+                    risk_score: 0,
+                },
+                observation: Observation {
+                    success: false,
+                    output: String::new(),
+                    error: Some("No such file or directory".to_string()),
+                    tokens_used: 0,
+                    execution_ms: 0,
+                    artifacts: Vec::new(),
+                },
+                timestamp: Utc::now(),
+            });
+        }
+
+        let obs = repeated_failure_block_observation(
+            &task,
+            "fs.hash_read",
+            &json!({"path": "src/main.rs"}),
+        )
+        .expect("guard should block third failed read on same missing path");
+        assert_eq!(obs.error.as_deref(), Some("repeated failure blocked"));
+        assert!(obs.output.contains("src/main.rs"));
+        assert!(obs.output.contains("Do NOT retry"));
+        assert!(obs.output.contains("parent path"));
+    }
+
+    #[test]
+    fn repeated_failure_block_resets_after_successful_step() {
+        let mut task = TaskNode::new("inspect code".to_string(), TaskType::Research, 1);
+        task.steps.push(ExecutionStep {
+            index: 1,
+            thought: "inspect target".to_string(),
+            action: Action {
+                tool_name: "fs.window_open".to_string(),
+                params: json!({"path": "src/main.rs"}),
+                risk_score: 0,
+            },
+            observation: Observation {
+                success: false,
+                output: String::new(),
+                error: Some("No such file or directory".to_string()),
+                tokens_used: 0,
+                execution_ms: 0,
+                artifacts: Vec::new(),
+            },
+            timestamp: Utc::now(),
+        });
+        task.steps.push(ExecutionStep {
+            index: 2,
+            thought: "look elsewhere".to_string(),
+            action: Action {
+                tool_name: "fs.list".to_string(),
+                params: json!({"path": "."}),
+                risk_score: 0,
+            },
+            observation: Observation {
+                success: true,
+                output: "professor-x".to_string(),
+                error: None,
+                tokens_used: 0,
+                execution_ms: 0,
+                artifacts: Vec::new(),
+            },
+            timestamp: Utc::now(),
+        });
+
+        assert!(repeated_failure_block_observation(
+            &task,
+            "fs.read",
+            &json!({"path": "src/main.rs"})
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn duplicate_action_retry_resets_after_successful_read_of_same_file() {
+        let mut task = TaskNode::new("fix file".to_string(), TaskType::UserRequest, 1);
+        let prior = ExecutionStep {
+            index: 1,
+            thought: "try edit".to_string(),
+            action: Action {
+                tool_name: "fs.hash_edit".to_string(),
+                params: json!({"path": "helper.py", "line": 2, "new_text": "broken", "mode": "apply"}),
+                risk_score: 0,
+            },
+            observation: Observation {
+                success: false,
+                output: String::new(),
+                error: Some("edit verification failed (python_py_compile)".to_string()),
+                tokens_used: 0,
+                execution_ms: 0,
+                artifacts: Vec::new(),
+            },
+            timestamp: Utc::now(),
+        };
+        task.steps.push(prior.clone());
+        task.steps.push(ExecutionStep {
+            index: 2,
+            thought: "re-read target".to_string(),
+            action: Action {
+                tool_name: "fs.window_open".to_string(),
+                params: json!({"path": "helper.py", "lines": 80}),
+                risk_score: 0,
+            },
+            observation: Observation {
+                success: true,
+                output: "L1|abc| def slugify(s):".to_string(),
+                error: None,
+                tokens_used: 0,
+                execution_ms: 0,
+                artifacts: Vec::new(),
+            },
+            timestamp: Utc::now(),
+        });
+
+        assert!(duplicate_action_retry_allowed(
+            &task,
+            &prior,
+            "fs.hash_edit",
+            &json!({"path": "helper.py", "line": 2, "new_text": "broken", "mode": "apply"})
+        ));
+    }
+
+    #[test]
+    fn repeated_failure_block_catches_repeated_policy_denied_tool() {
+        let mut task = TaskNode::new("fetch docs".to_string(), TaskType::Research, 1);
+        for (index, url) in [(1, "https://a.example"), (2, "https://b.example")] {
+            task.steps.push(ExecutionStep {
+                index,
+                thought: "fetch docs".to_string(),
+                action: Action {
+                    tool_name: "web.fetch".to_string(),
+                    params: json!({"url": url}),
+                    risk_score: 0,
+                },
+                observation: Observation {
+                    success: false,
+                    output: "tool 'web.fetch' requires human approval (risk=70). Use a lower-risk alternative or wait for approval.".to_string(),
+                    error: Some("denied by policy".to_string()),
+                    tokens_used: 0,
+                    execution_ms: 0,
+                    artifacts: Vec::new(),
+                },
+                timestamp: Utc::now(),
+            });
+        }
+
+        let obs = repeated_failure_block_observation(
+            &task,
+            "web.fetch",
+            &json!({"url": "https://c.example"}),
+        )
+        .expect("policy-denied tool should be blocked on the third retry");
+        assert!(obs.output.contains("lower-risk tool"));
+        assert!(obs.output.contains("web.fetch"));
+    }
+
+    #[test]
     fn repair_hint_explains_workspace_boundary_failures() {
         let scope = PermissionScope::default_autonomous();
         let obs = augment_with_repair_hint(
@@ -4164,5 +5239,41 @@ mod tests {
 
         assert!(obs.output.contains("replacement failed"));
         assert!(obs.output.contains("old text did not match exactly"));
+    }
+
+    #[test]
+    fn repair_hint_explains_hash_edit_python_syntax_failures() {
+        let root = std::env::temp_dir().join(format!("react-repair-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(
+            root.join("helper.py"),
+            "def slugify(s):\n    return s.replace(\" \", \"\")\n",
+        )
+        .unwrap();
+        let mut scope = PermissionScope::default_autonomous();
+        scope.workspace_root = root.clone();
+        let mut obs = Observation::err(
+            "edit verification failed (python_py_compile): SyntaxError: unterminated string literal",
+        );
+        obs.output = String::new();
+        let obs = augment_with_repair_hint(
+            obs,
+            "fs.hash_edit",
+            &json!({
+                "path": "helper.py",
+                "line": 2,
+                "new_text": "def slugify(s):\n    return s.replace(\" \", \")"
+            }),
+            &scope,
+        );
+
+        assert!(obs.output.contains("one complete replacement line"));
+        assert!(obs.output.contains("targets one line at a time"));
+        assert!(obs.output.contains("Current L2"));
+        assert!(obs.output.contains("unbalanced"));
+        assert!(obs.output.contains("single quotes inside the code string"));
+        assert!(obs.output.contains("return s.replace(' ', '-')"));
+
+        let _ = std::fs::remove_dir_all(root);
     }
 }

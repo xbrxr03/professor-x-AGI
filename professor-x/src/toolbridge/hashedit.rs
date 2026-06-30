@@ -7,6 +7,8 @@ pub const DEFAULT_HASH_CHARS: usize = 3;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HashEditOutcome {
     pub summary: String,
+    pub applied_line: usize,
+    pub note: String,
     pub before: String,
     pub after: String,
 }
@@ -46,9 +48,6 @@ pub fn hash_edit_file(
     if line == 0 {
         bail!("fs.hash_edit line must be 1-based");
     }
-    if expected_hash.trim().is_empty() {
-        bail!("fs.hash_edit requires non-empty 'hash'");
-    }
     if !matches!(mode, "check" | "apply") {
         bail!("fs.hash_edit mode must be 'check' or 'apply'");
     }
@@ -60,23 +59,52 @@ pub fn hash_edit_file(
     // safety (a fabricated hash guarantees nothing). Try strict first; on a hash mismatch,
     // fall back to a line-based apply. The caller runs editverify on the candidate, so a
     // wrong-line edit that breaks the file is still rejected — that is the real guard.
-    let (updated, note) = match hash_edit_content(&original, line, expected_hash, new_text) {
-        Ok(u) => (u, ""),
-        Err(e) if e.to_string().contains("stale line hash") => (
-            apply_by_line(&original, line, new_text)?,
-            " (hash mismatch; applied by line, verified by lint)",
-        ),
-        Err(e) => return Err(e),
+    let (updated, applied_line, note) = if expected_hash.trim().is_empty() {
+        apply_by_line_with_python_autocorrect(&original, line, new_text, Some("no hash provided"))?
+    } else {
+        match hash_edit_content(&original, line, expected_hash, new_text) {
+            Ok(u) => (u, line, String::new()),
+            Err(e) if e.to_string().contains("stale line hash") => {
+                apply_by_line_with_python_autocorrect(
+                    &original,
+                    line,
+                    new_text,
+                    Some("hash mismatch"),
+                )?
+            }
+            Err(e) if is_wrong_line_python_edit(&e) => {
+                apply_by_line_with_python_autocorrect(&original, line, new_text, None)?
+            }
+            Err(e) => return Err(e),
+        }
     };
     if mode == "apply" {
         std::fs::write(&resolved, &updated)?;
     }
 
     Ok(HashEditOutcome {
-        summary: format!("hash_edit {mode} {path} line {line}{note}"),
+        summary: format!("hash_edit {mode} {path} line {applied_line}{note}"),
+        applied_line,
+        note,
         before: original,
         after: updated,
     })
+}
+
+fn apply_by_line_with_python_autocorrect(
+    content: &str,
+    line: usize,
+    new_text: &str,
+    reason: Option<&str>,
+) -> Result<(String, usize, String)> {
+    match apply_by_line(content, line, new_text) {
+        Ok(updated) => Ok((updated, line, line_apply_note(reason, false))),
+        Err(e) if is_wrong_line_python_edit(&e) => {
+            let (updated, applied_line) = apply_python_body_line_fallback(content, line, new_text)?;
+            Ok((updated, applied_line, line_apply_note(reason, true)))
+        }
+        Err(e) => Err(e),
+    }
 }
 
 /// Apply `new_text` to a 1-based line without a hash check (forgiving fallback for weak
@@ -95,6 +123,49 @@ fn apply_by_line(content: &str, line: usize, new_text: &str) -> Result<String> {
     Ok(join_preserving_final_newline(
         &lines,
         content.ends_with('\n'),
+    ))
+}
+
+fn apply_python_body_line_fallback(
+    content: &str,
+    line: usize,
+    new_text: &str,
+) -> Result<(String, usize)> {
+    let mut lines = split_preserving_trailing_newline(content);
+    let idx = line - 1;
+    let Some(current) = lines.get(idx) else {
+        bail!(
+            "line {line} is outside file; file has {} line(s)",
+            lines.len()
+        );
+    };
+    let current_trimmed = current.trim_start().to_string();
+    let current_is_def = is_python_def_line(current);
+    let Some(next) = lines.get_mut(idx + 1) else {
+        bail!(
+            "refusing likely wrong-line Python edit: attempted to replace function definition `{}` with indented body `{}`; edit the function body line instead",
+            current_trimmed,
+            new_text.trim_start()
+        );
+    };
+    if !current_is_def
+        || !looks_like_python_body_line(new_text)
+        || !is_indented_line(next)
+        || next.trim().is_empty()
+        || next.trim_start().starts_with("def ")
+        || next.trim_start().starts_with("class ")
+        || indentation_prefix(next) != indentation_prefix(new_text)
+    {
+        bail!(
+            "refusing likely wrong-line Python edit: attempted to replace function definition `{}` with indented body `{}`; edit the function body line instead",
+            current_trimmed,
+            new_text.trim_start()
+        );
+    }
+    *next = new_text.to_string();
+    Ok((
+        join_preserving_final_newline(&lines, content.ends_with('\n')),
+        line + 1,
     ))
 }
 
@@ -137,16 +208,7 @@ pub fn hash_edit_content(
 fn reject_obvious_python_wrong_line_edit(current: &str, new_text: &str) -> Result<()> {
     let current_trimmed = current.trim_start();
     let new_trimmed = new_text.trim_start();
-    let new_is_indented = new_text.starts_with(' ') || new_text.starts_with('\t');
-    if current_trimmed.starts_with("def ")
-        && current_trimmed.ends_with(':')
-        && new_is_indented
-        && (new_trimmed.starts_with("return ")
-            || new_trimmed.starts_with("raise ")
-            || new_trimmed.starts_with("if ")
-            || new_trimmed.starts_with("for ")
-            || new_trimmed.starts_with("while "))
-    {
+    if is_python_def_line(current) && looks_like_python_body_line(new_text) {
         bail!(
             "refusing likely wrong-line Python edit: attempted to replace function definition `{}` with indented body `{}`; edit the function body line instead",
             current_trimmed,
@@ -154,6 +216,57 @@ fn reject_obvious_python_wrong_line_edit(current: &str, new_text: &str) -> Resul
         );
     }
     Ok(())
+}
+
+fn is_wrong_line_python_edit(err: &anyhow::Error) -> bool {
+    err.to_string().contains("wrong-line Python edit")
+}
+
+fn line_apply_note(reason: Option<&str>, autocorrected: bool) -> String {
+    let mut parts = Vec::new();
+    if let Some(reason) = reason {
+        parts.push(reason.to_string());
+    }
+    if autocorrected {
+        parts.push("requested def line; applied to next indented body line".to_string());
+    } else if reason.is_some() {
+        parts.push("applied by line".to_string());
+    }
+    if parts.is_empty() {
+        return String::new();
+    }
+    parts.push("verified by lint".to_string());
+    format!(" ({})", parts.join("; "))
+}
+
+fn is_python_def_line(line: &str) -> bool {
+    let trimmed = line.trim_start();
+    trimmed.starts_with("def ") && trimmed.ends_with(':')
+}
+
+fn looks_like_python_body_line(new_text: &str) -> bool {
+    let trimmed = new_text.trim_start();
+    is_indented_line(new_text)
+        && (trimmed.starts_with("return ")
+            || trimmed.starts_with("raise ")
+            || trimmed.starts_with("if ")
+            || trimmed.starts_with("for ")
+            || trimmed.starts_with("while ")
+            || trimmed.starts_with("with ")
+            || trimmed.starts_with("try:")
+            || trimmed == "pass")
+}
+
+fn is_indented_line(text: &str) -> bool {
+    text.starts_with(' ') || text.starts_with('\t')
+}
+
+fn indentation_prefix(text: &str) -> &str {
+    let end = text
+        .char_indices()
+        .find_map(|(idx, ch)| (!(ch == ' ' || ch == '\t')).then_some(idx))
+        .unwrap_or(text.len());
+    &text[..end]
 }
 
 pub fn line_hash(line: &str, chars: usize) -> String {
@@ -220,5 +333,17 @@ mod tests {
         let err =
             apply_by_line("def mul(a, b):\n    return a + b\n", 1, "    return a * b").unwrap_err();
         assert!(err.to_string().contains("wrong-line Python edit"));
+    }
+
+    #[test]
+    fn python_body_autocorrect_moves_edit_to_next_line() {
+        let (edited, applied_line) = apply_python_body_line_fallback(
+            "def slugify(s):\n    return s.replace(\" \", \"\")\n",
+            1,
+            "    return s.replace(' ', '-')",
+        )
+        .unwrap();
+        assert_eq!(applied_line, 2);
+        assert_eq!(edited, "def slugify(s):\n    return s.replace(' ', '-')\n");
     }
 }

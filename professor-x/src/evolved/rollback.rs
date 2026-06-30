@@ -111,7 +111,10 @@ pub async fn revert_commit(repo_root: &Path, commit: &str) -> Result<String> {
             .current_dir(repo_root)
             .output()
             .await;
-        anyhow::bail!("git revert {commit} failed: {}", String::from_utf8_lossy(&out.stderr));
+        anyhow::bail!(
+            "git revert {commit} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
     }
     let head = tokio::process::Command::new("git")
         .args(["rev-parse", "--short", "HEAD"])
@@ -131,23 +134,33 @@ pub fn applied_commit_verdict_blocking(repo_root: &Path, commit: &str) -> Rollba
             .output()
             .ok()
     };
-    let resolved = run(&["rev-parse", "--verify", "--quiet", &format!("{commit}^{{commit}}")])
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+    let resolved = run(&[
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        &format!("{commit}^{{commit}}"),
+    ])
+    .filter(|o| o.status.success())
+    .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
     let present_in_head = resolved.is_some()
         && run(&["merge-base", "--is-ancestor", commit, "HEAD"])
             .map(|o| o.status.success())
             .unwrap_or(false);
     let reverted_by = if present_in_head {
         let needle = resolved.as_deref().unwrap_or(commit);
-        run(&["log", "HEAD", "--format=%H", &format!("--grep=This reverts commit {needle}")])
-            .filter(|o| o.status.success())
-            .and_then(|o| {
-                String::from_utf8_lossy(&o.stdout)
-                    .lines()
-                    .map(|l| l.trim().to_string())
-                    .find(|l| !l.is_empty())
-            })
+        run(&[
+            "log",
+            "HEAD",
+            "--format=%H",
+            &format!("--grep=This reverts commit {needle}"),
+        ])
+        .filter(|o| o.status.success())
+        .and_then(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .map(|l| l.trim().to_string())
+                .find(|l| !l.is_empty())
+        })
     } else {
         None
     };
@@ -164,7 +177,12 @@ pub fn applied_commit_verdict_blocking(repo_root: &Path, commit: &str) -> Rollba
 /// Resolve a (possibly short) ref to a full commit hash; `Err` if git does not know it.
 async fn git_rev_parse(repo_root: &Path, commit: &str) -> Result<String> {
     let out = tokio::process::Command::new("git")
-        .args(["rev-parse", "--verify", "--quiet", &format!("{commit}^{{commit}}")])
+        .args([
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            &format!("{commit}^{{commit}}"),
+        ])
         .current_dir(repo_root)
         .output()
         .await?;
@@ -228,7 +246,11 @@ mod tests {
             .output()
             .await
             .unwrap();
-        assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
     }
 
     #[tokio::test]
@@ -303,13 +325,19 @@ mod tests {
         // Rollback-safe revert, then the verdict must flip to Reverted and the file is gone.
         let revert = revert_commit(&dir, &bad).await.unwrap();
         assert!(!revert.is_empty());
-        assert!(!dir.join("bad.txt").exists(), "revert should remove the bad file");
+        assert!(
+            !dir.join("bad.txt").exists(),
+            "revert should remove the bad file"
+        );
         let v = applied_commit_verdict(&dir, &bad).await.unwrap();
         assert_eq!(v.status, RollbackStatus::Reverted, "{v:?}");
 
         // A dirty tree is refused.
         std::fs::write(dir.join("dirty.txt"), "uncommitted").unwrap();
-        assert!(revert_commit(&dir, &bad).await.is_err(), "dirty tree must be refused");
+        assert!(
+            revert_commit(&dir, &bad).await.is_err(),
+            "dirty tree must be refused"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

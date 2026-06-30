@@ -1670,6 +1670,7 @@ async fn main() -> Result<()> {
         Ok(false) => warn!("ollama: reachable but model may not be loaded — check `ollama list`"),
         Err(e) => warn!("ollama: not reachable ({e}) — tasks will fail until Ollama starts"),
     }
+    report_ollama_runtime_posture(&ollama, Some(&events), "startup", None, false).await;
 
     if cli.evolve_live {
         return run_live_evolution_cycle(
@@ -2745,7 +2746,10 @@ async fn run_rollback_verdict(events: Arc<EventStore>, commit: String) -> Result
         None,
         None,
         "evolution.rollback.verdict",
-        format!("accepted commit {commit} verdict: {}", verdict.status.as_str()),
+        format!(
+            "accepted commit {commit} verdict: {}",
+            verdict.status.as_str()
+        ),
         serde_json::to_value(&verdict).unwrap_or_default(),
     )?;
     Ok(())
@@ -2790,7 +2794,10 @@ fn run_verify_skills() -> Result<()> {
         .unwrap_or_else(|| default_repo_root().join("professor-x/skills"));
     let skills = toolbridge::skill_loader::scan_skills_dir(&skills_dir);
     if skills.is_empty() {
-        println!("verify-skills: no skills found under {}", skills_dir.display());
+        println!(
+            "verify-skills: no skills found under {}",
+            skills_dir.display()
+        );
         return Ok(());
     }
     let mut failed = 0usize;
@@ -2811,7 +2818,11 @@ fn run_verify_skills() -> Result<()> {
             println!("  FAIL  {} — {reasons}", v.skill);
         }
     }
-    println!("verify-skills: {}/{} valid", skills.len() - failed, skills.len());
+    println!(
+        "verify-skills: {}/{} valid",
+        skills.len() - failed,
+        skills.len()
+    );
     if failed > 0 {
         anyhow::bail!("{failed} skill(s) failed verification");
     }
@@ -2825,7 +2836,10 @@ async fn run_rollback_commit(events: Arc<EventStore>, commit: String) -> Result<
     let repo_root = default_repo_root();
     let revert = rollback::revert_commit(&repo_root, &commit).await?;
     let verdict = rollback::applied_commit_verdict(&repo_root, &commit).await?;
-    println!("rolled back {commit}: revert commit {revert}, verdict now {}", verdict.status.as_str());
+    println!(
+        "rolled back {commit}: revert commit {revert}, verdict now {}",
+        verdict.status.as_str()
+    );
     events.append(
         None,
         None,
@@ -2857,7 +2871,10 @@ async fn run_self_rebuild_check(events: Arc<EventStore>) -> Result<()> {
     )?;
     match hot_reload::rebuild_release(&repo_root).await {
         Ok(bin) => {
-            println!("hot-reload check: OK — release binary built at {}", bin.display());
+            println!(
+                "hot-reload check: OK — release binary built at {}",
+                bin.display()
+            );
             println!("  the committed tree is safe to hot-reload (re-exec gated separately).");
             events.append(
                 None,
@@ -8681,6 +8698,10 @@ async fn repo_fix_measure(
     // distillation corpus collection). Default = the trustworthy 14-task headline benchmark.
     let manifest_path = std::env::var("REPO_FIX_TASKS")
         .unwrap_or_else(|_| "scripts/benchmarks/repo_fix/tasks.json".to_string());
+    let task_limit = std::env::var("REPO_FIX_TASK_LIMIT")
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok())
+        .filter(|limit| *limit > 0);
     let manifest = std::path::Path::new(&manifest_path);
     let json = std::fs::read_to_string(manifest)
         .map_err(|e| anyhow::anyhow!("cannot read {}: {e}", manifest.display()))?;
@@ -8703,7 +8724,10 @@ async fn repo_fix_measure(
     // Failure-aware evolution: (task_id, description, made_edit) for each failed task.
     let mut failures: Vec<(String, String, bool)> = Vec::new();
     let mut task_results = Vec::new();
-    for task in &file.tasks {
+    let tasks = task_limit
+        .map(|limit| file.tasks.iter().take(limit).collect::<Vec<_>>())
+        .unwrap_or_else(|| file.tasks.iter().collect::<Vec<_>>());
+    for task in tasks {
         let workdir = std::env::temp_dir().join(format!(
             "px-repofix-{}-{}-{}",
             task.id,
@@ -8917,6 +8941,14 @@ async fn run_repo_fix_bench(
     transcripts: Arc<TranscriptStore>,
     cancel: CancellationToken,
 ) -> Result<()> {
+    report_ollama_runtime_posture(
+        &ollama,
+        Some(&events),
+        "repo-fix benchmark",
+        ollama::ModelOptions::for_react().num_ctx,
+        true,
+    )
+    .await;
     let result = repo_fix_measure(
         &ollama,
         &registry,
@@ -8940,6 +8972,281 @@ async fn run_repo_fix_bench(
     let artifact = write_repo_fix_bench_artifact(&result, ollama.model())?;
     println!("artifact = {}", artifact.display());
     info!("repo-fix bench complete: pass@1={p1:.3} ({passed}/{ran})");
+    Ok(())
+}
+
+async fn report_ollama_runtime_posture(
+    ollama: &Arc<ollama::OllamaClient>,
+    events: Option<&Arc<EventStore>>,
+    context: &str,
+    desired_ctx: Option<u32>,
+    warmup_if_missing: bool,
+) {
+    let mut warmed = false;
+    loop {
+        match ollama.runtime_models().await {
+            Ok(models) => {
+                if let Some(status) = models
+                    .iter()
+                    .find(|status| status.matches_requested_model(ollama.model_name()))
+                    .cloned()
+                {
+                if let Some(target_ctx) = runtime_ctx_shortfall(status.context_length, desired_ctx) {
+                    if !warmed {
+                        warmed = true;
+                        let summary = format!(
+                            "ollama runtime {context}: model '{}' is loaded with ctx={} below target {}; warming with requested context",
+                            status.name, status.context_length, target_ctx
+                        );
+                        warn!("{summary}");
+                        if let Some(events) = events {
+                            let _ = events.append(
+                                None,
+                                None,
+                                "ollama.runtime_ctx_rewarm",
+                                summary.clone(),
+                                serde_json::json!({
+                                    "context": context,
+                                    "model": status.name,
+                                    "current_context_length": status.context_length,
+                                    "target_context_length": target_ctx,
+                                }),
+                            );
+                        }
+                        match warm_ollama_for_runtime_probe(ollama, target_ctx).await {
+                            Ok(()) => continue,
+                            Err(e) => warn!(
+                                "ollama runtime {context}: context warmup to {target_ctx} failed: {e}"
+                            ),
+                        }
+                    }
+                }
+                let vram_gib = status.size_vram_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
+                let summary = format!(
+                    "ollama runtime {context}: model '{}' on {} (vram={vram_gib:.1} GiB, ctx={})",
+                    status.name,
+                    status.processor_label(),
+                    status.context_length,
+                );
+                let ctx_note = runtime_ctx_shortfall(status.context_length, desired_ctx).map(
+                    |target_ctx| {
+                        format!(
+                            "requested ctx>={target_ctx} but runtime is lower; long-context coding performance may be degraded"
+                        )
+                    },
+                );
+                let (event_type, full_summary) = if !status.uses_gpu() {
+                    let mut full = format!(
+                        "{summary} — GPU acceleration is inactive; low-VRAM frontier measurements are not trustworthy until Ollama uses the GPU"
+                    );
+                    if let Some(note) = ctx_note {
+                        full.push_str(" — ");
+                        full.push_str(&note);
+                    }
+                    ("ollama.runtime_cpu_fallback", full)
+                } else if let Some(note) = ctx_note {
+                    ("ollama.runtime_ctx_shortfall", format!("{summary} — {note}"))
+                } else {
+                    ("ollama.runtime_ready", summary)
+                };
+                if event_type == "ollama.runtime_ready" {
+                    info!("{full_summary}");
+                } else {
+                    warn!("{full_summary}");
+                    eprintln!("warning: {full_summary}");
+                }
+                if let Some(events) = events {
+                    let _ = events.append(
+                        None,
+                        None,
+                        event_type,
+                        full_summary.clone(),
+                        serde_json::json!({
+                            "context": context,
+                            "model": status.name,
+                            "processor": status.processor_label(),
+                            "size_vram_bytes": status.size_vram_bytes,
+                            "context_length": status.context_length,
+                        }),
+                    );
+                }
+                return;
+                }
+                if warmup_if_missing && !warmed {
+                    warmed = true;
+                    let evicted = evict_foreign_runtime_models(
+                        ollama,
+                        events,
+                        context,
+                        &models,
+                    )
+                    .await;
+                    match warm_ollama_for_runtime_probe(ollama, runtime_probe_warmup_ctx(desired_ctx))
+                        .await
+                    {
+                        Ok(()) => {
+                            if !evicted.is_empty() {
+                                tokio::time::sleep(Duration::from_millis(
+                                    RUNTIME_EVICTION_SETTLE_MS,
+                                ))
+                                .await;
+                            }
+                            continue;
+                        }
+                        Err(e) => warn!(
+                            "ollama runtime {context}: warmup probe failed before /api/ps check: {e}"
+                        ),
+                    }
+                    continue;
+                }
+                let summary = format!(
+                    "ollama runtime {context}: selected model '{}' is not present in /api/ps yet{}",
+                    ollama.model_name(),
+                    resident_runtime_models_suffix(&models),
+                );
+                warn!("{summary}");
+                if let Some(events) = events {
+                    let _ = events.append(
+                        None,
+                        None,
+                        "ollama.runtime_unknown",
+                        summary.clone(),
+                        serde_json::json!({
+                            "context": context,
+                            "model": ollama.model_name(),
+                            "resident_models": models.iter().map(|status| serde_json::json!({
+                                "name": status.name,
+                                "model": status.model,
+                                "context_length": status.context_length,
+                                "size_vram_bytes": status.size_vram_bytes,
+                            })).collect::<Vec<_>>(),
+                        }),
+                    );
+                }
+                return;
+            }
+            Err(e) => {
+                let summary = format!("ollama runtime {context}: could not inspect /api/ps: {e}");
+                warn!("{summary}");
+                if let Some(events) = events {
+                    let _ = events.append(
+                        None,
+                        None,
+                        "ollama.runtime_error",
+                        summary.clone(),
+                        serde_json::json!({
+                            "context": context,
+                            "model": ollama.model_name(),
+                            "error": e.to_string(),
+                        }),
+                    );
+                }
+                return;
+            }
+        }
+    }
+}
+
+const RUNTIME_WARMUP_TIMEOUT_SECS: u64 = 20;
+const RUNTIME_EVICTION_SETTLE_MS: u64 = 750;
+
+fn runtime_ctx_shortfall(current_ctx: u32, desired_ctx: Option<u32>) -> Option<u32> {
+    desired_ctx.filter(|target_ctx| current_ctx < *target_ctx)
+}
+
+fn runtime_probe_warmup_ctx(desired_ctx: Option<u32>) -> u32 {
+    desired_ctx.unwrap_or(1024)
+}
+
+fn resident_runtime_models_suffix(models: &[ollama::RuntimeModelStatus]) -> String {
+    if models.is_empty() {
+        return String::new();
+    }
+    let resident = models
+        .iter()
+        .map(|status| {
+            format!(
+                "{} (ctx={}, vram={} MiB)",
+                status.name,
+                status.context_length,
+                status.size_vram_bytes / (1024 * 1024)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("; resident runtime models: {resident}")
+}
+
+fn runtime_eviction_targets(
+    selected_model: &str,
+    models: &[ollama::RuntimeModelStatus],
+) -> Vec<String> {
+    models
+        .iter()
+        .filter(|status| status.uses_gpu() && !status.matches_requested_model(selected_model))
+        .map(|status| status.name.clone())
+        .collect()
+}
+
+async fn evict_foreign_runtime_models(
+    ollama: &Arc<ollama::OllamaClient>,
+    events: Option<&Arc<EventStore>>,
+    context: &str,
+    models: &[ollama::RuntimeModelStatus],
+) -> Vec<String> {
+    let targets = runtime_eviction_targets(ollama.model_name(), models);
+    if targets.is_empty() {
+        return Vec::new();
+    }
+
+    let summary = format!(
+        "ollama runtime {context}: evicting foreign resident model(s) before warming '{}': {}",
+        ollama.model_name(),
+        targets.join(", "),
+    );
+    warn!("{summary}");
+    if let Some(events) = events {
+        let _ = events.append(
+            None,
+            None,
+            "ollama.runtime_evicting",
+            summary.clone(),
+            serde_json::json!({
+                "context": context,
+                "selected_model": ollama.model_name(),
+                "targets": targets,
+            }),
+        );
+    }
+
+    let mut evicted = Vec::new();
+    for target in targets {
+        match ollama.evict_runtime_model(&target).await {
+            Ok(()) => evicted.push(target),
+            Err(e) => warn!("ollama runtime {context}: failed to evict '{target}': {e}"),
+        }
+    }
+    evicted
+}
+
+async fn warm_ollama_for_runtime_probe(ollama: &Arc<ollama::OllamaClient>, num_ctx: u32) -> Result<()> {
+    let generate = ollama.generate(
+        "Reply with exactly OK.",
+        Some("Reply with exactly OK."),
+        Some(ollama::ModelOptions {
+            temperature: Some(0.0),
+            num_ctx: Some(num_ctx),
+            top_p: Some(0.9),
+            stop: None,
+            think: Some(false),
+        }),
+    );
+    let _ = tokio::time::timeout(Duration::from_secs(RUNTIME_WARMUP_TIMEOUT_SECS), generate)
+        .await
+        .map_err(|_| anyhow::anyhow!(
+            "runtime warmup timed out after {}s",
+            RUNTIME_WARMUP_TIMEOUT_SECS
+        ))??;
     Ok(())
 }
 
@@ -13324,13 +13631,19 @@ fn evolution_artifact_status_from_event(
 ) -> Option<EvolutionArtifactStatus> {
     let raw_path = event.payload["artifact_path"].as_str()?;
     let artifact_path = resolve_report_reference(repo_root, raw_path);
-    let stage = evolution_artifact_stage(&artifact_path)
-        .unwrap_or_else(|| event.event_type.trim_start_matches("evolution.").to_string());
+    let stage = evolution_artifact_stage(&artifact_path).unwrap_or_else(|| {
+        event
+            .event_type
+            .trim_start_matches("evolution.")
+            .to_string()
+    });
 
     if let Ok(raw) = std::fs::read_to_string(&artifact_path) {
         if let Ok(stored) = serde_json::from_str::<StoredEvolutionArtifactStatus>(&raw) {
             let verification = stored.verification.clone();
-            let evidence = verification.as_ref().and_then(|value| value.evidence.clone());
+            let evidence = verification
+                .as_ref()
+                .and_then(|value| value.evidence.clone());
             // Rollback monitoring: if this artifact recorded an accepted applied_commit, report
             // whether that commit still holds against HEAD (held/reverted/missing).
             let applied_commit = verification
@@ -13344,9 +13657,9 @@ fn evolution_artifact_status_from_event(
                         None
                     }
                 });
-            let rollback = applied_commit
-                .as_ref()
-                .map(|commit| evolved::rollback::applied_commit_verdict_blocking(repo_root, commit));
+            let rollback = applied_commit.as_ref().map(|commit| {
+                evolved::rollback::applied_commit_verdict_blocking(repo_root, commit)
+            });
             let reason = verification
                 .as_ref()
                 .map(|value| value.reason.trim().to_string())
@@ -14822,6 +15135,62 @@ mod tests {
     }
 
     #[test]
+    fn runtime_ctx_shortfall_detects_too_small_loaded_context() {
+        assert_eq!(runtime_ctx_shortfall(1024, Some(16384)), Some(16384));
+        assert_eq!(runtime_ctx_shortfall(16384, Some(16384)), None);
+        assert_eq!(runtime_ctx_shortfall(32768, Some(16384)), None);
+        assert_eq!(runtime_ctx_shortfall(1024, None), None);
+    }
+
+    #[test]
+    fn runtime_probe_warmup_ctx_prefers_requested_budget() {
+        assert_eq!(runtime_probe_warmup_ctx(Some(16384)), 16384);
+        assert_eq!(runtime_probe_warmup_ctx(None), 1024);
+    }
+
+    #[test]
+    fn runtime_eviction_targets_skip_selected_model_and_cpu_residents() {
+        let loaded = vec![
+            ollama::RuntimeModelStatus {
+                name: "qwen3:8b-q4_K_M".to_string(),
+                model: "qwen3:8b-q4_K_M".to_string(),
+                size_vram_bytes: 5 * 1024 * 1024 * 1024,
+                context_length: 16384,
+            },
+            ollama::RuntimeModelStatus {
+                name: "profx-distilled-p3:latest".to_string(),
+                model: "profx-distilled-p3:latest".to_string(),
+                size_vram_bytes: 6 * 1024 * 1024 * 1024,
+                context_length: 8192,
+            },
+            ollama::RuntimeModelStatus {
+                name: "cpu-only".to_string(),
+                model: "cpu-only".to_string(),
+                size_vram_bytes: 0,
+                context_length: 4096,
+            },
+        ];
+        assert_eq!(
+            runtime_eviction_targets("qwen3:8b-q4_K_M", &loaded),
+            vec!["profx-distilled-p3:latest".to_string()]
+        );
+    }
+
+    #[test]
+    fn resident_runtime_models_suffix_lists_loaded_models() {
+        let loaded = vec![ollama::RuntimeModelStatus {
+            name: "profx-distilled-p3:latest".to_string(),
+            model: "profx-distilled-p3:latest".to_string(),
+            size_vram_bytes: 6 * 1024 * 1024 * 1024,
+            context_length: 8192,
+        }];
+        let suffix = resident_runtime_models_suffix(&loaded);
+        assert!(suffix.contains("resident runtime models"));
+        assert!(suffix.contains("profx-distilled-p3:latest"));
+        assert!(suffix.contains("ctx=8192"));
+    }
+
+    #[test]
     fn coding_smoke_artifacts_are_copied_into_repo_evidence() {
         let repo = std::env::temp_dir().join(format!("px-smoke-repo-{}", uuid::Uuid::new_v4()));
         let workspace =
@@ -15282,7 +15651,9 @@ mod tests {
 
     #[test]
     fn persist_coding_session_terminal_report_replaces_pending_running_row() {
-        let _env_guard = REPORT_DIR_ENV_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        let _env_guard = REPORT_DIR_ENV_GUARD
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let root =
             std::env::temp_dir().join(format!("px-session-terminal-{}", uuid::Uuid::new_v4()));
         let report_dir = root.join("reports");
@@ -15392,7 +15763,9 @@ mod tests {
 
     #[test]
     fn repair_stale_coding_sessions_reconciles_old_running_rows() {
-        let _env_guard = REPORT_DIR_ENV_GUARD.lock().unwrap_or_else(|e| e.into_inner());
+        let _env_guard = REPORT_DIR_ENV_GUARD
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let root = std::env::temp_dir().join(format!("px-session-repair-{}", uuid::Uuid::new_v4()));
         let report_dir = root.join("reports");
         let data_dir = root.join("data");
@@ -16781,8 +17154,7 @@ mod tests {
         };
         let evolution = EvolutionArtifactStatus {
             stage: "rejections".to_string(),
-            artifact_path: "artifacts/evolution/rejections/2026-06-16/081201-test.json"
-                .to_string(),
+            artifact_path: "artifacts/evolution/rejections/2026-06-16/081201-test.json".to_string(),
             event_type: Some("evolution.rejected".to_string()),
             event_id: Some(12),
             event_summary: Some("evolution proposal rejected".to_string()),
@@ -16791,8 +17163,7 @@ mod tests {
             status: Some("Rejected".to_string()),
             target_component: Some("SkillDefinition(\"HandleActionBlocks\")".to_string()),
             reason: Some(
-                "empirical repo-fix gate failed: repo-fix bench timed out after 600s"
-                    .to_string(),
+                "empirical repo-fix gate failed: repo-fix bench timed out after 600s".to_string(),
             ),
             checks: vec![
                 "cargo_check".to_string(),
@@ -16837,9 +17208,9 @@ mod tests {
         assert!(screen.contains("Latest evolution artifact"));
         assert!(screen.contains("rejections Rejected SkillDefinition(\"HandleActionBlocks\")"));
         assert!(screen.contains("repo-fix bench timed out after 600s"));
-        assert!(screen.contains(
-            "artifact artifacts/evolution/rejections/2026-06-16/081201-test.json"
-        ));
+        assert!(
+            screen.contains("artifact artifacts/evolution/rejections/2026-06-16/081201-test.json")
+        );
         assert!(screen.contains("progress [######......] 1/2"));
         assert!(screen.contains("operator:core run=12345678"));
         assert!(screen.contains("commands replay=--replay 12345678"));
@@ -16947,7 +17318,8 @@ mod tests {
 
     #[test]
     fn accepted_artifact_surfaces_applied_commit_and_rollback_verdict() {
-        let root = std::env::temp_dir().join(format!("px-rollback-status-{}", uuid::Uuid::new_v4()));
+        let root =
+            std::env::temp_dir().join(format!("px-rollback-status-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let git = |args: &[&str]| {
             let ok = std::process::Command::new("git")
@@ -17007,9 +17379,12 @@ mod tests {
             }),
         };
 
-        let summary = latest_evolution_artifact_status(&root, std::slice::from_ref(&event)).unwrap();
+        let summary =
+            latest_evolution_artifact_status(&root, std::slice::from_ref(&event)).unwrap();
         assert_eq!(summary.applied_commit.as_deref(), Some(head.as_str()));
-        let rollback = summary.rollback.expect("accepted commit should carry a rollback verdict");
+        let rollback = summary
+            .rollback
+            .expect("accepted commit should carry a rollback verdict");
         assert_eq!(
             rollback.status,
             evolved::rollback::RollbackStatus::Held,
