@@ -1,5 +1,15 @@
 # INVENTION research plan — Verifier-Capacity Amplification (2026-06-29)
 
+> **STATUS 2026-06-30 — NOVELTY FALSIFIED (kept as an honest record).** Prior-art sweep killed the novelty:
+> (1) the syndrome-measurement + information-gain test-minting half is **information-theoretic SBFL** (Campos
+> ASE 2013; Efilter; Inforence) — they compute I(fault;test-vector) and mint tests to maximize it. (2) the
+> "rich feedback beats scalar, removes the bottleneck" half is **RLRF (Rich-Feedback RL)**, a named paradigm.
+> VCA = SBFL + RLRF = combination, not invention. The bound itself is 2510.04399. E1 confirmed the premise is
+> real but trivial/SBFL-shaped (fail-count recovers 19–35%; full-syndrome 100% is a small-N injectivity
+> artifact, perm p=0.12). **Do not pursue VCA as a "first."** The only residual white-space (see footer) is
+> narrower and needs its own prior-art sweep before any claim. Lesson: pressure-test novelty against SBFL/MBD
+> + RLRF + experiment-design literature BEFORE writing the plan, not after.
+
 **Discipline note (the honest novelty boundary).** Before claiming novelty I checked the closest prior art.
 [On The Statistical Limits of Self-Improving Agents (arXiv 2510.04399)](https://arxiv.org/pdf/2510.04399)
 **already proves** the core bound I was tempted to "invent": a frozen agent cannot improve beyond what its
