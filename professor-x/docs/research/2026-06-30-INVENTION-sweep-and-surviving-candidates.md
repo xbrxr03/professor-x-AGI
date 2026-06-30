@@ -62,3 +62,24 @@ art, and saying otherwise would be a fabricated win (the exact thing our moat re
 are: a rigorous kill-list (negative knowledge has value), one new *framework* (S1), and one *hypothesis* with a
 stated unclaimed delta and a cheap falsification test (S2). Real invention here needs the distant-import
 generator + S2's prior-art sweep — not more gap-search.
+
+---
+## S2 — KILLED 2026-06-30 (by the project's own novelty-pressure-test + prior data)
+Applied `skills/runtime/invention-research/references/novelty-pressure-test.md` (steelman→attack):
+- **Closest overlap = easy-to-hard / weak-to-strong verifier generalization.** Their core move IS "train a
+  verifier on the verifiable region → generalize to the unverifiable." S2's additions (frozen, text-space,
+  deterministic grounding, framing vs 2510.04399) are ENGINEERING/RHETORICAL, not a new mechanism. Rule:
+  rhetorical addition ⇒ kill.
+- **Already walled by our own data:** backlog records meta-d′ **AUROC ≈ 0.48** — the 8B's metacognitive
+  resolution is at chance; it cannot self-verify, and a prior case-based fix backfired. S2's premise is
+  empirically dead on this hardware and already-explored.
+- **Verdict:** KILL. No mechanism-level first survives this session.
+
+## Honest close
+After ~15 searches + the project's own pressure-test, NO verified never-done mechanism survived. S1 (two-sided
+per-task self-improvement bound) survives only as a *framework/measurement* (a combination of two known
+bounds), useful but not a primitive. The defensible session output is **negative knowledge** (a rigorous
+kill-list) — which IS valuable: it tells us where NOT to dig and that gap-search is the wrong generator.
+Real invention here needs the distant-import-as-mechanism generator (multi-session), anchored to our genuinely
+unique asset: a deterministic live ground-truth verifier on a frozen model in the open. Faking a "first" now
+would violate verify-the-ruler — the project's core discipline.
