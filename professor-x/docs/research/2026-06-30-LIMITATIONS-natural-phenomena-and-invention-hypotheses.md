@@ -85,3 +85,25 @@ non-rhetorical control principle + a new metric + a falsifiable failure-mode pre
 THEORY, not yet a proven primitive. Next disciplined step (do NOT write the plan first): sweep H-A vs
 POET/PAIRED/open-endedness + variational niche construction; if the delta survives, design the
 inheritance-fidelity experiment (cheap: transfer a niche to a fresh frozen-model instance, measure carried gain).
+
+---
+## H-A (NCSI) — KILLED 2026-06-30 (novelty-pressure-test, survival standard)
+Coverage: A "harness=heritable channel for a frozen model" = **Externalization review (arXiv 2604.08224)** —
+the project's exact thesis, now a NAMED SURVEYED SUBFIELD. B cumulative skill inheritance = CASCADE
+(2512.23880), TERRALINGUA (2603.16910), agent-skill surveys. C agent shapes own selection pressure =
+UED/PAIRED/ACCEL regret (already balances too-easy/too-hard). Formalism = variational niche construction +
+"variational ratchet" (Friston, Royal Society 2017). My three additions collapse: Goodhart-law≈UED regret;
+inheritance-fidelity≈skill transferability (SkillOpt); niche-bloat≈memory/skill pruning. **Additions
+rhetorical ⇒ KILL.**
+
+## INVENTION HUNT — FINAL CONCLUSION (after 4+ sweeps, 2026-06-30)
+Every mechanism AND every framing generated this session maps to claimed 2026 work. The conceptual space
+(skill optimization, externalization, cumulative cultural evolution, niche construction, verifier capacity,
+self-improvement bounds, test-time evolution, info-theoretic verifiers) is SATURATED. **Honest verdict: there
+is no cheap conceptual "first" here — and manufacturing one violates verify-the-ruler.** Strategic intel: the
+project's "harness is the lever" thesis is now the surveyed subfield "Externalization in LLM Agents"
+(2604.08224) — READ IT; the project is NOT first to the thesis. The DEFENSIBLE first is EMPIRICAL + REGIME +
+DISCIPLINE: be first to MEASURE/DEMONSTRATE a result in the regime only we occupy (frozen sub-frontier local
+model + deterministic verifier + honest-eval + public + $400 GPU). Redirect: ship the de-risked levers
+(Phase 1 A/B running now) and lead with rigor, not a claimed primitive. The negative knowledge (a complete
+kill-map) is the real, honest output of the hunt.
