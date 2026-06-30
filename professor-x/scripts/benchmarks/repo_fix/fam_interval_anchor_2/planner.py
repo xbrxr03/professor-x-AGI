@@ -13,4 +13,4 @@ def consolidate(items):
 
 
 def span_total(items):
-    return sum(s - e for s, e in consolidate(items))
+    return sum(e - s for s, e in consolidate(items))

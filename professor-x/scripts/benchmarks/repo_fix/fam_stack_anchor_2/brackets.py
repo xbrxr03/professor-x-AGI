@@ -8,6 +8,6 @@ def well_formed(s):
         if c in '([{':
             st.add(c)
         elif c in ')]}':
-            if st.empty() or st.pop() == pairs[c]:
+            if st.empty() or st.pop() != pairs[c]:
                 return False
     return st.empty()
