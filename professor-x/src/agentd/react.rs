@@ -1411,6 +1411,41 @@ impl ReactLoop {
                 // M2: directly synthesize the final answer from the gathered observations
                 // and finish, rather than nudging a stuck model into more thrash → forfeit.
                 if let Some(answer) = self.synthesize_final_answer(task, &react_opts).await {
+                    // A synthesized "final answer" is only a real finish if the verifier passes.
+                    // On a still-red verifier, surface the actual error and keep working (the
+                    // remaining steps feed the RLEF retry; MAX_STEPS then forfeits honestly).
+                    let verifier_result = self.verifier.as_ref().map(|v| v.run());
+                    if synthesis_blocked_by_verifier(verifier_result.as_ref()) {
+                        let verifier = self.verifier.as_ref().expect("blocked implies a verifier");
+                        let result = verifier_result.as_ref().expect("blocked implies a result");
+                        self.emit_event(
+                            Some(session_id),
+                            Some(task.id),
+                            "react.synthesis_verifier_failed",
+                            "forced synthesis blocked: verifier still failing on the workspace",
+                            json!({
+                                "step": step_idx + 1,
+                                "exit_code": result.exit_code,
+                                "expect_exit": verifier.expect_exit,
+                            }),
+                        );
+                        task.steps.push(ExecutionStep {
+                            index: (task.steps.len() + 1) as u32,
+                            thought: "loop guard: synthesized answer rejected — verifier still red"
+                                .to_string(),
+                            action: Action {
+                                tool_name: "auto.synthesize".to_string(),
+                                params: json!({}),
+                                risk_score: 0,
+                            },
+                            observation: verifier_failed_observation(verifier, result),
+                            timestamp: Utc::now(),
+                        });
+                        let _ = TaskRunStore::new(Arc::clone(&self.memory.db)).step_recorded(task);
+                        duplicate_blocks = 0;
+                        consecutive_duplicates = 0;
+                        continue;
+                    }
                     task.steps.push(ExecutionStep {
                         index: (task.steps.len() + 1) as u32,
                         thought: "loop guard: synthesizing final answer from gathered observations"
@@ -3292,6 +3327,15 @@ fn extract_jsonish_answer(text: &str, keys: &[&str]) -> Option<String> {
     None
 }
 
+/// Forced synthesis may report success only when the task's verifier (if any) passes. Returns
+/// true when synthesis-as-success must be BLOCKED: a verifier exists and is still red. With no
+/// verifier (open-ended / HIRO tasks) synthesis is unchanged — there is no ground truth to gate on.
+/// Without this, forced synthesis silently set outcome_score=1.0 on still-broken workspaces
+/// (~19/30 fake wins on the hard set), corrupting the evolution + metacognition signals.
+fn synthesis_blocked_by_verifier(result: Option<&VerifierResult>) -> bool {
+    matches!(result, Some(r) if !r.passed)
+}
+
 fn should_force_synthesis(step_idx: usize, already_forced: bool, checkpoint_step: usize) -> bool {
     !already_forced && step_idx >= checkpoint_step
 }
@@ -4383,10 +4427,10 @@ mod tests {
         heuristic_self_prediction, is_file_mutation_tool, normalize_action, parse_react_step,
         predict_success_from_ice, repeated_failure_block_observation, retry_monitor_key,
         run_verifier_command, should_force_synthesis, should_forfeit_after_synthesis,
-        successful_observation_summary, task_requires_file_edit, task_target_file_path,
-        traceback_file_line, try_python_verifier_repair, verifier_failed_observation,
-        verifier_failed_since_latest_file_mutation, verifier_requires_new_edit_observation,
-        Observation, TaskVerifier,
+        successful_observation_summary, synthesis_blocked_by_verifier, task_requires_file_edit,
+        task_target_file_path, traceback_file_line, try_python_verifier_repair,
+        verifier_failed_observation, verifier_failed_since_latest_file_mutation,
+        verifier_requires_new_edit_observation, Observation, TaskVerifier, VerifierResult,
     };
     use crate::agentd::graph::{ExecutionStep, TaskNode, TaskType};
     use crate::evolved::lcap::TaskCategory;
@@ -4536,6 +4580,26 @@ mod tests {
                     .to_string()
             )
         );
+    }
+
+    #[test]
+    fn forced_synthesis_blocked_when_verifier_red() {
+        let red = VerifierResult {
+            passed: false,
+            exit_code: 1,
+            output: "AssertionError".to_string(),
+        };
+        let green = VerifierResult {
+            passed: true,
+            exit_code: 0,
+            output: "ok".to_string(),
+        };
+        // verifier still red -> synthesis must NOT count as success (the 19/30 fake-win bug)
+        assert!(synthesis_blocked_by_verifier(Some(&red)));
+        // verifier green -> legitimate synthesis finish
+        assert!(!synthesis_blocked_by_verifier(Some(&green)));
+        // no verifier (open-ended / HIRO) -> unchanged, synthesis still allowed
+        assert!(!synthesis_blocked_by_verifier(None));
     }
 
     #[test]
