@@ -8837,7 +8837,13 @@ async fn repo_fix_measure(
             );
         }
         if ok {
-            let _ = std::fs::remove_dir_all(&workdir);
+            // REPO_FIX_KEEP_PASS=1 preserves passing workdirs so the self-improvement loop can read the
+            // agent's OWN verified fix (the corrected source) to distill into a behavior-keyed skill.
+            if std::env::var("REPO_FIX_KEEP_PASS").map(|v| v == "1").unwrap_or(false) {
+                println!("repo-fix KEPT-PASS {} -> {}", task.id, workdir.display());
+            } else {
+                let _ = std::fs::remove_dir_all(&workdir);
+            }
         }
     }
     Ok(RepoFixMeasureResult {
