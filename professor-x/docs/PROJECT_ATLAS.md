@@ -15,8 +15,22 @@ Status legend: ACTIVE · NEXT · BUILT · VALIDATED · PARKED · SHELVED(evidenc
   Refs: MILESTONE.md, memory: local_models_mission_and_ux, milestone_north_star.
 
 ## 1. SELF-IMPROVEMENT LEVERS (the MHE portfolio — all stay alive)
-- **Lever 1 Parametric / weights** — distillation flywheel. ACTIVE (un-paused 2026-06-21 after the
-  corrupt-GGUF find; clean distilled 0.40 > stock 0.30). Resume: re-quant from f16 + K-pass gate.
+- **Lever 1 Parametric / weights** — distillation flywheel. **SHELVED 2026-06-26 (hardware/data-blocked,
+  6-strike evidence) — NOT deleted.** Across 6 honest attempts (turn-1 → distilled-clean → p3 → p4 → p5
+  → p6) distillation never beat stock. p6 (on-policy + gold-teacher) FIXED adherence (made_edit 100%)
+  but pass@1 0.438 < stock 0.562 on held-out MBPP — small-corpus SFT degrades the base. Root cause:
+  stock qwen3:8b is already heavily Qwen-distilled; can't out-distill it with ~hundreds of examples and
+  no stronger LIVE teacher (32b ~46min/task, 14b-coder ~21min/task = intractable on 12GB). **The base 8b
+  is the capability ceiling for this hardware.** RESUME only with a 24GB GPU (live 32b teacher) or a much
+  larger diverse corpus. Verdict: docs/research/2026-06-26-VERDICT-distillation-shelved-6-strikes.md.
+  ❌ **RESOLVED (2026-06-22, TGC gate): the "0.40 > 0.30" un-pause claim is FALSE.** D-integration ran
+  the trust gate on the recipe-fixed `profx-distilled-p3`: held-out renamed-anchor pass@1 (K=3) =
+  **0.238 (p3) vs 0.500 (stock qwen3:8b) → −0.262, REJECT** (does not generalize; 26pts worse than
+  stock). Earlier `profx-distilled-clean` also lost on the hard set (0.133 vs 0.400). So **distilled
+  does NOT beat stock**; the harness stays on qwen3:8b. The flywheel is ACTIVE but its current
+  candidates underperform — resume = RECIPE iteration (assistant-only mask + EPOCHS=2 + more frontier
+  teacher passes), re-gate. Results: docs/research/2026-06-22-RESULT-D-integration-tgc-gate-p3.md +
+  audit F1.
 - **Lever 2 Contextual / memory** — ICE / memory-driven recall. PARTIAL. Resume: behavior-keyed
   retrieval (see Inventions §2 failure-signature).
 - **Lever 3 Structural / harness** — harness self-evolution, SkillOpt-style skill optimizer. ACTIVE.
@@ -32,10 +46,18 @@ Status legend: ACTIVE · NEXT · BUILT · VALIDATED · PARKED · SHELVED(evidenc
   already unique-syndrome; 44% checks redundant (rateless headroom).
 - **Living Verifier / self-improvement = channel-code co-design** — PROGRAM. Kernel validated; the
   open-world novelty-growth pillar UNPROVEN (open-set 35% OOD, confounded). Frontier bet.
-- **TGC (Transfer-Gated Co-Evolution)** — PROPOSED (integration-novel). Accept a harness/weight update
-  only if it improves verifier on RENAMED held-out anchors; logs the Goodhart gap. Targets SIA's named
-  open problem. Resume: Arm-A vs Arm-B experiment.
+- **TGC (Transfer-Gated Co-Evolution)** — BUILT + RAN (integration-novel). Accept a harness/weight
+  update only if it improves verifier on RENAMED held-out anchors; logs the Goodhart gap. Targets SIA's
+  named open problem. 2026-06-22/23: gate ran on `profx-distilled-p3` → **REJECT** (held-out 0.238 <
+  stock 0.500, gap~0 = worse-everywhere, not overfit) — the gate works (refuses a non-generalizing
+  candidate). **UPGRADED to Collateralized-TGC** (2026-06-23): + per-anchor no-drawdown collateral
+  (self-test PASS, scalar accepts / collateral rejects a gains-mask-drawdown candidate) — the buildable
+  nugget from Codex's CGW. Docs: 2026-06-23-collateralized-tgc-gate.md, 2026-06-22-RESULT-D-integration-*.
 - **AACE (Goodhart drift-tripwire)** — DESIGNED. Detect reward-hack/drift in the loop.
+- **CGW/CLT (Codex, collateralized cognition / counterfactual-liquidity consciousness)** — PARKED
+  (long-arc §5). Genuine-shaped novelty (reverse transplant: finance no-arbitrage math as self-mod
+  control law) but untested theory in the frozen lane; its kernel is being validated in miniature by
+  Collateralized-TGC above. Docs: 2026-06-23-codex-cgw-novelty-spotcheck.md.
 - **VCA (Verifier-Counterfactual Credit Assignment)** — CANDIDATE (delta-debug green diffs for credit).
 - **VGTS (verifier-grounded embedding) / Re-Verified RAG** — CANDIDATES, were benchmark-blocked; now
   UNBLOCKED by reuse-families (transfer 0.979).
