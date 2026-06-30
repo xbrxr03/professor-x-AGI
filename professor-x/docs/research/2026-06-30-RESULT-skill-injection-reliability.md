@@ -31,3 +31,31 @@ is keyed by the rename-invariant FAILURE SIGNATURE, so the open question is TRAN
 hard_015_variant (worker.py, different identifiers, same bug, same signature "0"). The skill shows the
 ORIGINAL names; the agent must ADAPT. variant no-skill ~0. If variant-with-skill is high (>=6/8) -> the skill
 GENERALIZES (real transferable competence, paradigm proof). If low -> memorization. Running K=8 now.
+
+## TRANSFER VERDICT (2026-06-30): MEMORIZATION, not generalization
+| condition | pass | |
+|---|---|---|
+| hard_015 (exact) + skill | 8/8 | reliable |
+| **variant (renamed) + skill** | **1/8** | hint fired 8/8 sim=1.00, but does NOT transfer |
+
+The skill encodes the LITERAL correct file (retry.py). It nails the exact task (basically copy-the-answer)
+but the 8B cannot ADAPT it to the renamed variant (worker.py / loop / budget). 1/8 ~ no transfer above the
+~0 no-skill baseline. CAVEAT: the hint names the ORIGINAL file (retry.py), which does NOT exist in the
+variant, so it is mildly MISLEADING for the variant — part of the 1/8 may be that confound, not pure
+inability. Either way the file-copy skill does not generalize out of the box.
+
+## Honest synthesis of the demo arc
+- POSITIVE: behavior-keyed skill injection makes a frozen 8B RELIABLE on EXACT repeat tasks (3/8 -> 8/8).
+  The grow-competence loop mechanism works; the earlier negative was an invalid (non-firing) demo.
+- NEGATIVE: it MEMORIZES (file-copy), it does NOT generalize (1/8 on a renamed variant). The 8B can copy a
+  shown answer but cannot do the analogical adaptation reliably.
+- So "define correctness -> grow competence" via THIS mechanism = a MEMORY of exact verified fixes (Voyager-
+  style, useful for recurring exact problems), NOT transferable domain competence. The openclaw-scale
+  "grows general competence" claim is NOT validated by this experiment.
+
+## Concrete next experiment (the real test of generalization)
+Distill a PATTERN/PRINCIPLE skill instead of a literal file: e.g. "off-by-one in a bounded retry loop:
+`range(N-1)` should be `range(N)`" (filename- and identifier-agnostic). If a pattern-skill transfers to the
+renamed variant (>= ~6/8) -> THAT is generalizable competence and the paradigm's real proof. If a pattern
+skill ALSO fails to transfer -> the 8B's analogical-transfer is the wall, and generalization needs a stronger
+model (intractable here) or a different mechanism. This is the decisive follow-up; cheap to run.
