@@ -72,9 +72,11 @@ def main():
     fix = open(a.fix_file).read()
     print(f"[distill] task={a.task} signature={sig!r} buggy_module={a.buggy_module}")
 
-    # --- BEFORE (retrieval OFF) ---
+    # --- BEFORE (retrieval OFF), task + held-out variant (the transfer baseline) ---
     before_task = bench_passrate(a.task, a.k, retrieval=False)
     print(f"[before] {a.task} retrieval OFF: {before_task}/{a.k}")
+    before_var = bench_passrate(a.variant, a.k, retrieval=False)
+    print(f"[before] {a.variant} (held-out) retrieval OFF: {before_var}/{a.k}")
 
     # --- DISTILL: append the captured fix as a behavior-keyed skill (backup first) ---
     shutil.copy(SIG, SIG + ".bak")
@@ -100,9 +102,11 @@ def main():
     # --- VERDICT ---
     crossed = before_task <= 1 and after_task >= a.k - 1
     generalizes = after_var >= a.k - 1
+    transfers = after_var > before_var
     print("\n==== VERDICT ====")
     print(f"  task  : {before_task}/{a.k} -> {after_task}/{a.k}  ({'CROSSED' if crossed else 'no clean crossing'})")
-    print(f"  gate  : held-out variant {after_var}/{a.k}  ({'GENERALIZES' if generalizes else 'MEMORIZED (reject)'})")
+    print(f"  gate  : held-out variant {before_var}/{a.k} -> {after_var}/{a.k}  "
+          f"({'GENERALIZES+TRANSFERS' if (generalizes and transfers) else 'MEMORIZED/no-transfer (reject)'})")
     if crossed and generalizes:
         print("  DEMO PASS: frozen 8B grew competence from a verifier alone, and it TRANSFERS. No weights, offline.")
     else:
