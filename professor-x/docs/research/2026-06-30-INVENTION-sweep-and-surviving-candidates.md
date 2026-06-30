@@ -83,3 +83,26 @@ kill-list) — which IS valuable: it tells us where NOT to dig and that gap-sear
 Real invention here needs the distant-import-as-mechanism generator (multi-session), anchored to our genuinely
 unique asset: a deterministic live ground-truth verifier on a frozen model in the open. Faking a "first" now
 would violate verify-the-ruler — the project's core discipline.
+
+---
+## Observability candidate — KILLED 2026-06-30; reveals the real opening
+Sweep verdict: KILL. "Is competence observable from test outcomes" = **Item Response Theory** (mature,
+applied to LLM eval). "Self-improvement as control under partial observability w/ evaluator blind spots" is
+explicitly framed in 2026 papers (Audited Skill-Graph 2512.23760). Control-observability tooling (Gramians,
+neural state-space observability 2504.15758, SALSA-RL) is established; "agent observability" already means
+software monitoring. No structural addition — and it COLLAPSES onto already-killed turf: verifier-capacity ⟷
+SBFL test-diversity ⟷ IRT identifiability ⟷ control-under-partial-observability are the SAME object. That
+theory axis is saturated AND interconnected — closed.
+
+## The surviving defensible FIRST (empirical, not a new mechanism)
+The theory is closed; the EMPIRICS are not. arXiv 2510.04399 explicitly lists open: "whether empirical
+self-improvement fundamentally hits these limits in practice." No one has empirically mapped the
+verifier-capacity self-improvement ceiling on a FROZEN sub-frontier model on consumer hardware (frontier
+self-improvement results use big models, never measure vs the bound).
+**CLAIM (achievable, honest, unclaimed):** *the first empirical characterization of the verifier-capacity
+self-improvement ceiling on a frozen local model on a $400 GPU* — how the ceiling moves with verifier
+richness, confirming/refuting 2510.04399 in practice. Reuses the VCA E1-E5 experiments, RE-FRAMED honestly
+(not "we invented amplification" = SBFL, but "we measured the curve nobody has measured"). This is a D&B /
+empirical-science contribution, sits in the honest-eval moat, and is fully de-risked on existing substrate.
+The invention generator that worked was not "find a new mechanism" (theory saturated) but "be FIRST to
+measure what the theory predicts, in the regime only we occupy."
