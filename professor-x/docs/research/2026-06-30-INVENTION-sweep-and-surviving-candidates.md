@@ -106,3 +106,29 @@ richness, confirming/refuting 2510.04399 in practice. Reuses the VCA E1-E5 exper
 empirical-science contribution, sits in the honest-eval moat, and is fully de-risked on existing substrate.
 The invention generator that worked was not "find a new mechanism" (theory saturated) but "be FIRST to
 measure what the theory predicts, in the regime only we occupy."
+
+---
+## CAPSTONE 2026-06-30 — the theoretical BOUNDARY (why "more research" converges, not diverges)
+Broad distant-field lap (mechanism design, cryptography, developmental biology, morphogenesis, evolution):
+- GRN/morphogenesis import = CLAIMED (Artificial GRNs, Morphogenetic Engineering, neural cellular automata).
+- Evolution analogies (punctuated equilibria, speciation) = being mined (2603.14664).
+- **ICSI (incentive-compatible / strategy-proof "hack-proof verifier")** = KILLED two ways: (1) strong form is
+  PROVABLY IMPOSSIBLE — "impossible to create a non-trivial proxy guaranteed unhackable" (arXiv 2310.09144);
+  (2) achievable form (VCG/IC truthful agents) = CLAIMED (2512.00513 approx-VCG, blockchain-IC MARL, PoL).
+
+**Two proven results WALL the exact territory this project circles:**
+1. **arXiv 2510.04399** — self-improvement is bounded by verifier information-capacity (can't out-improve the verifier).
+2. **arXiv 2310.09144** — no non-trivial proxy can be guaranteed unhackable (can't build a hack-proof verifier).
+
+So the conceptual space is not merely saturated — it is THEORETICALLY CLOSED at the two corners we keep
+probing. "Do so much research it becomes impossible not to find something new" is empirically FALSE here: more
+depth surfaces (a) claimed work or (b) impossibility theorems. Breadth always yields unclaimed-but-obscure
+analogies, but every one that MAPS to our constraint + yields a mechanism is claimed or capped.
+
+**The liberating reframe:** these walls tell us to STOP hunting (a) a verifier-capacity-circumventing mechanism
+and (b) a hack-proof verifier — both are closed. The defensible contribution is NOT conceptual; it is
+EMPIRICAL + REGIME + DISCIPLINE: be FIRST to MEASURE/DEMONSTRATE, on a frozen sub-frontier local model on a
+$400 GPU in public, the behavior the theory predicts (e.g. where the verifier-capacity ceiling actually bites;
+how far honest harness self-improvement gets before Goodhart's threshold). The honest output of the entire hunt
+is a complete KILL-MAP + the BOUNDARY proof — negative knowledge that redirects all future effort. Faking a
+"first" against a proven impossibility would be the worst fabrication; we refuse it (verify-the-ruler).
