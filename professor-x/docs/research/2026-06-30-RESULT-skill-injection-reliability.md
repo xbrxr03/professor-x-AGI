@@ -59,3 +59,22 @@ Distill a PATTERN/PRINCIPLE skill instead of a literal file: e.g. "off-by-one in
 renamed variant (>= ~6/8) -> THAT is generalizable competence and the paradigm's real proof. If a pattern
 skill ALSO fails to transfer -> the 8B's analogical-transfer is the wall, and generalization needs a stronger
 model (intractable here) or a different mechanism. This is the decisive follow-up; cheap to run.
+
+## PATTERN-SKILL transfer (2026-07-01): 0/8 — analogical transfer is the 8B's hard wall
+Injected the PRINCIPLE (filename/identifier-agnostic: "range(N-1)->range(N) in a bounded loop") instead of
+the literal file. Results:
+| skill type | exact (hard_015) | renamed variant |
+|---|---|---|
+| file-copy (literal correct file) | 8/8 | 1/8 |
+| PATTERN (explicit principle) | 3/4 | **0/8** (fired 8/8) |
+
+DECISIVE: even given an explicit, correct, general principle — with the hint firing every run — the 8B
+applies it to renamed code 0/8. It CANNOT do analogical transfer. Skill-injection = MEMORIZATION only.
+
+## FINAL VERDICT on "grow competence" (this hardware)
+- WORKS: behavior-keyed skill injection makes a frozen 8B reliable on EXACT recurring tasks (3/8->8/8).
+- FAILS: generalization. Neither file-copy (1/8) nor explicit principle (0/8) transfers to a renamed variant.
+  The 8B's analogical transfer is a hard wall; 14b is intractable (0/4 @ 12-36min). So the openclaw-scale
+  "grows GENERAL competence on a $400 GPU" claim is FALSIFIED on this hardware.
+- What is REAL and demonstrated: an agent that remembers verified fixes and re-applies them reliably to
+  EXACT recurring problems (a verified-fix memory / Voyager-for-repeats). Narrower than the vision, but real.
