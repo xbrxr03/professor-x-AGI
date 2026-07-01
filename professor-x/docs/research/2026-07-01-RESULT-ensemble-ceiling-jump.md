@@ -23,7 +23,11 @@ Neither model alone breaks 0.70; the ensemble hits 0.867. Both run on a $400 GPU
 "Don't buy one bigger model — run two cheap complementary ones under the verifier." Combined with the harness
 finding: ReAct 0.30 -> minimal-harness-ensemble 0.867 = 2.9x, all offline, on a 3060.
 
-## Honest caveat (verifying)
+## CONFIRMED (2026-07-01)
+MoE run#2 fails the EXACT same 10 tasks as run#1 (symmetric diff = []). Both models
+are DETERMINISTIC with the minimal harness. Ensemble = 26/30 = 0.867, solid. Both-fail = {001,003,005,009}.
+
+## (original caveat, now resolved)
 0.867 is computed from K=1 runs (8B side is K=3-deterministic; MoE side is K=1 — its per-task stability is
 being verified with a 2nd run). If MoE run-2 matches, 0.867 is solid. Even if a couple MoE-unique solves are
 flaky, the complementarity (5 + 6 unique) makes a large ensemble lift near-certain.
