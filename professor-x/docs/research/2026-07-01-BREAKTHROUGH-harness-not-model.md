@@ -82,3 +82,21 @@ Same frozen qwen3:8b on the SAME hard set: ReAct loop = 0.30 (noisy); minimal fo
 (deterministic). A 2.2x score gain + noise elimination by changing ONLY the harness. Apparent small-model
 "ceilings" and "noise" were mis-measured HARNESS limitations. The openclaw-shaped thesis is proven on a 3060:
 the cheap model is already good enough; build a minimal harness that fits it.
+
+## pass@K (2026-07-01) — best-of-K barely helps; the residual is a HARD model limit
+Verifier-gated best-of-8 (temp-escalated, early-stop) on the hard set:
+| metric | value |
+|---|---|
+| pass@1 (minimal harness) | 0.667 (20/30) |
+| **pass@8** | **0.700 (21/30)** — only +1 task (hard_016 @ attempt 2) |
+
+The other 9 stable-fails (001,003,005,006,007,008,009,025,028) failed ALL 8 attempts WITH temperature
+diversity. They are not flaky/occasionally-gettable — they are DETERMINISTIC model failures = the 8B's
+genuine hard-reasoning ceiling (multi-file semantic / algorithmic). Best-of-K is not a free lunch here.
+
+## Complete, honest picture
+- Harness fix: 0.30 (ReAct, noisy) -> 0.667 (minimal, deterministic) = **2.2x, the real result.**
+- Model ceiling: 0.667 pass@1 ~= 0.70 pass@8 -> the residual is the MODEL, firmly (pass@8 barely moves).
+- To exceed ~0.70 on this benchmark: a STRONGER model (tractable MoE — untried) or harness support for the
+  HARD class. NOT more retries, NOT loop plumbing.
+The harness breakthrough is genuine and stands; 0.70 is the honest 8B ceiling with a good harness.
