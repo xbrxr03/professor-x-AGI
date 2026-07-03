@@ -1,0 +1,2 @@
+def last_Digit_Factorial(n): 
+    pass

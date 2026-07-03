@@ -1,0 +1,2 @@
+def common_element(list1, list2):
+    pass

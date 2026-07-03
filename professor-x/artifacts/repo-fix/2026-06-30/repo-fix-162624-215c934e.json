@@ -1,0 +1,26 @@
+{
+  "run_id": "215c934e-cc5b-4f3b-803e-caadead3226d",
+  "recorded_at": "2026-06-30T16:26:24.486290827+00:00",
+  "harness_commit": "99dc96e",
+  "manifest_path": "/home/abrar/.claude/jobs/68c3f396/tmp/_gc_hard_015.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "hard_015",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-repofix-hard_015-187841-8bfdf1f3efaa4c109eedaba05efd9504",
+      "transcript_path": "artifacts/transcripts/2026-06-30/fe14571c-9d6b-4350-8087-a30d48c8c3ed.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015/check.py /tmp/px-repofix-hard_015-187841-8bfdf1f3efaa4c109eedaba05efd9504/check.py\n--- scripts/benchmarks/repo_fix/hard_015/check.py\t2026-06-19 02:26:16.867382140 -0400\n+++ /tmp/px-repofix-hard_015-187841-8bfdf1f3efaa4c109eedaba05efd9504/check.py\t2026-06-30 12:25:56.055305723 -0400\n@@ -1,7 +1,7 @@\n import sys\n from client import call\n try:\n-    # succeeds only on the 3rd attempt\n+    assert call(lambda n:(n==3, n), 3)==3\n     assert call(lambda n:(n==3, n), 3)==3\n     print('ok');sys.exit(0)\n except AssertionError:\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015/retry.py /tmp/px-repofix-hard_015-187841-8bfdf1f3efaa4c109eedaba05efd9504/retry.py\n--- scripts/benchmarks/repo_fix/hard_015/retry.py\t2026-06-19 02:26:16.868013659 -0400\n+++ /tmp/px-repofix-hard_015-187841-8bfdf1f3efaa4c109eedaba05efd9504/retry.py\t2026-06-30 12:26:24.203003160 -0400\n@@ -1,7 +1,7 @@\n def run(fn, max_attempts):\n     attempts=0; last=None\n     # BUG: range(max_attempts-1) -> does one fewer attempt than asked\n-    for _ in range(max_attempts-1):\n+    for _ in range(max_attempts):\n         attempts+=1\n         ok,val=fn(attempts)\n         if ok: return val"
+    }
+  ]
+}

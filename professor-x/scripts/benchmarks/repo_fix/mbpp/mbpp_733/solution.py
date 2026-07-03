@@ -1,0 +1,2 @@
+def find_first_occurrence(A, x):
+    pass

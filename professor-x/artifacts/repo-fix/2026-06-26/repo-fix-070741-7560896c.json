@@ -1,0 +1,26 @@
+{
+  "run_id": "7560896c-d3d4-4ebf-917e-d437ae6c0f96",
+  "recorded_at": "2026-06-26T07:07:41.517210906+00:00",
+  "harness_commit": "79f3722",
+  "manifest_path": "/tmp/mbpp1.json",
+  "model": "qwen2.5-coder:14b",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "mbpp_601",
+      "description": "solution.py fails check.py (Write a function to find the longest chain which can be formed from the given set of pairs.). Fix solution.py so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/mbpp/mbpp_601",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-repofix-mbpp_601-3484723-7b863086a2f54a3d9871804399bb4d80",
+      "transcript_path": "artifacts/transcripts/2026-06-26/873a2973-be57-4e2f-bf5a-a04a6bae931f.json",
+      "diff_summary": ""
+    }
+  ]
+}

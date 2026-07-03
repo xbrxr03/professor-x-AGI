@@ -1,0 +1,26 @@
+{
+  "run_id": "3ced15f6-9e26-4198-be0b-7ae4cb30e277",
+  "recorded_at": "2026-06-20T14:50:53.827419931+00:00",
+  "harness_commit": "b6b5d91",
+  "manifest_path": "/tmp/one_task.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "hard_003",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_003",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-hard_003-793617-d29f69d503a7448da227ed0927859a7c",
+      "transcript_path": "artifacts/transcripts/2026-06-20/0779ebbd-2b7d-4833-92bb-256c0714bfb9.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_003/lru.py /tmp/claude-1000/px-repofix-hard_003-793617-d29f69d503a7448da227ed0927859a7c/lru.py\n--- scripts/benchmarks/repo_fix/hard_003/lru.py\t2026-06-19 02:26:16.859610304 -0400\n+++ /tmp/claude-1000/px-repofix-hard_003-793617-d29f69d503a7448da227ed0927859a7c/lru.py\t2026-06-20 10:50:42.683585528 -0400\n@@ -4,6 +4,10 @@\n         self.d = {}\n     def get(self, k):\n         if k not in self.d: return None\n+        v = self.d.pop(k)\n+        self.d[k] = v\n+        return v\n+        if k not in self.d: return None\n         v = self.d.pop(k); self.d[k] = v\n         return v\n     def put(self, k, v):"
+    }
+  ]
+}

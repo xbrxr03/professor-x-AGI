@@ -30,6 +30,18 @@ professor-x/artifacts/coding-sessions/
 professor-x/artifacts/replacements/
 professor-x/artifacts/patches/
 
+# Large model binaries — quantization probes (GGUF weights, multi-GB). Keep on disk, never in git.
+professor-x/distill/quant_probe/
+professor-x/distill/**/*.gguf
+professor-x/distill/.venv/
+
+# Nested git worktree checkouts living inside this worktree — not repo content.
+.worktrees/
+px-codex-distill/
+
+# Stray reboot/planning scratch notes
+Updated Plan The evolution.txt
+
 # Stray test files written by benchmark tasks
 px-test.txt
 professor-x/px-test.txt

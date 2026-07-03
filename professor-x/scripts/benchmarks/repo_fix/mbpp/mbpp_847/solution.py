@@ -1,0 +1,2 @@
+def lcopy(xs):
+    pass

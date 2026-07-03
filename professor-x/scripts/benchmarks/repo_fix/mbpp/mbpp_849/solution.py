@@ -1,0 +1,2 @@
+def Sum(N): 
+    pass

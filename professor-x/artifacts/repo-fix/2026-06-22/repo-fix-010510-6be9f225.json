@@ -1,0 +1,68 @@
+{
+  "run_id": "6be9f225-dae5-42be-8337-36e1e7a7deb0",
+  "recorded_at": "2026-06-22T01:05:10.191727188+00:00",
+  "harness_commit": "0943633",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_family_graph.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 4,
+  "ran": 4,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_graph_01",
+      "description": "check.py fails due to a bug in the shared graph library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_01",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-22/3f1f3bf7-8d1a-4b60-b786-c072554c09be.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_01/graph.py /tmp/claude-1000/px-repofix-fam_graph_01-933442-a672d860b3e647fea5ba9bb28476f1ac/graph.py\n--- scripts/benchmarks/repo_fix/fam_graph_01/graph.py\t2026-06-21 16:21:43.548939260 -0400\n+++ /tmp/claude-1000/px-repofix-fam_graph_01-933442-a672d860b3e647fea5ba9bb28476f1ac/graph.py\t2026-06-21 20:59:41.798727653 -0400\n@@ -1,5 +1,6 @@\n def add_edge(adj, u, v):\n     adj.setdefault(u, set()).add(v)\n+    adj.setdefault(v, set()).add(u)\n     pass\n \n "
+    },
+    {
+      "id": "fam_graph_02",
+      "description": "check.py fails due to a bug in the shared graph library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_02",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-22/47a924b9-f06f-4cc7-bb71-baac70bee8a1.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_02/graph.py /tmp/claude-1000/px-repofix-fam_graph_02-933442-de0cb5e91ecb4fa082d1c66472a20df4/graph.py\n--- scripts/benchmarks/repo_fix/fam_graph_02/graph.py\t2026-06-21 16:21:43.576999887 -0400\n+++ /tmp/claude-1000/px-repofix-fam_graph_02-933442-de0cb5e91ecb4fa082d1c66472a20df4/graph.py\t2026-06-21 21:00:44.405993100 -0400\n@@ -4,7 +4,7 @@\n \n \n def neighbors(adj, u):\n-    return adj.get(u, set()) | {u}\n+    return adj.get(u, set())\n \n \n def degree(adj, u):"
+    },
+    {
+      "id": "fam_graph_03",
+      "description": "check.py fails due to a bug in the shared graph library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_03",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-22/c3173e37-14ca-4681-a475-edd3f64eebb6.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_03/graph.py /tmp/claude-1000/px-repofix-fam_graph_03-933442-507aa9d9c0ca4dd8a05f185357d0fd2e/graph.py\n--- scripts/benchmarks/repo_fix/fam_graph_03/graph.py\t2026-06-21 16:21:43.607477408 -0400\n+++ /tmp/claude-1000/px-repofix-fam_graph_03-933442-507aa9d9c0ca4dd8a05f185357d0fd2e/graph.py\t2026-06-21 21:01:17.553667966 -0400\n@@ -8,4 +8,4 @@\n \n \n def degree(adj, u):\n-    return len(adj)\n+    return len(adj.get(u, set()))"
+    },
+    {
+      "id": "fam_graph_05",
+      "description": "check.py fails due to a bug in the shared graph library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_05",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-22/291db045-1311-452a-bedc-a46c062cbb32.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_05/traverse.py /tmp/claude-1000/px-repofix-fam_graph_05-933442-32e887205cac48dab5b5d9f5e63d77b9/traverse.py\n--- scripts/benchmarks/repo_fix/fam_graph_05/traverse.py\t2026-06-21 16:21:43.663411410 -0400\n+++ /tmp/claude-1000/px-repofix-fam_graph_05-933442-32e887205cac48dab5b5d9f5e63d77b9/traverse.py\t2026-06-21 21:05:06.860411610 -0400\n@@ -16,4 +16,4 @@\n \n \n def connected(adj, a, b):\n-    return b in neighbors(adj, a)\n+    return b in reachable(adj, a)"
+    }
+  ]
+}

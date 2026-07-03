@@ -24,7 +24,7 @@ BIN  = os.path.join(REPO, "target", "debug", "professor-x")
 SIG  = os.path.join(REPO, "scripts", "benchmarks", "repo_fix", "signature_index.json")
 SIGRUN = os.path.join(REPO, "scripts", "benchmarks", "repo_fix", "sig_runner.py")
 TASKS  = os.path.join(REPO, "scripts", "benchmarks", "repo_fix", "tasks_hard_full.json")
-MODEL = "qwen3:8b-q4_K_M"
+MODEL = os.environ.get("DEMO_MODEL","qwen3:8b-q4_K_M")
 TMP = "/home/abrar/.claude/jobs/68c3f396/tmp"
 
 def task_entry(tid, setup_override=None):

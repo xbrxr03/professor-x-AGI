@@ -1,0 +1,2 @@
+def extract_nth_element(list1, n):
+    pass

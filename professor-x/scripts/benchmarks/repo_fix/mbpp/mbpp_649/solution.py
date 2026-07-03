@@ -1,0 +1,2 @@
+def sum_Range_list(nums, m, n):                                                                                                                                                                                                
+    pass

@@ -108,6 +108,21 @@ impl ModelOptions {
             think: Some(false),
         }
     }
+
+    /// Single-shot focused-fix decode (THE FINDING, 2026-07-01). Mirrors the Python probe that
+    /// beat the ReAct loop 0.30→0.667 (K=3, zero variance) on the frozen 8B by dropping the loop
+    /// entirely: low temp for determinism, 8k ctx (whole small repo + verifier error fits),
+    /// thinking OFF (we want the corrected file, not a monologue). See
+    /// docs/2026-07-01-THE-FINDING-harness-artifacts.md.
+    pub fn for_focused_fix() -> Self {
+        Self {
+            temperature: Some(0.2),
+            num_ctx: Some(8192),
+            top_p: Some(0.9),
+            stop: None,
+            think: Some(false),
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -417,6 +432,10 @@ impl OllamaClient {
 
     pub fn model(&self) -> &str {
         &self.model
+    }
+
+    pub fn base_url(&self) -> &str {
+        &self.base_url
     }
 
     pub fn with_model(mut self, model: impl Into<String>) -> Self {

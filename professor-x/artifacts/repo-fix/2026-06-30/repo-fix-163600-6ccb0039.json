@@ -1,0 +1,26 @@
+{
+  "run_id": "6ccb0039-ba57-4328-afb9-9425d77582fb",
+  "recorded_at": "2026-06-30T16:36:00.802656072+00:00",
+  "harness_commit": "99dc96e",
+  "manifest_path": "/home/abrar/.claude/jobs/68c3f396/tmp/_gc_hard_015_variant.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "hard_015_variant",
+      "description": "check.py fails due to a bug in the source. The files are in scripts/benchmarks/repo_fix/hard_015_variant.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015_variant",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-repofix-hard_015_variant-188961-ee3d2216b7f04e93aa16ed74e477d296",
+      "transcript_path": "artifacts/transcripts/2026-06-30/53a6dad8-e9ea-4836-bfff-ec820db8215d.json",
+      "diff_summary": ""
+    }
+  ]
+}

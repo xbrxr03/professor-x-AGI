@@ -1,0 +1,82 @@
+{
+  "run_id": "3a477be9-7573-4fa9-85bc-6bc037667385",
+  "recorded_at": "2026-06-21T23:42:00.529616916+00:00",
+  "harness_commit": "c88da2a",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_family_money.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 1,
+  "ran": 5,
+  "pass_at_1": 0.2,
+  "tasks": [
+    {
+      "id": "fam_money_01",
+      "description": "check.py fails due to a bug in the shared pricing library (tax/discount/pricing/cart). Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_01",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_money_01-916121-c2592eaa325d463dad599cf7ef082027",
+      "transcript_path": "artifacts/transcripts/2026-06-21/d495527e-dfeb-4a70-b7a2-3ff2421f80b5.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_01/cart.py /tmp/claude-1000/px-repofix-fam_money_01-916121-c2592eaa325d463dad599cf7ef082027/cart.py\n--- scripts/benchmarks/repo_fix/fam_money_01/cart.py\t2026-06-21 16:14:03.217312849 -0400\n+++ /tmp/claude-1000/px-repofix-fam_money_01-916121-c2592eaa325d463dad599cf7ef082027/cart.py\t2026-06-21 19:39:46.318738671 -0400\n@@ -2,4 +2,4 @@\n \n \n def total(items, rate_bps, pct):\n-    return sum(price(c, rate_bps, pct) for c in items)\n+    return sum(price(c, rate_bps, pct) for c in items) + 10"
+    },
+    {
+      "id": "fam_money_02",
+      "description": "check.py fails due to a bug in the shared pricing library (tax/discount/pricing/cart). Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_02",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_money_02-916121-9550b2b1132147329248b9d8fe57eda8",
+      "transcript_path": "artifacts/transcripts/2026-06-21/a471cb25-d869-420e-b167-e56dac168915.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_02/cart.py /tmp/claude-1000/px-repofix-fam_money_02-916121-9550b2b1132147329248b9d8fe57eda8/cart.py\n--- scripts/benchmarks/repo_fix/fam_money_02/cart.py\t2026-06-21 16:14:03.244802163 -0400\n+++ /tmp/claude-1000/px-repofix-fam_money_02-916121-9550b2b1132147329248b9d8fe57eda8/cart.py\t2026-06-21 19:40:15.332272113 -0400\n@@ -2,4 +2,4 @@\n \n \n def total(items, rate_bps, pct):\n-    return sum(price(c, rate_bps, pct) for c in items)\n+    return sum(price(c, rate_bps, pct) for c in items) + 0.01"
+    },
+    {
+      "id": "fam_money_03",
+      "description": "check.py fails due to a bug in the shared pricing library (tax/discount/pricing/cart). Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_03",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_money_03-916121-4a1064f1a0264ca78f38584da9bd2087",
+      "transcript_path": "artifacts/transcripts/2026-06-21/0dd96c3c-4754-4cc7-802d-9b2afe472001.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_03/cart.py /tmp/claude-1000/px-repofix-fam_money_03-916121-4a1064f1a0264ca78f38584da9bd2087/cart.py\n--- scripts/benchmarks/repo_fix/fam_money_03/cart.py\t2026-06-21 16:14:03.272195080 -0400\n+++ /tmp/claude-1000/px-repofix-fam_money_03-916121-4a1064f1a0264ca78f38584da9bd2087/cart.py\t2026-06-21 19:40:53.350979062 -0400\n@@ -2,4 +2,4 @@\n \n \n def total(items, rate_bps, pct):\n-    return sum(price(c, rate_bps, pct) for c in items)\n+    return sum(price(c, rate_bps, pct) for c in items) // 100\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_03/pricing.py /tmp/claude-1000/px-repofix-fam_money_03-916121-4a1064f1a0264ca78f38584da9bd2087/pricing.py\n--- scripts/benchmarks/repo_fix/fam_money_03/pricing.py\t2026-06-21 16:14:03.272160503 -0400\n+++ /tmp/claude-1000/px-repofix-fam_money_03-916121-4a1064f1a0264ca78f38584da9bd2087/pricing.py\t2026-06-21 19:41:01.409130003 -0400\n@@ -4,4 +4,4 @@\n \n def price(cents, rate_bps, pct):\n     # discount first, then tax\n-    return apply_discount(cents, pct)\n+    return add_tax(apply_discount(cents, pct), rate_bps)"
+    },
+    {
+      "id": "fam_money_04",
+      "description": "check.py fails due to a bug in the shared pricing library (tax/discount/pricing/cart). Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_04",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_money_04-916121-f183198050d14928a6dc986cadb7eb45",
+      "transcript_path": "artifacts/transcripts/2026-06-21/b98aee1b-f952-4e79-bc13-30aac99fe2cd.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_04/cart.py /tmp/claude-1000/px-repofix-fam_money_04-916121-f183198050d14928a6dc986cadb7eb45/cart.py\n--- scripts/benchmarks/repo_fix/fam_money_04/cart.py\t2026-06-21 16:14:03.299115524 -0400\n+++ /tmp/claude-1000/px-repofix-fam_money_04-916121-f183198050d14928a6dc986cadb7eb45/cart.py\t2026-06-21 19:41:23.111538353 -0400\n@@ -3,3 +3,4 @@\n \n def total(items, rate_bps, pct):\n     return sum(price(c, rate_bps, pct) for c in items)\n+    return sum(price(c, rate_bps, pct) for c in items)"
+    },
+    {
+      "id": "fam_money_06",
+      "description": "check.py fails due to a bug in the shared pricing library (tax/discount/pricing/cart). Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_06",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-21/7b003616-862c-4fed-bb0f-4d911cfddec0.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_06/cart.py /tmp/claude-1000/px-repofix-fam_money_06-916121-c6037ec0b512410083feb330a4c18b97/cart.py\n--- scripts/benchmarks/repo_fix/fam_money_06/cart.py\t2026-06-21 16:14:03.354287896 -0400\n+++ /tmp/claude-1000/px-repofix-fam_money_06-916121-c6037ec0b512410083feb330a4c18b97/cart.py\t2026-06-21 19:41:59.226223559 -0400\n@@ -2,4 +2,4 @@\n \n \n def total(items, rate_bps, pct):\n-    return price(items[0], rate_bps, pct)\n+    return price(sum(items), rate_bps, pct)"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+def find_Odd_Pair(A,N) : 
+    pass

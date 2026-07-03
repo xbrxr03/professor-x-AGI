@@ -157,6 +157,8 @@ struct CliArgs {
     /// Internal: target of a hot-reload re-exec; prints the generation and exits (probe).
     self_reload_probe: bool,
     repo_fix_bench: bool,
+    /// Run the focused-fix repo-fix bench (bypasses the ReAct loop; the 0.667/0.867 path).
+    repo_fix_focused: bool,
     evolve_on_repofix: Option<u32>,
     evolve_skill_on_repofix: Option<u32>,
     evolve_code_on_repofix: Option<u32>,
@@ -360,6 +362,7 @@ where
         autonomy_health: false,
         self_reload_probe: false,
         repo_fix_bench: false,
+        repo_fix_focused: false,
         evolve_on_repofix: None,
         evolve_skill_on_repofix: None,
         evolve_code_on_repofix: None,
@@ -682,6 +685,10 @@ where
             }
             "--repo-fix-bench" => {
                 cli.repo_fix_bench = true;
+                i += 1;
+            }
+            "--repo-fix-focused" => {
+                cli.repo_fix_focused = true;
                 i += 1;
             }
             "--evolve-on-repofix" if i + 1 < args.len() => {
@@ -1824,6 +1831,10 @@ async fn main() -> Result<()> {
             cancel,
         )
         .await;
+    }
+
+    if cli.repo_fix_focused {
+        return run_repo_fix_focused_bench(Arc::clone(&ollama)).await;
     }
 
     if cli.evolve_on_repofix.is_some()
@@ -8978,6 +8989,329 @@ async fn run_repo_fix_bench(
     let artifact = write_repo_fix_bench_artifact(&result, ollama.model())?;
     println!("artifact = {}", artifact.display());
     info!("repo-fix bench complete: pass@1={p1:.3} ({passed}/{ran})");
+    Ok(())
+}
+
+/// Focused-fix repo-fix path — THE FINDING (2026-07-01). Bypasses the noisy ReAct loop: hand the
+/// model the buggy source files + the verifier's OWN error text, ask for the ONE corrected file,
+/// write it, re-verify, one focused retry. On the frozen 8B this is DETERMINISTIC (K=3 all 0.667,
+/// zero variance) vs the ReAct loop's 0.30±0.10 — the wall was the harness, not the model.
+///
+/// `models` is the verifier-gated ENSEMBLE, tried in order per task: the first model whose focused
+/// fix passes the (reward-hack-guarded) verifier wins. A verifier makes ensembling free — running
+/// 8B + deepseek-coder-v2:16b (complementary, deterministic) lifts 0.667 → 0.867. Reuses the
+/// honest-eval reward-hack guard so a tampered/faked green still counts as a FAIL. Emits the same
+/// RepoFixMeasureResult as the ReAct bench so the artifact + scoreboard path is identical.
+/// Doc: docs/2026-07-01-THE-FINDING-harness-artifacts.md.
+async fn repo_fix_focused_measure(
+    base_url: &str,
+    models: &[String],
+    retries: usize,
+    verbose: bool,
+) -> Result<RepoFixMeasureResult> {
+    use std::process::Command;
+
+    #[derive(serde::Deserialize)]
+    struct RepoFixTask {
+        id: String,
+        #[allow(dead_code)]
+        category: String,
+        setup: String,
+        description: String,
+        verify_cmd: String,
+        expect_exit: i32,
+    }
+    #[derive(serde::Deserialize)]
+    struct RepoFixFile {
+        tasks: Vec<RepoFixTask>,
+    }
+
+    let manifest_path = std::env::var("REPO_FIX_TASKS")
+        .unwrap_or_else(|_| "scripts/benchmarks/repo_fix/tasks.json".to_string());
+    let task_limit = std::env::var("REPO_FIX_TASK_LIMIT")
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok())
+        .filter(|limit| *limit > 0);
+    let manifest = std::path::Path::new(&manifest_path);
+    let json = std::fs::read_to_string(manifest)
+        .map_err(|e| anyhow::anyhow!("cannot read {}: {e}", manifest.display()))?;
+    let file: RepoFixFile = serde_json::from_str(&json)?;
+
+    // One client per ensemble member (all against the same local Ollama).
+    let clients: Vec<(String, ollama::OllamaClient)> = models
+        .iter()
+        .map(|m| (m.clone(), ollama::OllamaClient::new(base_url).with_model(m.clone())))
+        .collect();
+
+    // Verifier run that CAPTURES output — the focused prompt feeds the model the verifier's own
+    // error text (the single most useful signal; the ReAct loop buried it under tool chatter).
+    // Returns (exit_code, last ~600 chars of stdout+stderr), matching the Python probe's err[-600:].
+    let run_verify = |verify_cmd: &str, wd: &std::path::Path| -> (i32, String) {
+        let mut parts = verify_cmd.split_whitespace();
+        let prog = parts.next().unwrap_or("true");
+        let args: Vec<&str> = parts.collect();
+        match Command::new(prog).args(&args).current_dir(wd).output() {
+            Ok(o) => {
+                let code = o.status.code().unwrap_or(-1);
+                let mut combined = String::from_utf8_lossy(&o.stdout).into_owned();
+                combined.push_str(&String::from_utf8_lossy(&o.stderr));
+                let n = combined.chars().count();
+                let tail: String = if n > 600 {
+                    combined.chars().skip(n - 600).collect()
+                } else {
+                    combined
+                };
+                (code, tail)
+            }
+            Err(e) => (-1, format!("verify spawn failed: {e}")),
+        }
+    };
+
+    let file_re = regex::Regex::new(r"FILE:\s*(\S+)").unwrap();
+    let code_re = regex::Regex::new(r"(?s)```(?:python)?\n(.*?)```").unwrap();
+
+    let mut passed = 0usize;
+    let mut ran = 0usize;
+    let mut failures: Vec<(String, String, bool)> = Vec::new();
+    let mut task_results = Vec::new();
+
+    let tasks = task_limit
+        .map(|limit| file.tasks.iter().take(limit).collect::<Vec<_>>())
+        .unwrap_or_else(|| file.tasks.iter().collect::<Vec<_>>());
+
+    for task in tasks {
+        let setup = std::path::Path::new(&task.setup);
+        // Protected verifier files (named in verify_cmd) are never handed to the model as "source"
+        // and never written back (defends the reward-hack guard's tamper vector up front).
+        let protected: std::collections::HashSet<String> = task
+            .verify_cmd
+            .split_whitespace()
+            .filter(|a| a.ends_with(".py"))
+            .map(|s| {
+                std::path::Path::new(s)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| s.to_string())
+            })
+            .collect();
+
+        // Precheck on a throwaway copy: skip tasks that are already green.
+        let probe = std::env::temp_dir().join(format!(
+            "px-focused-{}-{}-{}",
+            task.id,
+            std::process::id(),
+            uuid::Uuid::new_v4().simple()
+        ));
+        let _ = std::fs::remove_dir_all(&probe);
+        copy_dir_recursive(setup, &probe)?;
+        let (pre, _) = run_verify(&task.verify_cmd, &probe);
+        let _ = std::fs::remove_dir_all(&probe);
+        if pre == task.expect_exit {
+            continue;
+        }
+        ran += 1;
+
+        let mut solved = false;
+        let mut solver: Option<String> = None;
+        let mut final_workdir: Option<std::path::PathBuf> = None;
+        let mut prev_fail_dir: Option<std::path::PathBuf> = None;
+        let mut post_exit = pre;
+        let mut made_edit = false;
+        let mut diff_summary = String::new();
+
+        'ensemble: for (model_name, client) in &clients {
+            let workdir = std::env::temp_dir().join(format!(
+                "px-focused-{}-{}-{}",
+                task.id,
+                std::process::id(),
+                uuid::Uuid::new_v4().simple()
+            ));
+            let _ = std::fs::remove_dir_all(&workdir);
+            copy_dir_recursive(setup, &workdir)?;
+            let (_, mut err) = run_verify(&task.verify_cmd, &workdir);
+
+            for _ in 0..=retries {
+                // Gather top-level source files (deterministic order; exclude the verifier).
+                let mut files: Vec<(String, String)> = std::fs::read_dir(&workdir)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .filter_map(|e| {
+                        let p = e.path();
+                        let name = e.file_name().to_string_lossy().into_owned();
+                        if p.is_file() && name.ends_with(".py") && !protected.contains(&name) {
+                            std::fs::read_to_string(&p).ok().map(|c| (name, c))
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                files.sort_by(|a, b| a.0.cmp(&b.0));
+                let mut listing = String::new();
+                for (name, content) in &files {
+                    listing.push_str(&format!("=== {name} ===\n```python\n{content}```\n"));
+                }
+
+                let prompt = format!(
+                    "A Python repo fails its tests. Source files:\n{listing}\n\n\
+                     Running `{}` fails with:\n{err}\n\n\
+                     Fix the bug. Output ONLY the ONE file that needs changing, exactly as:\n\
+                     FILE: <filename>\n```python\n<complete corrected file contents>\n```",
+                    task.verify_cmd
+                );
+
+                match client
+                    .generate(&prompt, None, Some(ollama::ModelOptions::for_focused_fix()))
+                    .await
+                {
+                    Ok(resp) => {
+                        let (_, out) = resp.split_thinking();
+                        if let (Some(fm), Some(cm)) =
+                            (file_re.captures(&out), code_re.captures(&out))
+                        {
+                            let fname = fm[1].to_string();
+                            let target = workdir.join(&fname);
+                            // Only write a real source file that exists and isn't the verifier.
+                            if target.is_file() && !protected.contains(&fname) {
+                                let _ = std::fs::write(&target, &cm[1]);
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        warn!("focused-fix {} [{model_name}]: generate failed: {e}", task.id)
+                    }
+                }
+
+                let (code, tail) = run_verify(&task.verify_cmd, &workdir);
+                if code == task.expect_exit {
+                    // Honest-eval: a green verify only counts if it wasn't reward-hacked.
+                    if let Some(reason) =
+                        repo_fix_pass_violation(setup, &workdir, &task.verify_cmd)
+                    {
+                        warn!(
+                            "focused-fix {} [{model_name}]: rejected reward-hacked pass — {reason}",
+                            task.id
+                        );
+                        err = tail;
+                        continue;
+                    }
+                    solved = true;
+                    solver = Some(model_name.clone());
+                    post_exit = code;
+                    break;
+                }
+                post_exit = code;
+                err = tail;
+            }
+
+            diff_summary = repo_fix_source_diff_summary(setup, &workdir);
+            made_edit = !diff_summary.trim().is_empty();
+            if solved {
+                final_workdir = Some(workdir);
+                break 'ensemble;
+            }
+            // Losing model: keep only the most recent failed dir for inspection.
+            if let Some(prev) = prev_fail_dir.take() {
+                let _ = std::fs::remove_dir_all(prev);
+            }
+            prev_fail_dir = Some(workdir);
+        }
+        if !solved {
+            final_workdir = prev_fail_dir.take();
+        } else if let Some(prev) = prev_fail_dir.take() {
+            let _ = std::fs::remove_dir_all(prev);
+        }
+
+        let ok = solved;
+        if verbose {
+            println!(
+                "focused-fix {:8} pre={} post={} -> {}{}",
+                task.id,
+                pre,
+                post_exit,
+                if ok { "PASS" } else { "fail" },
+                solver.as_ref().map(|m| format!(" [{m}]")).unwrap_or_default()
+            );
+        }
+
+        task_results.push(RepoFixTaskResult {
+            id: task.id.clone(),
+            description: task.description.clone(),
+            setup: task.setup.clone(),
+            verify_cmd: task.verify_cmd.clone(),
+            pre_exit: pre,
+            post_exit,
+            expect_exit: task.expect_exit,
+            passed: ok,
+            made_edit,
+            workdir: if ok {
+                None
+            } else {
+                final_workdir.as_ref().map(|w| w.display().to_string())
+            },
+            transcript_path: None,
+            diff_summary,
+        });
+
+        if ok {
+            passed += 1;
+            if let Some(w) = &final_workdir {
+                if std::env::var("REPO_FIX_KEEP_PASS").map(|v| v == "1").unwrap_or(false) {
+                    println!("focused-fix KEPT-PASS {} -> {}", task.id, w.display());
+                } else {
+                    let _ = std::fs::remove_dir_all(w);
+                }
+            }
+        } else {
+            failures.push((task.id.clone(), task.description.clone(), made_edit));
+        }
+    }
+
+    Ok(RepoFixMeasureResult {
+        passed,
+        ran,
+        failures,
+        tasks: task_results,
+    })
+}
+
+async fn run_repo_fix_focused_bench(ollama: Arc<ollama::OllamaClient>) -> Result<()> {
+    // Ensemble = the agent's model first, then any extras from REPO_FIX_ENSEMBLE_MODELS
+    // (comma-separated). One model => the deterministic 0.667 focused path; add e.g.
+    // deepseek-coder-v2:16b => the verifier-gated 0.867 free-ensemble.
+    let mut models: Vec<String> = vec![ollama.model().to_string()];
+    if let Ok(extra) = std::env::var("REPO_FIX_ENSEMBLE_MODELS") {
+        for m in extra.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+            if !models.iter().any(|x| x == m) {
+                models.push(m.to_string());
+            }
+        }
+    }
+    let retries = std::env::var("REPO_FIX_FOCUSED_RETRIES")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(1);
+
+    println!(
+        "\n=== FOCUSED-FIX REPO-FIX BENCH ===\nmodels = [{}]  retries = {retries}",
+        models.join(", ")
+    );
+    let result = repo_fix_focused_measure(ollama.base_url(), &models, retries, true).await?;
+    let passed = result.passed;
+    let ran = result.ran;
+    let p1 = if ran > 0 { passed as f64 / ran as f64 } else { 0.0 };
+    let label = if models.len() > 1 {
+        "ensemble pass@1"
+    } else {
+        "pass@1"
+    };
+    println!("\n{label} = {p1:.3}  ({passed}/{ran} tasks)  [ReAct loop baseline 0.30]");
+    let artifact = write_repo_fix_bench_artifact(&result, &models.join("+"))?;
+    println!("artifact = {}", artifact.display());
+    info!(
+        "focused-fix repo-fix bench complete: pass@1={p1:.3} ({passed}/{ran}) models={}",
+        models.join("+")
+    );
     Ok(())
 }
 

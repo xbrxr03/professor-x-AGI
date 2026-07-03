@@ -1,0 +1,26 @@
+{
+  "run_id": "6f48e51d-9d9e-4e06-ad7e-12f4031378df",
+  "recorded_at": "2026-06-30T18:24:52.563299120+00:00",
+  "harness_commit": "9bd3f26",
+  "manifest_path": "/home/abrar/.claude/jobs/68c3f396/tmp/h015.json",
+  "model": "qwen2.5-coder:14b",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "hard_015",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-repofix-hard_015-294568-766cdc1e024544dd96fe854bc5ab1356",
+      "transcript_path": "artifacts/transcripts/2026-06-30/483f0095-599a-4239-a460-f54885773f7e.json",
+      "diff_summary": ""
+    }
+  ]
+}

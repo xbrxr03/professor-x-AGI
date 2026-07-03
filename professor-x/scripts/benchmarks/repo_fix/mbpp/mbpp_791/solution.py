@@ -1,0 +1,2 @@
+def remove_nested(test_tup):
+    pass

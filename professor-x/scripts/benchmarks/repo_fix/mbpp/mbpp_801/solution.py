@@ -1,0 +1,2 @@
+def test_three_equal(x,y,z):
+    pass

@@ -1,0 +1,2 @@
+def move_zero(num_list):
+    pass

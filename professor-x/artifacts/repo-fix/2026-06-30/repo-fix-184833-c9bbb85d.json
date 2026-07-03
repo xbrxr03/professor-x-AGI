@@ -1,0 +1,26 @@
+{
+  "run_id": "c9bbb85d-46da-40aa-a8f0-d17e4edf5f86",
+  "recorded_at": "2026-06-30T18:48:33.824815998+00:00",
+  "harness_commit": "da96383",
+  "manifest_path": "/home/abrar/.claude/jobs/68c3f396/tmp/hv.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "hard_015_variant",
+      "description": "check.py fails due to a bug in the source. The files are in scripts/benchmarks/repo_fix/hard_015_variant.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015_variant",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-30/49fb351a-1c4f-4142-9303-9ce31242abb8.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015_variant/worker.py /tmp/px-repofix-hard_015_variant-306804-ef3662fc607345d2a1b3ea337e093efe/worker.py\n--- scripts/benchmarks/repo_fix/hard_015_variant/worker.py\t2026-06-30 10:47:18.018615521 -0400\n+++ /tmp/px-repofix-hard_015_variant-306804-ef3662fc607345d2a1b3ea337e093efe/worker.py\t2026-06-30 14:48:33.529009606 -0400\n@@ -1,7 +1,7 @@\n def loop(action, budget):\n     tries=0; prev=None\n     # one fewer pass than requested\n-    for _ in range(budget-1):\n+    for _ in range(budget):\n         tries+=1\n         ok,val=action(tries)\n         if ok: return val"
+    }
+  ]
+}

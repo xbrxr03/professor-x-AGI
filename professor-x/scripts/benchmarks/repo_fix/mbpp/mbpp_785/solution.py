@@ -1,0 +1,2 @@
+def tuple_str_int(test_str):
+    pass

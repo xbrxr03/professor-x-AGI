@@ -1,0 +1,54 @@
+{
+  "run_id": "b773247c-d303-48dd-82b1-39aed85e83a0",
+  "recorded_at": "2026-06-22T14:52:33.383620701+00:00",
+  "harness_commit": "9b82c59",
+  "manifest_path": "/tmp/anchors3.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 2,
+  "ran": 3,
+  "pass_at_1": 0.6666666666666666,
+  "tasks": [
+    {
+      "id": "fam_csv_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-22/ee1e1e0a-4dce-4ac3-888e-a2c8557919a2.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_anchor_1/cells.py /tmp/claude-1000/px-repofix-fam_csv_anchor_1-1004639-59c9bcfd78aa487e95edf5001c447f1a/cells.py\n--- scripts/benchmarks/repo_fix/fam_csv_anchor_1/cells.py\t2026-06-21 19:36:38.106676858 -0400\n+++ /tmp/claude-1000/px-repofix-fam_csv_anchor_1-1004639-59c9bcfd78aa487e95edf5001c447f1a/cells.py\t2026-06-22 10:51:29.598588748 -0400\n@@ -1,5 +1,5 @@\n def split_cells(line):\n-    return line.split(',')\n+    return [c.strip() for c in line.split(',')]\n \n \n def join_cells(cells):"
+    },
+    {
+      "id": "fam_csv_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_csv_anchor_2-1004639-2b291eaef22c40e083cb9f38096da7eb",
+      "transcript_path": "artifacts/transcripts/2026-06-22/c7412d0a-9386-4a0b-85a2-d3da0556f52a.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_anchor_2/table.py /tmp/claude-1000/px-repofix-fam_csv_anchor_2-1004639-2b291eaef22c40e083cb9f38096da7eb/table.py\n--- scripts/benchmarks/repo_fix/fam_csv_anchor_2/table.py\t2026-06-21 19:36:38.134830685 -0400\n+++ /tmp/claude-1000/px-repofix-fam_csv_anchor_2-1004639-2b291eaef22c40e083cb9f38096da7eb/table.py\t2026-06-22 10:51:53.616113164 -0400\n@@ -2,7 +2,7 @@\n \n \n def load(text):\n-    lines = [l for l in text.splitlines() if l.strip()]\n+    lines = [l for l in text.splitlines() if l.strip() and l.strip() != '']\n     header = split_cells(lines[0])\n     return [dict(zip(header, split_cells(l))) for l in lines]\n "
+    },
+    {
+      "id": "fam_graph_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-22/23e4649a-f188-4cb2-8ad9-d0f4811305ae.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_anchor_1/adjacency.py /tmp/claude-1000/px-repofix-fam_graph_anchor_1-1004639-071bd074ccc04b03876006d6bc060bc9/adjacency.py\n--- scripts/benchmarks/repo_fix/fam_graph_anchor_1/adjacency.py\t2026-06-21 19:36:38.278332647 -0400\n+++ /tmp/claude-1000/px-repofix-fam_graph_anchor_1-1004639-071bd074ccc04b03876006d6bc060bc9/adjacency.py\t2026-06-22 10:52:29.991907418 -0400\n@@ -1,5 +1,6 @@\n def link(g, u, v):\n     g.setdefault(u, set()).add(v)\n+    g.setdefault(v, set()).add(u)\n     pass\n \n "
+    }
+  ]
+}

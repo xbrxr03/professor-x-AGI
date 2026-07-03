@@ -1,0 +1,68 @@
+{
+  "run_id": "8a26884b-100d-493e-8331-45e614b6a4f1",
+  "recorded_at": "2026-06-22T00:54:49.334781857+00:00",
+  "harness_commit": "0943633",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_family_sm.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 2,
+  "ran": 4,
+  "pass_at_1": 0.5,
+  "tasks": [
+    {
+      "id": "fam_sm_01",
+      "description": "check.py fails due to a bug in the shared sm library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_01",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-22/cd723661-6a58-4d51-88f4-3b4b78bfa70a.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_01/machine.py /tmp/claude-1000/px-repofix-fam_sm_01-931491-d477c15d7ad54b13b52e6cb1d6dea419/machine.py\n--- scripts/benchmarks/repo_fix/fam_sm_01/machine.py\t2026-06-21 16:21:43.393311509 -0400\n+++ /tmp/claude-1000/px-repofix-fam_sm_01-931491-d477c15d7ad54b13b52e6cb1d6dea419/machine.py\t2026-06-21 20:49:57.810864225 -0400\n@@ -1,6 +1,6 @@\n from states import LOCKED, next_state\n \n-\n+s = LOCKED\n def run(events, start=LOCKED):\n     s = start\n     for e in events:\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_01/states.py /tmp/claude-1000/px-repofix-fam_sm_01-931491-d477c15d7ad54b13b52e6cb1d6dea419/states.py\n--- scripts/benchmarks/repo_fix/fam_sm_01/states.py\t2026-06-21 16:21:43.393265538 -0400\n+++ /tmp/claude-1000/px-repofix-fam_sm_01-931491-d477c15d7ad54b13b52e6cb1d6dea419/states.py\t2026-06-21 20:49:49.977736061 -0400\n@@ -2,7 +2,7 @@\n OPEN = 'open'\n \n TRANSITIONS = {\n-    (LOCKED, 'coin'): LOCKED,\n+    (LOCKED, 'coin'): OPEN,\n     (LOCKED, 'push'): LOCKED,\n     (OPEN, 'push'): LOCKED,\n     (OPEN, 'coin'): OPEN,"
+    },
+    {
+      "id": "fam_sm_02",
+      "description": "check.py fails due to a bug in the shared sm library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_02",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_sm_02-931491-9b57ba35cbf843f6867fffe6a915a37a",
+      "transcript_path": "artifacts/transcripts/2026-06-22/de943eb2-5ac4-442b-b582-69454dc9f44e.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_02/states.py /tmp/claude-1000/px-repofix-fam_sm_02-931491-9b57ba35cbf843f6867fffe6a915a37a/states.py\n--- scripts/benchmarks/repo_fix/fam_sm_02/states.py\t2026-06-21 16:21:43.422217755 -0400\n+++ /tmp/claude-1000/px-repofix-fam_sm_02-931491-9b57ba35cbf843f6867fffe6a915a37a/states.py\t2026-06-21 20:50:27.705359267 -0400\n@@ -2,7 +2,7 @@\n OPEN = 'open'\n \n TRANSITIONS = {\n-    (LOCKED, 'coin'): OPEN,\n+    (LOCKED, 'push'): 'locked',\n     (LOCKED, 'push'): LOCKED,\n     (OPEN, 'push'): OPEN,\n     (OPEN, 'coin'): OPEN,"
+    },
+    {
+      "id": "fam_sm_03",
+      "description": "check.py fails due to a bug in the shared sm library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_03",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_sm_03-931491-d70e01a95e784acebe422a1070bf8388",
+      "transcript_path": "artifacts/transcripts/2026-06-22/f4e7dbb0-ae6c-41cf-b94f-d90d3b0b1742.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_03/states.py /tmp/claude-1000/px-repofix-fam_sm_03-931491-d70e01a95e784acebe422a1070bf8388/states.py\n--- scripts/benchmarks/repo_fix/fam_sm_03/states.py\t2026-06-21 16:21:43.449990292 -0400\n+++ /tmp/claude-1000/px-repofix-fam_sm_03-931491-d70e01a95e784acebe422a1070bf8388/states.py\t2026-06-21 20:52:23.333354058 -0400\n@@ -1,6 +1,11 @@\n LOCKED = 'locked'\n OPEN = 'open'\n-\n+TRANSITIONS = {\n+    (LOCKED, 'coin'): OPEN,\n+    (LOCKED, 'push'): LOCKED,\n+    (OPEN, 'push'): LOCKED,\n+    (OPEN, 'coin'): OPEN,\n+}\n TRANSITIONS = {\n     (LOCKED, 'coin'): OPEN,\n     (LOCKED, 'push'): LOCKED,\n@@ -8,6 +13,11 @@\n     (OPEN, 'coin'): OPEN,\n }\n \n-\n+TRANSITIONS = {\n+    (LOCKED, 'coin'): OPEN,\n+    (LOCKED, 'push'): LOCKED,\n+    (OPEN, 'push'): LOCKED,\n+    (OPEN, 'coin'): OPEN,\n+}\n def next_state(state, event):\n     return TRANSITIONS[(state, event)]"
+    },
+    {
+      "id": "fam_sm_04",
+      "description": "check.py fails due to a bug in the shared sm library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_04",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-22/ce2979aa-d796-4191-bef6-32358b0a3f88.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_04/machine.py /tmp/claude-1000/px-repofix-fam_sm_04-931491-460fed0141e74ed3a49e7d7b61a9f169/machine.py\n--- scripts/benchmarks/repo_fix/fam_sm_04/machine.py\t2026-06-21 16:21:43.477392186 -0400\n+++ /tmp/claude-1000/px-repofix-fam_sm_04-931491-460fed0141e74ed3a49e7d7b61a9f169/machine.py\t2026-06-21 20:54:45.951960186 -0400\n@@ -5,7 +5,7 @@\n     s = start\n     for e in events:\n         s = next_state(s, e)\n-    return start\n+    return s\n \n \n def count_opens(events, start=LOCKED):"
+    }
+  ]
+}

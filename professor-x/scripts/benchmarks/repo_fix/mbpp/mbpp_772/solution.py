@@ -1,0 +1,2 @@
+def remove_length(test_str, K):
+    pass

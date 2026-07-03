@@ -1,0 +1,26 @@
+{
+  "run_id": "0cc46809-80af-48d8-8b71-960e166c0caf",
+  "recorded_at": "2026-06-23T02:23:19.914895098+00:00",
+  "harness_commit": "79f3722",
+  "manifest_path": "/tmp/fam_smoke1.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "fam_csv_01",
+      "description": "check.py fails due to a bug in the shared csv library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_01",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_csv_01-1618497-d10ddbfe7c2343d3b703a7a5f96b16b2",
+      "transcript_path": "artifacts/transcripts/2026-06-23/5ce38b41-2c05-429b-9a57-9b28f63683f8.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_01/records.py /tmp/claude-1000/px-repofix-fam_csv_01-1618497-d10ddbfe7c2343d3b703a7a5f96b16b2/records.py\n--- scripts/benchmarks/repo_fix/fam_csv_01/records.py\t2026-06-21 16:20:56.685195267 -0400\n+++ /tmp/claude-1000/px-repofix-fam_csv_01-1618497-d10ddbfe7c2343d3b703a7a5f96b16b2/records.py\t2026-06-22 22:23:17.140803347 -0400\n@@ -2,9 +2,9 @@\n \n \n def parse(text):\n-    lines = [l for l in text.splitlines() if l.strip()]\n     header = parse_row(lines[0])\n     return [dict(zip(header, parse_row(l))) for l in lines[1:]]\n+    return [dict(zip(header, parse_row(l))) for l in lines[1:]]\n \n \n def select(records, key):"
+    }
+  ]
+}

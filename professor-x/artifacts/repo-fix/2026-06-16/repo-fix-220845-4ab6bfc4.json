@@ -1,0 +1,40 @@
+{
+  "run_id": "4ab6bfc4-351f-4ba8-946a-fd9af0922d36",
+  "recorded_at": "2026-06-16T22:08:45.871968862+00:00",
+  "harness_commit": "b59edca",
+  "manifest_path": "/tmp/hard_tasks.json",
+  "model": "qwen3:14b-q4_K_M",
+  "passed": 2,
+  "ran": 2,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fix_004",
+      "description": "In counts.py, get_count(d, k) raises KeyError when k is absent. Make it return 0 for missing keys.",
+      "setup": "scripts/benchmarks/repo_fix/fix_004",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-16/1f2d4bdb-f6f1-450b-aed6-0de3620a87b4.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fix_004/counts.py /tmp/claude-1000/px-repofix-fix_004-3577101-bbb8f67bcc4c4b409197e1e40a3bf0f3/counts.py\n--- scripts/benchmarks/repo_fix/fix_004/counts.py\t2026-06-15 09:50:19.573999933 -0400\n+++ /tmp/claude-1000/px-repofix-fix_004-3577101-bbb8f67bcc4c4b409197e1e40a3bf0f3/counts.py\t2026-06-16 18:07:04.232788990 -0400\n@@ -1,2 +1,3 @@\n def get_count(d, k):\n+    return d.get(k, 0)\n     return d[k]"
+    },
+    {
+      "id": "fix_013",
+      "description": "In avg.py, average(xs) raises ZeroDivisionError on an empty list. Make it return 0 for empty input.",
+      "setup": "scripts/benchmarks/repo_fix/fix_013",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-16/cb45e7be-b29f-431a-841c-74e3507cd7aa.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fix_013/avg.py /tmp/claude-1000/px-repofix-fix_013-3577101-152f87d6363745398b1f237ba84f2548/avg.py\n--- scripts/benchmarks/repo_fix/fix_013/avg.py\t2026-06-15 09:50:19.575136381 -0400\n+++ /tmp/claude-1000/px-repofix-fix_013-3577101-152f87d6363745398b1f237ba84f2548/avg.py\t2026-06-16 18:08:41.417645927 -0400\n@@ -1,2 +1,5 @@\n def average(xs):\n+    if not xs:\n+        return 0\n+    return sum(xs) / len(xs)\n     return sum(xs) / len(xs)"
+    }
+  ]
+}

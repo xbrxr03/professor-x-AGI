@@ -1,0 +1,2 @@
+def remove_kth_element(list1, L):
+    pass

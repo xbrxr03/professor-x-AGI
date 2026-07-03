@@ -1,0 +1,82 @@
+{
+  "run_id": "a13b6753-4e1a-4ee5-bef3-06bde69d1cd8",
+  "recorded_at": "2026-06-22T00:23:08.695231049+00:00",
+  "harness_commit": "0943633",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_family_csv.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 5,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "fam_csv_01",
+      "description": "check.py fails due to a bug in the shared csv library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_01",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_csv_01-924973-35a6a25dbbcf429290943dd0dc955d1e",
+      "transcript_path": "artifacts/transcripts/2026-06-22/3ebaef7c-019d-4fdb-aabf-658ebd8ff6f4.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_01/records.py /tmp/claude-1000/px-repofix-fam_csv_01-924973-35a6a25dbbcf429290943dd0dc955d1e/records.py\n--- scripts/benchmarks/repo_fix/fam_csv_01/records.py\t2026-06-21 16:20:56.685195267 -0400\n+++ /tmp/claude-1000/px-repofix-fam_csv_01-924973-35a6a25dbbcf429290943dd0dc955d1e/records.py\t2026-06-21 20:18:49.990404829 -0400\n@@ -1,16 +1,13 @@\n from row import parse_row, to_row\n \n-\n def parse(text):\n     lines = [l for l in text.splitlines() if l.strip()]\n-    header = parse_row(lines[0])\n+    header = parse_row(lines[0].strip())\n     return [dict(zip(header, parse_row(l))) for l in lines[1:]]\n \n-\n def select(records, key):\n     return [r[key] for r in records]\n \n-\n def dump(records):\n     if not records:\n         return ''\n@@ -18,4 +15,4 @@\n     out = [to_row(header)]\n     for r in records:\n         out.append(to_row([r[h] for h in header]))\n-    return '\\n'.join(out)\n+    return '\\n'.join(out)\n\\ No newline at end of file"
+    },
+    {
+      "id": "fam_csv_02",
+      "description": "check.py fails due to a bug in the shared csv library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_02",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_csv_02-924973-6d0b42173a56493bb2ca8c1ffb8320bc",
+      "transcript_path": "artifacts/transcripts/2026-06-22/e39e53f2-ce2d-41da-b578-70d41fa36b23.json",
+      "diff_summary": ""
+    },
+    {
+      "id": "fam_csv_03",
+      "description": "check.py fails due to a bug in the shared csv library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_03",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_csv_03-924973-5b241b86e96e43c69fb460b0da3e7037",
+      "transcript_path": "artifacts/transcripts/2026-06-22/bff1491c-9139-4745-b740-239d626638da.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_03/records.py /tmp/claude-1000/px-repofix-fam_csv_03-924973-5b241b86e96e43c69fb460b0da3e7037/records.py\n--- scripts/benchmarks/repo_fix/fam_csv_03/records.py\t2026-06-21 16:20:56.741388292 -0400\n+++ /tmp/claude-1000/px-repofix-fam_csv_03-924973-5b241b86e96e43c69fb460b0da3e7037/records.py\t2026-06-21 20:20:25.929882239 -0400\n@@ -4,6 +4,7 @@\n def parse(text):\n     lines = [l for l in text.splitlines() if l.strip()]\n     header = parse_row(lines[0])\n+    header = parse_row(lines[0])\n     return [dict(zip(header, parse_row(l))) for l in lines]\n \n "
+    },
+    {
+      "id": "fam_csv_04",
+      "description": "check.py fails due to a bug in the shared csv library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_04",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_csv_04-924973-67b555be60ec4829bd219c6a774d6ce6",
+      "transcript_path": "artifacts/transcripts/2026-06-22/40f32218-6b95-43ce-b83f-d370d5d412b5.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_04/check.py /tmp/claude-1000/px-repofix-fam_csv_04-924973-67b555be60ec4829bd219c6a774d6ce6/check.py\n--- scripts/benchmarks/repo_fix/fam_csv_04/check.py\t2026-06-21 16:20:56.768623907 -0400\n+++ /tmp/claude-1000/px-repofix-fam_csv_04-924973-67b555be60ec4829bd219c6a774d6ce6/check.py\t2026-06-21 20:22:11.040547581 -0400\n@@ -8,7 +8,7 @@\n     assert recs == [{\"name\":\"alice\",\"age\":\"30\"},{\"name\":\"bob\",\"age\":\"25\"}], recs\n     assert select(recs, \"name\") == [\"alice\",\"bob\"]\n     d = dump(recs)\n-    assert d == \"name,age\\nalice,30\\nbob,25\", repr(d)\n+    assert d == \"name,age\\nalice,30\\nbob,25\"\n     assert parse(dump(recs)) == recs  # round-trip\n     print(\"ok\"); sys.exit(0)\n except AssertionError as e:\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_04/records.py /tmp/claude-1000/px-repofix-fam_csv_04-924973-67b555be60ec4829bd219c6a774d6ce6/records.py\n--- scripts/benchmarks/repo_fix/fam_csv_04/records.py\t2026-06-21 16:20:56.768585633 -0400\n+++ /tmp/claude-1000/px-repofix-fam_csv_04-924973-67b555be60ec4829bd219c6a774d6ce6/records.py\t2026-06-21 20:22:03.032346096 -0400\n@@ -1,21 +1,18 @@\n from row import parse_row, to_row\n \n-\n def parse(text):\n     lines = [l for l in text.splitlines() if l.strip()]\n     header = parse_row(lines[0])\n     return [dict(zip(header, parse_row(l))) for l in lines[1:]]\n \n-\n def select(records, key):\n     return [r for r in records]\n \n-\n def dump(records):\n     if not records:\n         return ''\n-    header = list(records[0].keys())\n+    header = list(header)\n     out = [to_row(header)]\n     for r in records:\n         out.append(to_row([r[h] for h in header]))\n-    return '\\n'.join(out)\n+    return '\\n'.join(out)\n\\ No newline at end of file"
+    },
+    {
+      "id": "fam_csv_05",
+      "description": "check.py fails due to a bug in the shared csv library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_05",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_csv_05-924973-cb1dbe4786304617b461d80433bcebae",
+      "transcript_path": "artifacts/transcripts/2026-06-22/3eb6215a-bd59-42a2-8d7b-8838101c9676.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_05/records.py /tmp/claude-1000/px-repofix-fam_csv_05-924973-cb1dbe4786304617b461d80433bcebae/records.py\n--- scripts/benchmarks/repo_fix/fam_csv_05/records.py\t2026-06-21 16:20:56.797868794 -0400\n+++ /tmp/claude-1000/px-repofix-fam_csv_05-924973-cb1dbe4786304617b461d80433bcebae/records.py\t2026-06-21 20:22:44.249380564 -0400\n@@ -19,3 +19,10 @@\n     for r in records:\n         out.append(to_row([r[h] for h in header]))\n     return '\\n'.join(out)\n+    if not records:\n+        return ''\n+    header = list(records[0].keys())\n+    out = []\n+    for r in records:\n+        out.append(to_row([r[h] for h in header]))\n+    return '\\n'.join(out)"
+    }
+  ]
+}

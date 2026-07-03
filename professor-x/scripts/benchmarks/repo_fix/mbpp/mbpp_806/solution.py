@@ -1,0 +1,2 @@
+def max_run_uppercase(test_str):
+    pass

@@ -1,0 +1,26 @@
+{
+  "run_id": "616828e8-5077-4a91-b87c-ce4aa48305ed",
+  "recorded_at": "2026-06-30T18:00:11.419516436+00:00",
+  "harness_commit": "9bd3f26",
+  "manifest_path": "/home/abrar/.claude/jobs/68c3f396/tmp/h015.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "hard_015",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-30/74243aa6-6657-4b73-9338-bb9c9a8bd2c0.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015/retry.py /tmp/px-repofix-hard_015-286205-dd76679aa11c44819cdba300e32d4dd7/retry.py\n--- scripts/benchmarks/repo_fix/hard_015/retry.py\t2026-06-19 02:26:16.868013659 -0400\n+++ /tmp/px-repofix-hard_015-286205-dd76679aa11c44819cdba300e32d4dd7/retry.py\t2026-06-30 14:00:11.156408048 -0400\n@@ -1,7 +1,7 @@\n def run(fn, max_attempts):\n     attempts=0; last=None\n     # BUG: range(max_attempts-1) -> does one fewer attempt than asked\n-    for _ in range(max_attempts-1):\n+    for _ in range(max_attempts):\n         attempts+=1\n         ok,val=fn(attempts)\n         if ok: return val"
+    }
+  ]
+}

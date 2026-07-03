@@ -1,0 +1,2 @@
+def min_k(test_list, K):
+    pass

@@ -1,0 +1,82 @@
+{
+  "run_id": "47a0925f-a0d4-4f43-9c96-7b348ab926fe",
+  "recorded_at": "2026-06-21T23:54:13.569873961+00:00",
+  "harness_commit": "c88da2a",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_family_interval.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 2,
+  "ran": 5,
+  "pass_at_1": 0.4,
+  "tasks": [
+    {
+      "id": "fam_interval_01",
+      "description": "check.py fails due to a bug in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_01",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-21/79bf7352-6716-4e0d-83d0-9d35483c39ed.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_interval_01/intervals.py /tmp/claude-1000/px-repofix-fam_interval_01-919267-b29c861798ea416dbad1bd509738e202/intervals.py\n--- scripts/benchmarks/repo_fix/fam_interval_01/intervals.py\t2026-06-21 16:17:43.858814973 -0400\n+++ /tmp/claude-1000/px-repofix-fam_interval_01-919267-b29c861798ea416dbad1bd509738e202/intervals.py\t2026-06-21 19:52:09.968533877 -0400\n@@ -1,5 +1,5 @@\n def overlaps(a, b):\n-    return a[0] <= b[1] and b[0] <= a[1]\n+    return a[0] <= b[1] and b[0] <= a[1] and a[0] < b[1] and b[0] < a[1]\n \n \n def merge_pair(a, b):"
+    },
+    {
+      "id": "fam_interval_02",
+      "description": "check.py fails due to a bug in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_02",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-06-21/0250064e-f56e-464b-9a29-50ce48533066.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_interval_02/intervals.py /tmp/claude-1000/px-repofix-fam_interval_02-919267-3af4479e639e41aea08dcdc84346e7c4/intervals.py\n--- scripts/benchmarks/repo_fix/fam_interval_02/intervals.py\t2026-06-21 16:17:43.887696917 -0400\n+++ /tmp/claude-1000/px-repofix-fam_interval_02-919267-3af4479e639e41aea08dcdc84346e7c4/intervals.py\t2026-06-21 19:52:43.328231624 -0400\n@@ -3,4 +3,4 @@\n \n \n def merge_pair(a, b):\n-    return (min(a[0], b[0]), b[1])\n+    return (min(a[0], b[0]), max(a[1], b[1]))"
+    },
+    {
+      "id": "fam_interval_03",
+      "description": "check.py fails due to a bug in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_03",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_interval_03-919267-dd8f2888faa843d3b787a11322e48323",
+      "transcript_path": "artifacts/transcripts/2026-06-21/8c0cf323-14d1-4a6c-84e1-71fece25325c.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_interval_03/intervals.py /tmp/claude-1000/px-repofix-fam_interval_03-919267-dd8f2888faa843d3b787a11322e48323/intervals.py\n--- scripts/benchmarks/repo_fix/fam_interval_03/intervals.py\t2026-06-21 16:17:43.914706471 -0400\n+++ /tmp/claude-1000/px-repofix-fam_interval_03-919267-dd8f2888faa843d3b787a11322e48323/intervals.py\t2026-06-21 19:53:08.990769483 -0400\n@@ -1,5 +1,5 @@\n def overlaps(a, b):\n-    return a[0] < b[1] and b[0] < a[1]\n+    return a[0] < b[1] and b[0] < a[1] and a[0] < a[1]\n \n \n def merge_pair(a, b):"
+    },
+    {
+      "id": "fam_interval_04",
+      "description": "check.py fails due to a bug in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_04",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_interval_04-919267-33995fedbfd04755adc66ecaae2f2bde",
+      "transcript_path": "artifacts/transcripts/2026-06-21/23e7aa22-98d1-43c4-829a-8e4589b9945d.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_interval_04/intervals.py /tmp/claude-1000/px-repofix-fam_interval_04-919267-33995fedbfd04755adc66ecaae2f2bde/intervals.py\n--- scripts/benchmarks/repo_fix/fam_interval_04/intervals.py\t2026-06-21 16:17:43.941912876 -0400\n+++ /tmp/claude-1000/px-repofix-fam_interval_04-919267-33995fedbfd04755adc66ecaae2f2bde/intervals.py\t2026-06-21 19:53:34.953314556 -0400\n@@ -1,5 +1,5 @@\n def overlaps(a, b):\n-    return a[0] < b[1] and b[0] < a[1]\n+    return a[0] < b[1] and b[0] < a[1] and a[0] < a[1]\n \n \n def merge_pair(a, b):"
+    },
+    {
+      "id": "fam_interval_05",
+      "description": "check.py fails due to a bug in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_05",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_interval_05-919267-8693f8f5d96540c0b3d171876bc8bf0b",
+      "transcript_path": "artifacts/transcripts/2026-06-21/8a89515e-b58a-4a79-9790-cfa27093a0bd.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_interval_05/intervals.py /tmp/claude-1000/px-repofix-fam_interval_05-919267-8693f8f5d96540c0b3d171876bc8bf0b/intervals.py\n--- scripts/benchmarks/repo_fix/fam_interval_05/intervals.py\t2026-06-21 16:17:43.969637902 -0400\n+++ /tmp/claude-1000/px-repofix-fam_interval_05-919267-8693f8f5d96540c0b3d171876bc8bf0b/intervals.py\t2026-06-21 19:54:03.891923151 -0400\n@@ -1,5 +1,5 @@\n def overlaps(a, b):\n-    return a[0] < b[1] and b[0] < a[1]\n+    return a[0] <= b[1] and b[0] <= a[1]\n \n \n def merge_pair(a, b):"
+    }
+  ]
+}

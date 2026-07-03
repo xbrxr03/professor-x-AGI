@@ -1,0 +1,2 @@
+def parabola_directrix(a, b, c): 
+    pass

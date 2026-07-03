@@ -1,0 +1,2 @@
+def find_First_Missing(array,start,end): 
+    pass

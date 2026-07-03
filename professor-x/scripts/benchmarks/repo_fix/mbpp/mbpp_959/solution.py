@@ -1,0 +1,2 @@
+def Average(lst): 
+    pass

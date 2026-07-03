@@ -1,0 +1,2 @@
+def cummulative_sum(test_list):
+    pass

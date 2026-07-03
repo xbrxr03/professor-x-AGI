@@ -1,0 +1,2 @@
+def check_none(test_tup):
+    pass

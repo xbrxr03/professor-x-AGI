@@ -51,7 +51,10 @@ modes and reveals the model's true capability — deterministically.
   harness support for the HARD class, not loop plumbing.
 
 ## Next (to make it real)
-1. **pass@K** (in flight) — the achievable number with verifier-gated retries.
-2. **Port focused-fix into the Rust harness** as a first-class mode; rebuild the loop minimal-for-small-models.
-3. **Write it up** — the negative results + the harness-artifact finding + honest-eval methodology = a
-   contrarian, defensible D&B paper; and the product README leads with "0.30→0.667 by harness alone, offline."
+1. ✅ **pass@K** — 0.70 (21/30) pass@8; barely above pass@1 = residual is a real model limit, not flakiness.
+2. ✅ **Ported focused-fix + ensemble into the Rust harness** (2026-07-02) as first-class modes:
+   `--repo-fix-focused` + `REPO_FIX_ENSEMBLE_MODELS`. Rust reproduces BOTH findings: **0.733 (22/30)**
+   single-model 8B (matches Python 0.667 K=3 within the K=1 band); **0.833 (25/30)** ensemble 8B+deepseek
+   (vs Python 0.867) — deepseek rescued exactly 006/007/025, only 001/003/005/009 defeat both models.
+3. ✅ **Write-up drafted** — full D&B paper at `docs/2026-07-02-PAPER-harness-artifacts-honest-eval.md`
+   (harness-artifact finding + free-ensembling + honest-eval methodology, all with Rust-harness numbers).

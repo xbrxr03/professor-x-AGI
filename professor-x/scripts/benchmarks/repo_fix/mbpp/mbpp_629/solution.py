@@ -1,0 +1,2 @@
+def Split(list): 
+    pass

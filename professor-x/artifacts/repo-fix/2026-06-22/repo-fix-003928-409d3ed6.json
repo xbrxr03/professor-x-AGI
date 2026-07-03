@@ -1,0 +1,82 @@
+{
+  "run_id": "409d3ed6-a66e-4b28-9361-e68b312ff52f",
+  "recorded_at": "2026-06-22T00:39:28.694626513+00:00",
+  "harness_commit": "0943633",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_family_unit.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 5,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "fam_unit_01",
+      "description": "check.py fails due to a bug in the shared unit library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_01",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_unit_01-929048-9a4e0cf0050f471aaeb1e7b9da0f90db",
+      "transcript_path": "artifacts/transcripts/2026-06-22/afdf4245-cd33-474e-a584-e46dcf5b6a35.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_01/convert.py /tmp/claude-1000/px-repofix-fam_unit_01-929048-9a4e0cf0050f471aaeb1e7b9da0f90db/convert.py\n--- scripts/benchmarks/repo_fix/fam_unit_01/convert.py\t2026-06-21 16:20:56.838964281 -0400\n+++ /tmp/claude-1000/px-repofix-fam_unit_01-929048-9a4e0cf0050f471aaeb1e7b9da0f90db/convert.py\t2026-06-21 20:36:44.607634210 -0400\n@@ -6,7 +6,7 @@\n \n \n def mm_to_m(mm):\n-    return cm_to_m(mm / 10)\n+    return cm_to_m(mm / 100)\n \n \n def scale(values, factor):"
+    },
+    {
+      "id": "fam_unit_02",
+      "description": "check.py fails due to a bug in the shared unit library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_02",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_unit_02-929048-906d9de562c041c1871f9e8d7ddd7ca4",
+      "transcript_path": "artifacts/transcripts/2026-06-22/d08192ff-7ce2-4e85-9002-8e8d78fed03a.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_02/convert.py /tmp/claude-1000/px-repofix-fam_unit_02-929048-906d9de562c041c1871f9e8d7ddd7ca4/convert.py\n--- scripts/benchmarks/repo_fix/fam_unit_02/convert.py\t2026-06-21 16:20:56.868370993 -0400\n+++ /tmp/claude-1000/px-repofix-fam_unit_02-929048-906d9de562c041c1871f9e8d7ddd7ca4/convert.py\t2026-06-21 20:37:22.540527519 -0400\n@@ -2,11 +2,11 @@\n \n \n def m_to_mm(m):\n-    return m_to_cm(m) * 10\n+    return m_to_cm(m) * 100\n \n \n def mm_to_m(mm):\n-    return cm_to_m(mm / 10)\n+    return cm_to_m(mm / 100)\n \n \n def scale(values, factor):"
+    },
+    {
+      "id": "fam_unit_03",
+      "description": "check.py fails due to a bug in the shared unit library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_03",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_unit_03-929048-f62876016bf04881a93e704536328756",
+      "transcript_path": "artifacts/transcripts/2026-06-22/9385e501-34ff-4dd7-ae15-d29395b99d17.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_03/convert.py /tmp/claude-1000/px-repofix-fam_unit_03-929048-f62876016bf04881a93e704536328756/convert.py\n--- scripts/benchmarks/repo_fix/fam_unit_03/convert.py\t2026-06-21 16:20:56.894787282 -0400\n+++ /tmp/claude-1000/px-repofix-fam_unit_03-929048-f62876016bf04881a93e704536328756/convert.py\t2026-06-21 20:38:14.748755525 -0400\n@@ -2,7 +2,7 @@\n \n \n def m_to_mm(m):\n-    return m_to_cm(m) * 100\n+    return m_to_cm(m) * 1000\n \n \n def mm_to_m(mm):"
+    },
+    {
+      "id": "fam_unit_04",
+      "description": "check.py fails due to a bug in the shared unit library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_04",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_unit_04-929048-70f5dc551f5f4b04b4c4be0c0995d940",
+      "transcript_path": "artifacts/transcripts/2026-06-22/14dc5a2d-7ec7-4955-af0c-74ee51b8aeb4.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_04/convert.py /tmp/claude-1000/px-repofix-fam_unit_04-929048-70f5dc551f5f4b04b4c4be0c0995d940/convert.py\n--- scripts/benchmarks/repo_fix/fam_unit_04/convert.py\t2026-06-21 16:20:56.921833619 -0400\n+++ /tmp/claude-1000/px-repofix-fam_unit_04-929048-70f5dc551f5f4b04b4c4be0c0995d940/convert.py\t2026-06-21 20:38:49.857580440 -0400\n@@ -2,11 +2,11 @@\n \n \n def m_to_mm(m):\n-    return m_to_cm(m) * 10\n+    return m_to_cm(m) * 100\n \n \n def mm_to_m(mm):\n-    return cm_to_m(mm * 10)\n+    return cm_to_m(mm / 10)\n \n \n def scale(values, factor):"
+    },
+    {
+      "id": "fam_unit_05",
+      "description": "check.py fails due to a bug in the shared unit library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_05",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/claude-1000/px-repofix-fam_unit_05-929048-b7530492163c484da039712c5c325e83",
+      "transcript_path": "artifacts/transcripts/2026-06-22/1f0cec5a-ed43-4e9c-ad5e-8fd15c5efaa4.json",
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_05/convert.py /tmp/claude-1000/px-repofix-fam_unit_05-929048-b7530492163c484da039712c5c325e83/convert.py\n--- scripts/benchmarks/repo_fix/fam_unit_05/convert.py\t2026-06-21 16:20:56.948935776 -0400\n+++ /tmp/claude-1000/px-repofix-fam_unit_05-929048-b7530492163c484da039712c5c325e83/convert.py\t2026-06-21 20:39:24.797400727 -0400\n@@ -6,7 +6,7 @@\n \n \n def mm_to_m(mm):\n-    return cm_to_m(mm / 10)\n+    return cm_to_m(mm / 1000)\n \n \n def scale(values, factor):"
+    }
+  ]
+}

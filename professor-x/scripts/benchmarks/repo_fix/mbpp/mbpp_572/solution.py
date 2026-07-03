@@ -1,0 +1,2 @@
+def two_unique_nums(nums):
+    pass
