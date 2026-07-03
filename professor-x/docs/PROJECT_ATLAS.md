@@ -38,6 +38,30 @@ Status legend: ACTIVE · NEXT · BUILT · VALIDATED · PARKED · SHELVED(evidenc
   asymmetry; base was NaN-corrupt → confounded). Resume only if a Q3/per-layer probe + serving-fix get cheap.
 - **Metacognitive self-model** — PARKED (ties levers together; build after kernel proven).
 
+## 1b. THE 07-01→07-03 ARC (harness breakthrough → conductor thesis) — CURRENT PRIMARY
+- **Focused-fix beats the ReAct loop** — VALIDATED across 2 benchmarks (hard-30: 0.30 noisy → 0.667
+  K=3 zero-variance / 0.733 Rust K=1; real-feel-9: 0.444 → 1.000). Apparent 8B "ceilings" and noise
+  were harness artifacts. Docs: 2026-07-01-BREAKTHROUGH-harness-not-model.md, RESULT-generalizes-realfeel.
+- **Verifier-gated ensemble** — VALIDATED (8B + deepseek-coder-v2:16b = 0.867 Python / 0.833 Rust;
+  models complementary, fail disjoint sets; only 001/003/005/009 defeat both). A verifier makes
+  ensembling free. Doc: 2026-07-01-RESULT-ensemble-ceiling-jump.md.
+- **Rust port** — BUILT+VALIDATED 2026-07-02 (`--repo-fix-focused`, `REPO_FIX_ENSEMBLE_MODELS`); paper
+  drafted (docs/2026-07-02-PAPER-harness-artifacts-honest-eval.md, instrument framing). Committed 169f707.
+- **⚠ VENUE REALITY (2026-07-03):** NeurIPS 2026 E&D deadline was May 6 — PASSED. New targets: arXiv
+  preprint ASAP → ICLR 2027 (abstract Sep 19 / full Sep 24, 2026) → NeurIPS 2027 E&D fallback.
+- **THE CONDUCTOR (invention thesis, 2026-07-03)** — NEW PRIMARY DIRECTION. Inversion: frontier
+  harnesses make the model drive; local models can't drive but fix perfectly when handed focused units.
+  So the HARNESS is the agent (decompose→localize→dispatch focused call→verify→escalate roster→remember);
+  models are swappable parts. Five primitives, all individually validated here: focused calls, verifier
+  gate + trust receipts, model roster/orchestra, syndrome routing (the 0.93 failure-signature asset),
+  verified-fix memory. Doc: 2026-07-03-THESIS-the-conductor.md.
+- **OPEN LOOP (highest-leverage untested experiment):** every "no transfer / grow-competence FALSIFIED"
+  negative was measured INSIDE the old ReAct loop; model-only was 10/10. Skill/pattern transfer through
+  focused-fix has NEVER been re-run. If it works, the self-improvement curve is alive. NEXT after bake-off.
+- **M1.4 model bake-off** — ACTIVE (2026-07-03 overnight): qwen3:14b / gpt-oss:20b / qwen3-coder:30b /
+  nemotron-cascade-2:30b through focused-fix, speed-screened (>300s/task = DQ), hard-30 + real-feel.
+  Prize: complementarity vs the 8B on the residual {001,003,005,009,028}. Runner: ~/px-bakeoff-20260703/.
+
 ## 2. INVENTION HUNT (KEY to the goal — never stop)
 - **Failure-signature embeddings** — VALIDATED (rename-invariant 0.93 vs text 0.14). Embed by which
   verifier-checks fail. NEXT: behavior-keyed RAG (does it lift pass@1 vs text retrieval?).
