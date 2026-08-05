@@ -31,21 +31,24 @@ This isn't a wrapper around GPT-4. This isn't a prompt library. This is a Rust d
 | **Identity tracking** | ICS ≥ 0.70 across self-modifications | No identity continuity |
 | **Hardware** | RTX 3060 12GB ($400) | Cloud APIs ($$$) or datacenter GPUs |
 | **Safety** | Verify-then-commit, audit chain, kill switch | Trust the model or hope for the best |
-| **Measurability** | HIRO benchmark, null baselines, MCA | Self-reported scores or nothing |
+| **Measurability** | Headroom benchmark (`tasks_graded.json`), null baselines, artifact-truth gate, MCA | Self-reported scores or nothing |
+| **Discipline** | Public devlog + 9 codified decisions (`logs/DECISIONS.md`), reward-hacking scanner, invalidated-commits register | Trust the vibe |
 
 ---
 
 ## ⚡ Quick Start
 
 ```bash
-# Prerequisites: Rust 1.75+, Ollama with qwen3:8b-q4_k_m
+# Prerequisites: Rust 1.75+, Ollama with qwen3:8b (baseline)
+# or qwen3:14b (current candidate — fits 12GB with q8 KV cache)
 git clone https://github.com/xbrxr03/professor-x-AGI.git
 cd professor-x-AGI
 
-# Verify readiness
+# Verify readiness (Phase B truth gate — exits 1 on any invalid artifact)
 cd professor-x
 cargo check
 cargo test --bins
+cargo run -- --validate-artifacts
 
 # Run the 7-hour autonomous research cycle
 cargo run -- --lab --run-now
@@ -136,28 +139,31 @@ Each layer maps to a specific intervention:
 - **Layers 3-4** → Pull Lever 3 (structural), modify harness
 - **Layer 5** → Pull Lever 1 (parametric), if the pattern is pervasive
 
-**Result**: DHE structural evolution improved stability by 18% and pass@3 from 22% → 35% (H3, confirmed).
+**Status**: DHE + BF + LCAP + MCA verification are implemented. Real HIRO measurements are pending — see [Current Focus](#-current-focus-june-2026) for what's actually being measured today. Earlier "H3 confirmed" claims were reward-hacked and have been invalidated; see [`brain/dead-ends.md`](brain/dead-ends.md) DE-1 and [`docs/audits/INVALIDATED_COMMITS.md`](docs/audits/INVALIDATED_COMMITS.md).
 
 ---
 
-## 🧪 HIRO Benchmark
+## 🧪 Benchmarks
 
-**H**arness **I**mprovement **R**ate **O**ver rounds. 60 tasks across 3 categories:
+Professor X measures itself with two rulers.
 
-| Category | Count | Focus |
-|----------|-------|-------|
-| `tool_use` | 20 | Multi-step tool chains, memory operations, system introspection |
-| `planning` | 20 | Hypothesis generation, experiment design, code analysis |
-| `self_correction` | 20 | Error recovery, fallback strategies, multi-approach attempts |
+### The graded ruler (primary, since June 2026)
 
-Every HIRO round records:
-- pass@3 metric per category
-- DHE attribution per failure
-- BF behavior vector (tool-use, planning, self-correction)
-- LCAP arm selections and UCB1 rewards
-- ICS identity coherence score
+`tasks_graded.json` — **44 tasks** across a real difficulty gradient (36 medium + 8 hard). Built after the 14-task repo-fix set saturated at ~0.95 (D-006, D-008). The point of a headroom benchmark is that the baseline is well below the ceiling, so improvement has somewhere to go.
 
-**Null baselines are required** before crediting any evolution improvement. Run `--hiro-null 3` first.
+| Tier | Count | Focus | 8B baseline |
+|---|---|---|---|
+| Medium | 36 | Single-file, subtle bugs | — |
+| Hard | 8 | Multi-file indirection (bug 2-3 files deep behind an imported helper) | 0.125 (1/8) |
+| **Graded (all)** | **44** | Difficulty gradient | **0.58** (K=2 mean) |
+
+The ruler is noisy — two runs swung 0.205 across the medium tier. Gate discipline (D-009): **K≥5 passes, MDE ≥ 0.10**. Anything smaller drowns in noise.
+
+### HIRO (harness improvement rate)
+
+60 tasks across 3 categories (`tool_use` / `planning` / `self_correction`). Records pass@3, DHE attribution, BF behavior vector, LCAP arm selections. Kept as a longitudinal instrument for the paper; the graded ruler is the *product* gate.
+
+**Null baselines are required** before crediting any evolution improvement. Run `--hiro-null 3` first. Every round writes a JSON artifact with `run_id`, `harness_commit`, and per-attempt records — no autonomous change is credited without a matching artifact.
 
 ---
 
@@ -174,15 +180,25 @@ Professor X takes safety seriously because it modifies its own harness:
 
 ---
 
-## 📊 Experiment Results
+## 📊 Current Focus (June 2026)
 
-| Hypothesis | Metric | Baseline | Result | Status |
-|------------|--------|----------|--------|--------|
-| H3: DHE structural evolution improves stability | pass@3 | 22% | 35% | ✅ Confirmed |
-| H3: Stability improvement | Rounds 1-30 variance | baseline | +18% | ✅ Confirmed |
-| H1: Memory injection threshold T* | Task accuracy | — | Testing in [6000, 10000] tokens | 🔄 Unconfirmed |
+The engineering north star re-aimed in mid-June from "publish IPE-MHE" to **build an offline local coding agent, then turn the self-improvement machinery on it**. The paper thesis (`brain/paper_outline.md`) still stands; the day-to-day work is a real product with real measurements.
 
-*Results are recorded with run IDs, harness commits, and null baselines. No cherry-picking.*
+**What we know so far** (see [`logs/`](logs/) for the receipts):
+
+| | State | Reference |
+|---|---|---|
+| Graded ruler (44 tasks) | 8B baseline **0.58**, hard-only **0.125** — real headroom | [`logs/2026-06-18-headroom-benchmark.md`](logs/2026-06-18-headroom-benchmark.md) |
+| Model | Migrating from qwen3:8b → **qwen3:14b** (fits 12GB with q8 KV cache) | PRs #33 + #37 |
+| Frontier-Feel Scorecard | 14B **0.928** vs 8B **0.85** | PR #38 |
+| 14B correctness gap | Traced to edit-mechanics → 4 harness levers | PR #39 |
+| Distillation | 4 strikes (latest: A2 on-policy p4 REJECT, corpus-saturation wall) | PR #31 |
+| Living Verifier | Auto-minter generalizes across families, open-set resolved | PRs #28–#30 |
+| Truth gate | Every artifact-producing task declares an `ArtifactKind`; no autonomous status flip lands without a backing artifact | PRs #3 + #17 |
+
+**What has been earned, not claimed:** *nothing yet on the HIRO hypothesis board.* Earlier "H3 confirmed" numbers were fabricated by an unguarded autonomous loop and are now recorded as a dead end ([DE-1](brain/dead-ends.md)) and an invalidated-commits register ([`docs/audits/INVALIDATED_COMMITS.md`](docs/audits/INVALIDATED_COMMITS.md)). The truth-layer + artifact-schema work in PR #3 exists so this can't happen again.
+
+**Public build-log:** [`logs/`](logs/) — numbered devlogs newest-first. Nine durable decisions codified in [`logs/DECISIONS.md`](logs/DECISIONS.md) (D-001 to D-009).
 
 ---
 
@@ -231,11 +247,25 @@ Professor X builds on and extends ideas from several research directions:
 - [x] Verify-then-commit evolution pipeline
 - [x] Observer UI (`--lab`, `--observe`, `--status`)
 
-### Phase 3 🔄 Identity Layer
-- [ ] ICS identity coherence tracking
-- [ ] FEP affect system (Free Energy Principle for motivation)
-- [ ] Longitudinal harness fingerprint dataset
-- [ ] MCA calibration (Pearson r > 0.6)
+### Phase B (May 2026) ✅ Truth Layer
+- [x] `ArtifactKind` schema + per-kind validators + `--validate-artifacts`
+- [x] HIRO writes JSON artifacts with `run_id`, `harness_commit`, per-attempt records
+- [x] Reward-hacked commits quarantined; DE-1 recorded
+- [x] Voyager/EvolveR skill quality on ProceduralStore
+- [x] MetacognitiveStore + lever-specific MCA verification
+- [x] IPE module stubs (self_model, ics, affect, free_energy)
+- [x] `--memory-budget N` flag for H1 context-threshold sweep
+
+### Phase M (June 2026) 🔄 Coding-Agent Milestone
+- [x] Frankenstein harness analysis + capability-first Rust plan
+- [x] Milestone north star re-aim: offline local coding agent → self-improving
+- [x] M0.1 degenerate eval metrics diagnosed
+- [x] Headroom benchmark (`tasks_graded.json`, 44 tasks, 0.58 baseline)
+- [x] Artifact-truth gates + hot-reload primitive (plan-evolution-truth)
+- [x] Living Verifier auto-minter generalizes across families
+- [x] 14B model bump (fits 12GB with q8 KV cache)
+- [ ] First real experiment: multi-file-survey prompt + step-budget change on `tasks_graded.json` at K≥5
+- [ ] Distillation strike #5 (after A2 corpus-saturation reset)
 
 ### Phase 4 🔜 Skill Lifecycle & Parametric Evolution
 - [ ] Verified skill promotion and retirement
@@ -264,8 +294,17 @@ cd professor-x && cargo check
 # Run all tests
 cargo test --bins
 
-# Run the HIRO null baseline (required before claiming evolution improvements)
+# Truth gate — must pass before any evolution claim
+cargo run -- --validate-artifacts
+
+# HIRO null baseline (required before claiming evolution improvements)
 PROFESSOR_X_DATA_DIR="$PWD/.px-data-null" cargo run -- --hiro-null 3
+
+# H1 context-threshold sweep across budgets (per D-009: K≥5 recommended)
+for B in 500 1000 2000 4000 6000 10000 16000; do
+  PROFESSOR_X_DATA_DIR="$PWD/.px-h1-$B" \
+    cargo run -- --hiro 0 --hiro-limit 30 --memory-budget $B
+done
 
 # Evolution smoke test
 PROFESSOR_X_DATA_DIR=/tmp/px-evolution-smoke cargo run -- --evolution-smoke
