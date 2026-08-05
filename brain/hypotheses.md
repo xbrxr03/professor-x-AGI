@@ -21,6 +21,10 @@ Format: Statement → Evidence → Test → Success Criteria → Status
 
 **Note on model migration:** Original H1 priors were calculated for qwen2.5:14b-q4. The project switched to qwen3:8b-q4_k_m (see README, persona). Priors recomputed 2026-05-28; predicted T* window widened to account for KV-cache headroom.
 
+**Second model migration (2026-06-24):** The engineering candidate is now **qwen3:14b** (Frontier-Feel scorecard 14B 0.928 vs 8B 0.85, PR #38; fits 12GB with q8 KV cache per PR #37). 14B changes the KV-cache math: model weights consume ~9GB Q4, leaving ~3GB for KV cache — **tighter than 8B by ~3.8GB**. The predicted T* window narrows correspondingly, likely back toward [4K, 10K] tokens with a sharper right-side collapse. **Do not treat the [8K, 14K] band as valid for 14B**; re-run the sweep against the 14B model before citing.
+
+The recommended sweep points (500/1000/2000/4000/6000/10000/16000 tokens) still apply — the graded ruler runs both models against the same budget grid so cross-model T* comparison is well-defined. This is the H1 experiment as originally intended, now with a second row on the plot.
+
 **Proposed test:**
 Run 30 fixed tasks (from the HIRO task suite) across 8 context injection levels: 0, 500, 1000, 2000, 4000, 6000, 10000, 16000 tokens of retrieved memory. Measure pass@3 at each level. Plot curve. Identify inflection point T*.
 
@@ -28,7 +32,7 @@ Run 30 fixed tasks (from the HIRO task suite) across 8 context injection levels:
 
 **Confidence:** 0.85
 
-**Status:** Untested. This is experiment 1 — it should run before any other memory experiment because its result constrains the safe operating range for all other hypotheses.
+**Status:** Untested. This is experiment 1 — it should run before any other memory experiment because its result constrains the safe operating range for all other hypotheses. **Since the June 14B migration, this hypothesis is a two-row table**: T*(8B) and T*(14B) may differ by several thousand tokens given the KV-cache delta.
 
 ---
 
