@@ -1523,7 +1523,11 @@ impl ReactLoop {
                     .await?
             } else {
                 let prompt = self.build_step_prompt(task, ice_examples, cognition_context);
-                let system_prompt = self.prompt_override.as_deref().unwrap_or(SYSTEM_PROMPT);
+                let active_prompt = active_system_prompt();
+                let system_prompt = self
+                    .prompt_override
+                    .as_deref()
+                    .unwrap_or(active_prompt.as_str());
                 let resp = self
                     .ollama
                     .generate(&prompt, Some(system_prompt), Some(step_opts))
@@ -2959,7 +2963,7 @@ impl ReactLoop {
         // messages: system, user(task), then alternating assistant(thought+action)
         // and tool(observation). Standard agent-trajectory SFT format.
         let mut messages = vec![
-            json!({"role": "system", "content": SYSTEM_PROMPT}),
+            json!({"role": "system", "content": active_system_prompt()}),
             json!({"role": "user", "content": task.description}),
         ];
         for s in &task.steps {
@@ -4223,6 +4227,23 @@ fn tool_params_preview(params: &Value) -> Option<String> {
 /// A/B candidate variants against the repo-fix benchmark.
 pub fn default_system_prompt() -> &'static str {
     SYSTEM_PROMPT
+}
+
+/// Path a benchmark-gated `run_evolve_on_repofix` winner is persisted to, so it survives past the
+/// process that accepted it — mirrors how `run_evolve_skill_on_repofix` already persists to
+/// `skills/conductor/px-fix-bug.md`. Only `evolved::harness_state::check_persist_path` (via
+/// `HarnessComponent::SystemPrompt`) may legally write here.
+pub const SYSTEM_PROMPT_OVERRIDE_PATH: &str = "skills/conductor/system_prompt_override.md";
+
+/// The system prompt actually in effect: a benchmark-accepted override if one is persisted on
+/// disk, else the immutable compiled-in default. This is the ONLY thing self-improvement is
+/// allowed to change for the prompt lever — the compiled-in `SYSTEM_PROMPT` itself never changes,
+/// matching the "immutable core, mutable harness layer" boundary.
+pub fn active_system_prompt() -> String {
+    std::fs::read_to_string(SYSTEM_PROMPT_OVERRIDE_PATH)
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| SYSTEM_PROMPT.to_string())
 }
 
 const SYSTEM_PROMPT: &str = "\

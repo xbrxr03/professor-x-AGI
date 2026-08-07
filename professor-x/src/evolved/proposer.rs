@@ -20,6 +20,8 @@ pub enum HarnessComponent {
     ProceduralMemory,
     /// Human approval required — never autonomous.
     Middleware,
+    /// A specific Rust source file under the harness crate (the autonomous code-proposer lever).
+    SourceFile(String),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -248,13 +250,16 @@ impl NodeDatabase {
     }
 }
 
-fn parse_harness_component(raw: &str) -> HarnessComponent {
+pub(crate) fn parse_harness_component(raw: &str) -> HarnessComponent {
     let raw = raw.trim();
     if let Some(name) = parse_debug_component_arg(raw, "ToolDescription(") {
         return HarnessComponent::ToolDescription(name);
     }
     if let Some(name) = parse_debug_component_arg(raw, "SkillDefinition(") {
         return HarnessComponent::SkillDefinition(name);
+    }
+    if let Some(name) = parse_debug_component_arg(raw, "SourceFile(") {
+        return HarnessComponent::SourceFile(name);
     }
     if let Some(name) = raw.strip_prefix("ToolDescription:") {
         return HarnessComponent::ToolDescription(name.trim().to_string());

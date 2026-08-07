@@ -4,6 +4,7 @@ pub mod code_safety;
 pub mod cognition_base;
 pub mod dhe;
 pub mod dmn;
+pub mod harness_state;
 pub mod hiro;
 pub mod hot_reload;
 pub mod lcap;

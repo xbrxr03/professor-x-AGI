@@ -169,6 +169,8 @@ struct CliArgs {
     evolve_skill_on_repofix: Option<u32>,
     evolve_code_on_repofix: Option<u32>,
     evolve_code_target: Option<String>,
+    /// Revert a harness_change_log entry by id (unified rollback for the prompt/skill/code levers).
+    evolve_rollback: Option<i64>,
     /// Run deterministic local coding-agent edit/verify smoke and exit.
     coding_smoke: bool,
     /// Run a first-class bounded local coding-agent session and exit.
@@ -376,6 +378,7 @@ where
         evolve_skill_on_repofix: None,
         evolve_code_on_repofix: None,
         evolve_code_target: None,
+        evolve_rollback: None,
         coding_smoke: false,
         coding_session: false,
         coding_session_live: false,
@@ -753,6 +756,10 @@ where
             }
             "--evolve-code-target" if i + 1 < args.len() => {
                 cli.evolve_code_target = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--evolve-rollback" if i + 1 < args.len() => {
+                cli.evolve_rollback = args[i + 1].parse::<i64>().ok();
                 i += 2;
             }
             "--coding-smoke" => {
@@ -1958,6 +1965,10 @@ async fn main() -> Result<()> {
             )
             .await;
         }
+    }
+
+    if let Some(id) = cli.evolve_rollback {
+        return run_evolve_rollback(Arc::clone(&memory), Arc::clone(&events), id);
     }
 
     if cli.lab {
@@ -15717,6 +15728,42 @@ async fn run_evolve_on_repofix(
         }
     }
 
+    // Persist the winner instead of throwing it away when this process exits (it used to be
+    // ephemeral — the harness would keep proposing from scratch on every future run). Record it
+    // in the unified harness-state log so it's addressable and revertible by id.
+    if let Some(winning_prompt) = &best_prompt {
+        let before = std::fs::read_to_string(agentd::react::SYSTEM_PROMPT_OVERRIDE_PATH)
+            .unwrap_or_else(|_| "(no override — compiled default)".to_string());
+        let component = evolved::proposer::HarnessComponent::SystemPrompt;
+        if let Err(reason) = evolved::harness_state::check_persist_path(
+            &component,
+            agentd::react::SYSTEM_PROMPT_OVERRIDE_PATH,
+        ) {
+            warn!("M4: refusing to persist prompt winner: {reason}");
+        } else if let Err(e) =
+            std::fs::write(agentd::react::SYSTEM_PROMPT_OVERRIDE_PATH, winning_prompt)
+        {
+            warn!("M4: failed to persist winning prompt: {e}");
+        } else {
+            let log = evolved::harness_state::HarnessStateLog::new(Arc::clone(&memory.db));
+            match log.record_accepted(
+                component,
+                format!("repo-fix pass@1 {baseline:.3} -> {best:.3} over {accepted}/{rounds} rounds"),
+                before,
+                winning_prompt.clone(),
+                format!("repofix-K{K}-MDE{MDE}"),
+                baseline,
+                best,
+            ) {
+                Ok(id) => println!(
+                    "PERSISTED winning prompt to {} (harness_change_log id={id})",
+                    agentd::react::SYSTEM_PROMPT_OVERRIDE_PATH
+                ),
+                Err(e) => warn!("M4: persisted prompt but failed to log it: {e}"),
+            }
+        }
+    }
+
     println!(
         "\n=== M4 CURVE === baseline {baseline:.3} -> best {best:.3} | {accepted}/{rounds} accepted"
     );
@@ -15956,6 +16003,23 @@ async fn run_evolve_skill_on_repofix(
             "PERSISTED improved px-fix-bug skill (held-out {base_holdout:.3} -> {best_holdout:.3}) to {}",
             skill_path.display()
         );
+        let component =
+            evolved::proposer::HarnessComponent::SkillDefinition("px-fix-bug".to_string());
+        let log = evolved::harness_state::HarnessStateLog::new(Arc::clone(&memory.db));
+        match log.record_accepted(
+            component,
+            format!(
+                "SkillOpt held-out gate {base_holdout:.3} -> {best_holdout:.3} over {accepted}/{rounds} rounds"
+            ),
+            original_skill.clone(),
+            best_skill.clone(),
+            format!("repofix-holdout-K{K}-MDE{HOLDOUT_MDE}"),
+            base_holdout,
+            best_holdout,
+        ) {
+            Ok(id) => println!("  logged to harness_change_log id={id}"),
+            Err(e) => warn!("Stage2 skill: persisted but failed to log it: {e}"),
+        }
     } else {
         println!("No edit beat the held-out gate — px-fix-bug left unchanged (gate working).");
     }
@@ -16086,6 +16150,7 @@ async fn run_evolve_code_on_repofix(
                 );
                 if accept {
                     // AUTONOMOUS apply to the working tree + commit.
+                    let before_content = std::fs::read_to_string(&target_abs).unwrap_or_default();
                     let tmp = std::env::temp_dir()
                         .join(format!("px-codeevolve-{}.diff", uuid::Uuid::new_v4()));
                     std::fs::write(&tmp, &diff)?;
@@ -16096,10 +16161,34 @@ async fn run_evolve_code_on_repofix(
                         .status();
                     let _ = std::fs::remove_file(&tmp);
                     if ap.map(|s| s.success()).unwrap_or(false) {
-                        let _ = std::process::Command::new("git")
+                        let committed = std::process::Command::new("git")
                             .args(["commit", "-am", &format!("M4 autonomous: code-proposer lifted repo-fix {best:.3}->{score:.3} ({target})")])
-                            .current_dir(&repo_root).status();
+                            .current_dir(&repo_root).status()
+                            .map(|s| s.success())
+                            .unwrap_or(false);
                         println!("  APPLIED + committed autonomously.");
+                        if committed {
+                            let sha = git_head(&repo_root).unwrap_or_else(|_| "unknown".to_string());
+                            let component =
+                                evolved::proposer::HarnessComponent::SourceFile(target.clone());
+                            let log =
+                                evolved::harness_state::HarnessStateLog::new(Arc::clone(&memory.db));
+                            match log.record_accepted(
+                                component,
+                                format!(
+                                    "autonomous code-proposer lifted repo-fix {:.3} -> {score:.3} ({target})",
+                                    best
+                                ),
+                                before_content,
+                                format!("commit:{sha}"),
+                                format!("repofix-worktree-K{K}-MDE0.10"),
+                                best,
+                                score,
+                            ) {
+                                Ok(id) => println!("  logged to harness_change_log id={id} (commit {sha})"),
+                                Err(e) => warn!("code-proposer: committed but failed to log it: {e}"),
+                            }
+                        }
                         best = score;
                         accepted += 1;
                     } else {
@@ -16112,6 +16201,84 @@ async fn run_evolve_code_on_repofix(
         }
     }
     println!("\n=== M4 CODE CURVE === baseline {baseline:.3} -> best {best:.3} | {accepted}/{rounds} accepted");
+    Ok(())
+}
+
+/// Revert a `harness_change_log` entry by id — the unified rollback for all three trustworthy
+/// levers (`--evolve-on-repofix` prompt, `--evolve-skill-on-repofix` skill,
+/// `--evolve-code-on-repofix` code). Addressable and structural: no git archaeology needed to
+/// find what to undo, unlike `evolved::rollback`'s post-hoc held/reverted classification.
+fn run_evolve_rollback(memory: Arc<MemoryManager>, events: Arc<EventStore>, id: i64) -> Result<()> {
+    let log = evolved::harness_state::HarnessStateLog::new(Arc::clone(&memory.db));
+    let record = log
+        .get(id)?
+        .ok_or_else(|| anyhow::anyhow!("no harness_change_log entry with id={id}"))?;
+    if record.status == evolved::proposer::NodeStatus::RolledBack {
+        println!(
+            "id={id} is already RolledBack (at {:?}) — nothing to do.",
+            record.rolled_back_at
+        );
+        return Ok(());
+    }
+    println!(
+        "=== --evolve-rollback {id} === component={:?} motivation={:?}",
+        record.component, record.motivation
+    );
+    match &record.component {
+        evolved::proposer::HarnessComponent::SystemPrompt => {
+            let path = agentd::react::SYSTEM_PROMPT_OVERRIDE_PATH;
+            evolved::harness_state::check_persist_path(&record.component, path)
+                .map_err(|e| anyhow::anyhow!(e))?;
+            if record.before_content.starts_with("(no override") {
+                let _ = std::fs::remove_file(path);
+                println!("removed prompt override — reverted to compiled default.");
+            } else {
+                std::fs::write(path, &record.before_content)?;
+                println!("restored prior prompt to {path}");
+            }
+        }
+        evolved::proposer::HarnessComponent::SkillDefinition(name) => {
+            let path = evolved::harness_state::allowed_persist_path(&record.component)
+                .ok_or_else(|| anyhow::anyhow!("no allow-listed path for skill '{name}'"))?;
+            std::fs::write(path, &record.before_content)?;
+            println!("restored prior skill body to {path}");
+        }
+        evolved::proposer::HarnessComponent::SourceFile(target) => {
+            let sha = record
+                .after_content_or_ref
+                .strip_prefix("commit:")
+                .ok_or_else(|| anyhow::anyhow!("record {id} has no commit ref to revert"))?;
+            let repo_root = std::process::Command::new("git")
+                .args(["rev-parse", "--show-toplevel"])
+                .output()
+                .ok()
+                .and_then(|o| String::from_utf8(o.stdout).ok())
+                .map(|s| std::path::PathBuf::from(s.trim()))
+                .ok_or_else(|| anyhow::anyhow!("not in a git repo"))?;
+            let ok = std::process::Command::new("git")
+                .args(["revert", "--no-edit", sha])
+                .current_dir(&repo_root)
+                .status()?
+                .success();
+            if !ok {
+                anyhow::bail!("git revert {sha} failed for {target} — resolve manually");
+            }
+            println!("git revert {sha} succeeded for {target}");
+        }
+        other => anyhow::bail!("rollback not supported for component {other:?}"),
+    }
+    log.mark_rolled_back(id)?;
+    events.append(
+        None,
+        None,
+        "evolution.harness_state.rolled_back",
+        format!(
+            "rolled back harness_change_log id={id} ({:?})",
+            record.component
+        ),
+        serde_json::json!({ "id": id, "component": format!("{:?}", record.component) }),
+    )?;
+    println!("=== rolled back id={id} ===");
     Ok(())
 }
 
@@ -22213,6 +22380,55 @@ mod tests {
         } else {
             std::env::remove_var("PROFESSOR_X_CODING_SESSION_REPORT_DIR");
         }
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// End-to-end smoke test for the unified rollback CLI path: simulates what
+    /// `run_evolve_on_repofix` does on accept (persist winner + log it), then calls
+    /// `run_evolve_rollback` exactly as `--evolve-rollback <id>` would, and asserts the override
+    /// file is removed and the log entry flips to RolledBack. Uses ONLY the brand-new
+    /// `system_prompt_override.md` path (never existed before this feature) — never touches the
+    /// real tracked `skills/conductor/px-fix-bug.md`.
+    #[test]
+    fn evolve_rollback_restores_prior_prompt_and_marks_rolled_back() {
+        let root =
+            std::env::temp_dir().join(format!("px-evolve-rollback-{}", uuid::Uuid::new_v4()));
+        let data_dir = root.join("data");
+        let memory = Arc::new(MemoryManager::open(&data_dir).unwrap());
+        let events = Arc::new(EventStore::new(Arc::clone(&memory.db)));
+
+        let override_path = agentd::react::SYSTEM_PROMPT_OVERRIDE_PATH;
+        let _ = std::fs::remove_file(override_path); // guard against a stray file from a prior failed run
+
+        std::fs::write(override_path, "candidate prompt that won a round").unwrap();
+        let log = evolved::harness_state::HarnessStateLog::new(Arc::clone(&memory.db));
+        let id = log
+            .record_accepted(
+                evolved::proposer::HarnessComponent::SystemPrompt,
+                "test: repo-fix pass@1 0.50 -> 0.65",
+                "(no override — compiled default)",
+                "candidate prompt that won a round",
+                "repofix-K2-MDE0.10",
+                0.50,
+                0.65,
+            )
+            .unwrap();
+
+        let result = run_evolve_rollback(Arc::clone(&memory), Arc::clone(&events), id);
+        let file_still_present = std::path::Path::new(override_path).exists();
+        if file_still_present {
+            let _ = std::fs::remove_file(override_path); // always clean up before asserting
+        }
+        result.unwrap();
+        assert!(
+            !file_still_present,
+            "rollback should have removed the override file (before_content was the no-override sentinel)"
+        );
+
+        let rec = log.get(id).unwrap().unwrap();
+        assert_eq!(rec.status, evolved::proposer::NodeStatus::RolledBack);
+        assert!(rec.rolled_back_at.is_some());
+
         let _ = std::fs::remove_dir_all(root);
     }
 

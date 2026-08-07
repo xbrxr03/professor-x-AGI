@@ -167,6 +167,25 @@ CREATE INDEX IF NOT EXISTS idx_agent_events_timestamp ON agent_events(timestamp)
 CREATE INDEX IF NOT EXISTS idx_agent_events_type ON agent_events(event_type);
 CREATE INDEX IF NOT EXISTS idx_agent_events_task ON agent_events(task_id);
 
+-- Unified, rollback-by-id store for ACCEPTED self-improvement changes from the trustworthy
+-- benchmark-gated loops only (run_evolve_on_repofix / run_evolve_skill_on_repofix /
+-- run_evolve_code_on_repofix). Deliberately separate from evolution_nodes, which backs the
+-- legacy --evolve-live/--evolve-forever loop that never measures against the real benchmark.
+CREATE TABLE IF NOT EXISTS harness_change_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    component TEXT NOT NULL,
+    motivation TEXT NOT NULL,
+    before_content TEXT NOT NULL DEFAULT '',
+    after_content_or_ref TEXT NOT NULL DEFAULT '',
+    gate_name TEXT NOT NULL DEFAULT '',
+    score_before REAL NOT NULL DEFAULT 0.0,
+    score_after REAL NOT NULL DEFAULT 0.0,
+    status TEXT NOT NULL DEFAULT 'Accepted',
+    rolled_back_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_harness_change_log_component ON harness_change_log(component);
+
 CREATE TABLE IF NOT EXISTS task_transcripts (
     id TEXT PRIMARY KEY,
     task_id TEXT NOT NULL,

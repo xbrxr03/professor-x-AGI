@@ -588,6 +588,10 @@ fn apply_node_change_at(root: &Path, node: &EvolutionNode) -> Result<bool> {
         HarnessComponent::ToolDescription(_) => Ok(false),
         HarnessComponent::ProceduralMemory => Ok(false),
         HarnessComponent::Middleware => Ok(false),
+        // The code lever (autonomous Rust source-file diffs) only runs through the
+        // benchmark-gated `run_evolve_code_on_repofix` path (see harness_state.rs) — never
+        // through this unmeasured legacy loop.
+        HarnessComponent::SourceFile(_) => Ok(false),
     }
 }
 
