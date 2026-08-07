@@ -1,0 +1,27 @@
+{
+  "run_id": "909eca09-c675-406e-b4ad-62b86c90f4f9",
+  "recorded_at": "2026-07-16T21:06:35.173826913+00:00",
+  "harness_commit": "2361de9",
+  "source_root": "/tmp/tmp.uOC3U2lUI0/fix_001",
+  "workdir": "/tmp/px-focused-repair-40396-d01f626d3a334f2ea432891ff9881799",
+  "verify_cmd": "python3 check.py",
+  "models": [
+    "qwen3:8b-q4_K_M"
+  ],
+  "retries": 1,
+  "pre_exit": 1,
+  "post_exit": 0,
+  "passed": true,
+  "solver": "qwen3:8b-q4_K_M",
+  "localized_files": [
+    "calc.py"
+  ],
+  "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/tmp.uOC3U2lUI0/fix_001/calc.py /tmp/px-focused-repair-40396-d01f626d3a334f2ea432891ff9881799/calc.py\n--- /tmp/tmp.uOC3U2lUI0/fix_001/calc.py\t2026-07-16 17:00:10.363310998 -0400\n+++ /tmp/px-focused-repair-40396-d01f626d3a334f2ea432891ff9881799/calc.py\t2026-07-16 17:06:35.131237717 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+  "patch_path": "/home/abrar/professor-x-AGI/professor-x/artifacts/focused-repair/2026-07-16/focused-repair-210635-909eca09.diff",
+  "applied_to_source": true,
+  "applied_files": [
+    "calc.py"
+  ],
+  "memory_replayed": false,
+  "memory_recorded": true
+}

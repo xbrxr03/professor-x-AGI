@@ -1,0 +1,68 @@
+{
+  "run_id": "b4867add-dc76-4086-8165-35e50613c018",
+  "recorded_at": "2026-07-03T22:09:51.060528201+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_anchor_sm.json",
+  "model": "gpt-oss:20b",
+  "passed": 4,
+  "ran": 4,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_sm_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_anchor_1/transitions.py /tmp/px-focused-fam_sm_anchor_1-881206-01c92b83ddb1491a852ddd8dfa205d45/transitions.py\n--- scripts/benchmarks/repo_fix/fam_sm_anchor_1/transitions.py\t2026-07-03 12:39:44.981460503 -0400\n+++ /tmp/px-focused-fam_sm_anchor_1-881206-01c92b83ddb1491a852ddd8dfa205d45/transitions.py\t2026-07-03 18:08:16.422281050 -0400\n@@ -2,12 +2,11 @@\n AJAR = 'open'\n \n TABLE = {\n-    (SHUT, 'coin'): SHUT,\n+    (SHUT, 'coin'): AJAR,\n     (SHUT, 'push'): SHUT,\n     (AJAR, 'push'): SHUT,\n     (AJAR, 'coin'): AJAR,\n }\n \n-\n def step(state, event):\n     return TABLE[(state, event)]"
+    },
+    {
+      "id": "fam_sm_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_anchor_2/transitions.py /tmp/px-focused-fam_sm_anchor_2-881206-ead4bc3300164e398c6fa60af787cf86/transitions.py\n--- scripts/benchmarks/repo_fix/fam_sm_anchor_2/transitions.py\t2026-07-03 12:39:44.981552438 -0400\n+++ /tmp/px-focused-fam_sm_anchor_2-881206-ead4bc3300164e398c6fa60af787cf86/transitions.py\t2026-07-03 18:08:48.271110690 -0400\n@@ -4,7 +4,8 @@\n TABLE = {\n     (SHUT, 'coin'): AJAR,\n     (SHUT, 'push'): SHUT,\n-    (AJAR, 'push'): AJAR,\n+    # When the turnstile is open and someone pushes, it should lock again.\n+    (AJAR, 'push'): SHUT,\n     (AJAR, 'coin'): AJAR,\n }\n "
+    },
+    {
+      "id": "fam_sm_anchor_3",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_anchor_3",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_anchor_3/fsm.py /tmp/px-focused-fam_sm_anchor_3-881206-7a7647cfab49440e88b7d83780adf925/fsm.py\n--- scripts/benchmarks/repo_fix/fam_sm_anchor_3/fsm.py\t2026-07-03 12:39:44.981983806 -0400\n+++ /tmp/px-focused-fam_sm_anchor_3-881206-7a7647cfab49440e88b7d83780adf925/fsm.py\t2026-07-03 18:09:23.819031515 -0400\n@@ -13,6 +13,7 @@\n     n = 0\n     for e in events:\n         s = step(s, e)\n-        if s == 'locked':\n+        # Count the number of times the lock is in the open state.\n+        if s == 'open':\n             n += 1\n     return n"
+    },
+    {
+      "id": "fam_sm_anchor_4",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_anchor_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_anchor_4/fsm.py /tmp/px-focused-fam_sm_anchor_4-881206-845d9bc483bb4e23b1d4b3a611899bc7/fsm.py\n--- scripts/benchmarks/repo_fix/fam_sm_anchor_4/fsm.py\t2026-07-03 12:39:44.982070026 -0400\n+++ /tmp/px-focused-fam_sm_anchor_4-881206-845d9bc483bb4e23b1d4b3a611899bc7/fsm.py\t2026-07-03 18:09:51.043733268 -0400\n@@ -5,7 +5,7 @@\n     s = start\n     for e in events:\n         s = step(s, e)\n-    return start\n+    return s  # Return the final state, not the initial state\n \n \n def tally_open(events, start=SHUT):"
+    }
+  ]
+}

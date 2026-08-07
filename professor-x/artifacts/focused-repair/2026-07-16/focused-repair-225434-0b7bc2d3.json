@@ -1,0 +1,30 @@
+{
+  "run_id": "0b7bc2d3-0b96-4c1f-924a-a2f35916e123",
+  "recorded_at": "2026-07-16T22:54:34.507580801+00:00",
+  "harness_commit": "2361de9",
+  "source_root": "/tmp/tmp.FohHnuDZUI",
+  "workdir": "/tmp/px-focused-repair-80197-e3f3b97921d9474a8da851c79b087e4f",
+  "verify_cmd": "python3 check.py",
+  "models": [
+    "qwen3:8b-q4_K_M"
+  ],
+  "retries": 1,
+  "pre_exit": 1,
+  "post_exit": 0,
+  "passed": true,
+  "solver": "qwen3:8b-q4_K_M",
+  "localized_files": [
+    "lru.py"
+  ],
+  "changed_files": [
+    "lru.py"
+  ],
+  "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/tmp.FohHnuDZUI/lru.py /tmp/px-focused-repair-80197-e3f3b97921d9474a8da851c79b087e4f/lru.py\n--- /tmp/tmp.FohHnuDZUI/lru.py\t2026-07-16 18:54:15.482916245 -0400\n+++ /tmp/px-focused-repair-80197-e3f3b97921d9474a8da851c79b087e4f/lru.py\t2026-07-16 18:54:34.462379506 -0400\n@@ -4,10 +4,11 @@\n         self.d = {}\n     def get(self, k):\n         if k not in self.d: return None\n-        v = self.d.pop(k); self.d[k] = v\n+        v = self.d.pop(k)\n+        self. d[k] = v\n         return v\n     def put(self, k, v):\n         if k in self.d: self.d.pop(k)\n         self.d[k] = v\n         if len(self.d) > self.cap:\n-            self.d.popitem()\n+            self.d.pop(next(iter(self.d)))",
+  "patch_path": "/home/abrar/professor-x-AGI/professor-x/artifacts/focused-repair/2026-07-16/focused-repair-225434-0b7bc2d3.diff",
+  "applied_to_source": true,
+  "applied_files": [
+    "lru.py"
+  ],
+  "memory_replayed": false,
+  "memory_recorded": true
+}

@@ -1,0 +1,96 @@
+{
+  "run_id": "674a3794-71ca-4715-be4a-901ed0dee3e3",
+  "recorded_at": "2026-07-17T02:35:10.822045858+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_anchor_structural_multifile_triple.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 3,
+  "ran": 3,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_money_struct_multifile_123",
+      "description": "check.py fails due to multiple bugs in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_multifile_123",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "levy.py",
+        "quote.py",
+        "basket.py",
+        "markdown.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_123/levy.py /tmp/px-focused-fam_money_struct_multifile_123-112870-d523f9f73fd747a6b33b48aff1c068d3/levy.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_123/levy.py\t2026-07-16 22:34:32.497257750 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_123-112870-d523f9f73fd747a6b33b48aff1c068d3/levy.py\t2026-07-16 22:35:09.883933362 -0400\n@@ -1,3 +1,3 @@\n def apply_levy(amount, bps):\n     # rate in basis points: 10000 bps = 100%\n-    return amount + amount * bps // 1000\n+    return amount + amount * bps // 10000\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_123/markdown.py /tmp/px-focused-fam_money_struct_multifile_123-112870-d523f9f73fd747a6b33b48aff1c068d3/markdown.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_123/markdown.py\t2026-07-16 22:34:32.498524134 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_123-112870-d523f9f73fd747a6b33b48aff1c068d3/markdown.py\t2026-07-16 22:35:09.883933362 -0400\n@@ -1,2 +1,2 @@\n def apply_markdown(amount, rate):\n-    return amount - amount * rate // 1000\n+    return amount - amount * rate // 100\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_123/quote.py /tmp/px-focused-fam_money_struct_multifile_123-112870-d523f9f73fd747a6b33b48aff1c068d3/quote.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_123/quote.py\t2026-07-16 22:34:32.495946475 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_123-112870-d523f9f73fd747a6b33b48aff1c068d3/quote.py\t2026-07-16 22:35:09.883933362 -0400\n@@ -8,4 +8,4 @@\n \n def quote_one(amount, bps, rate):\n     # markdown first, then levy\n-    return apply_markdown(amount, rate)\n+    return apply_levy(apply_markdown(amount, rate), bps)",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns across `levy.py`, `markdown.py`, and `quote.py`: replayed verified pattern from `fam_money_01` into `levy.py` (signature match 62%); replayed verified pattern from `fam_money_02` into `markdown.py` (signature match 62%); replayed verified pattern from `fam_money_03` into `quote.py` (signature match 50%)",
+          "rewrites_extracted": 3
+        }
+      ]
+    },
+    {
+      "id": "fam_money_struct_multifile_135",
+      "description": "check.py fails due to multiple bugs in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_multifile_135",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "levy.py",
+        "quote.py",
+        "basket.py",
+        "markdown.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_135/basket.py /tmp/px-focused-fam_money_struct_multifile_135-112870-e79a1528bc094e698a00abc12377df97/basket.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_135/basket.py\t2026-07-16 22:34:32.502511723 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_135-112870-e79a1528bc094e698a00abc12377df97/basket.py\t2026-07-16 22:35:10.366944882 -0400\n@@ -2,4 +2,4 @@\n \n \n def basket_total(items, bps, rate):\n-    return quote_one(items[0], bps, rate)\n+    return sum(quote_one(c, bps, rate) for c in items)\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_135/levy.py /tmp/px-focused-fam_money_struct_multifile_135-112870-e79a1528bc094e698a00abc12377df97/levy.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_135/levy.py\t2026-07-16 22:34:32.501247416 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_135-112870-e79a1528bc094e698a00abc12377df97/levy.py\t2026-07-16 22:35:10.366944882 -0400\n@@ -1,3 +1,3 @@\n def apply_levy(amount, bps):\n     # rate in basis points: 10000 bps = 100%\n-    return amount + amount * bps // 1000\n+    return amount + amount * bps // 10000\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_135/quote.py /tmp/px-focused-fam_money_struct_multifile_135-112870-e79a1528bc094e698a00abc12377df97/quote.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_135/quote.py\t2026-07-16 22:34:32.499975203 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_135-112870-e79a1528bc094e698a00abc12377df97/quote.py\t2026-07-16 22:35:10.366944882 -0400\n@@ -8,4 +8,4 @@\n \n def quote_one(amount, bps, rate):\n     # markdown first, then levy\n-    return apply_markdown(amount, rate)\n+    return apply_levy(apply_markdown(amount, rate), bps)",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns across `basket.py`, `levy.py`, and `quote.py`: replayed verified pattern from `fam_money_06` into `basket.py` (signature match 62%); replayed verified pattern from `fam_money_01` into `levy.py` (signature match 88%); replayed verified pattern from `fam_money_03` into `quote.py` (signature match 75%)",
+          "rewrites_extracted": 3
+        }
+      ]
+    },
+    {
+      "id": "fam_money_struct_multifile_235",
+      "description": "check.py fails due to multiple bugs in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_multifile_235",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "levy.py",
+        "quote.py",
+        "basket.py",
+        "markdown.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_235/basket.py /tmp/px-focused-fam_money_struct_multifile_235-112870-f462ef7b6c504758934121d9f008f531/basket.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_235/basket.py\t2026-07-16 22:34:32.506526291 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_235-112870-f462ef7b6c504758934121d9f008f531/basket.py\t2026-07-16 22:35:10.804955329 -0400\n@@ -2,4 +2,4 @@\n \n \n def basket_total(items, bps, rate):\n-    return quote_one(items[0], bps, rate)\n+    return sum(quote_one(c, bps, rate) for c in items)\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_235/markdown.py /tmp/px-focused-fam_money_struct_multifile_235-112870-f462ef7b6c504758934121d9f008f531/markdown.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_235/markdown.py\t2026-07-16 22:34:32.505237080 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_235-112870-f462ef7b6c504758934121d9f008f531/markdown.py\t2026-07-16 22:35:10.804955329 -0400\n@@ -1,2 +1,2 @@\n def apply_markdown(amount, rate):\n-    return amount - amount * rate // 1000\n+    return amount - amount * rate // 100\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_235/quote.py /tmp/px-focused-fam_money_struct_multifile_235-112870-f462ef7b6c504758934121d9f008f531/quote.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_235/quote.py\t2026-07-16 22:34:32.503918659 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_235-112870-f462ef7b6c504758934121d9f008f531/quote.py\t2026-07-16 22:35:10.804955329 -0400\n@@ -8,4 +8,4 @@\n \n def quote_one(amount, bps, rate):\n     # markdown first, then levy\n-    return apply_markdown(amount, rate)\n+    return apply_levy(apply_markdown(amount, rate), bps)",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns across `basket.py`, `markdown.py`, and `quote.py`: replayed verified pattern from `fam_money_06` into `basket.py` (signature match 88%); replayed verified pattern from `fam_money_02` into `markdown.py` (signature match 62%); replayed verified pattern from `fam_money_03` into `quote.py` (signature match 50%)",
+          "rewrites_extracted": 3
+        }
+      ]
+    }
+  ]
+}

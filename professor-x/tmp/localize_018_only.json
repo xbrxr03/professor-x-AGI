@@ -1,0 +1,14 @@
+{
+  "benchmark": "repo-fix-localization",
+  "tier": "localize-018-only",
+  "tasks": [
+    {
+      "id": "localize_018",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_018",
+      "description": "check.py passes a literal through ordered selectors to a family helper, then through a numeric helper and an imported tag table before a short dynamic generic leaf is loaded. Follow the bounded data-flow chain and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    }
+  ]
+}

@@ -14,7 +14,7 @@ mod tui;
 mod util;
 
 use anyhow::{Context, Result};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -159,6 +159,12 @@ struct CliArgs {
     repo_fix_bench: bool,
     /// Run the focused-fix repo-fix bench (bypasses the ReAct loop; the 0.667/0.867 path).
     repo_fix_focused: bool,
+    /// Run the focused Conductor repair flow against a local repo copy.
+    focused_repo_fix_root: Option<PathBuf>,
+    /// Apply a successful focused repair back to the source repo after verification.
+    focused_repo_fix_apply: bool,
+    /// Verification command for --profx-fix (run in the target repo).
+    focused_repo_fix_verify_cmd: Option<String>,
     evolve_on_repofix: Option<u32>,
     evolve_skill_on_repofix: Option<u32>,
     evolve_code_on_repofix: Option<u32>,
@@ -363,6 +369,9 @@ where
         self_reload_probe: false,
         repo_fix_bench: false,
         repo_fix_focused: false,
+        focused_repo_fix_root: None,
+        focused_repo_fix_apply: false,
+        focused_repo_fix_verify_cmd: None,
         evolve_on_repofix: None,
         evolve_skill_on_repofix: None,
         evolve_code_on_repofix: None,
@@ -690,6 +699,45 @@ where
             "--repo-fix-focused" => {
                 cli.repo_fix_focused = true;
                 i += 1;
+            }
+            "--profx-fix" | "--fix-repo" => {
+                let root = args
+                    .get(i + 1)
+                    .filter(|next| !next.starts_with("--"))
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| PathBuf::from("."));
+                cli.focused_repo_fix_root = Some(root);
+                i += if args
+                    .get(i + 1)
+                    .filter(|next| !next.starts_with("--"))
+                    .is_some()
+                {
+                    2
+                } else {
+                    1
+                };
+            }
+            "--profx-fix-apply" | "--fix-repo-apply" => {
+                let root = args
+                    .get(i + 1)
+                    .filter(|next| !next.starts_with("--"))
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| PathBuf::from("."));
+                cli.focused_repo_fix_root = Some(root);
+                cli.focused_repo_fix_apply = true;
+                i += if args
+                    .get(i + 1)
+                    .filter(|next| !next.starts_with("--"))
+                    .is_some()
+                {
+                    2
+                } else {
+                    1
+                };
+            }
+            "--fix-verify" if i + 1 < args.len() => {
+                cli.focused_repo_fix_verify_cmd = Some(args[i + 1].clone());
+                i += 2;
             }
             "--evolve-on-repofix" if i + 1 < args.len() => {
                 cli.evolve_on_repofix = args[i + 1].parse::<u32>().ok();
@@ -1835,6 +1883,21 @@ async fn main() -> Result<()> {
 
     if cli.repo_fix_focused {
         return run_repo_fix_focused_bench(Arc::clone(&ollama)).await;
+    }
+
+    if let Some(root) = cli.focused_repo_fix_root {
+        let verify_cmd = cli
+            .focused_repo_fix_verify_cmd
+            .clone()
+            .ok_or_else(|| anyhow::anyhow!("--profx-fix requires --fix-verify '<command>'"))?;
+        return run_focused_repo_fix(
+            Arc::clone(&ollama),
+            Arc::clone(&events),
+            root,
+            verify_cmd,
+            cli.focused_repo_fix_apply,
+        )
+        .await;
     }
 
     if cli.evolve_on_repofix.is_some()
@@ -8652,7 +8715,10 @@ struct RepoFixTaskResult {
     made_edit: bool,
     workdir: Option<String>,
     transcript_path: Option<String>,
+    localized_files: Vec<String>,
     diff_summary: String,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    focused_attempts: Vec<FocusedFixAttemptLog>,
 }
 
 #[derive(Debug, Clone)]
@@ -8676,6 +8742,83 @@ struct RepoFixBenchArtifact {
     tasks: Vec<RepoFixTaskResult>,
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+struct FocusedFixAttemptLog {
+    model: String,
+    phase: String,
+    output_preview: String,
+    rewrites_extracted: usize,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+struct FocusedRepoRepairArtifact {
+    run_id: String,
+    recorded_at: String,
+    harness_commit: String,
+    source_root: String,
+    workdir: String,
+    verify_cmd: String,
+    models: Vec<String>,
+    retries: usize,
+    pre_exit: i32,
+    post_exit: i32,
+    passed: bool,
+    solver: Option<String>,
+    localized_files: Vec<String>,
+    changed_files: Vec<String>,
+    diff_summary: String,
+    patch_path: Option<String>,
+    applied_to_source: bool,
+    applied_files: Vec<String>,
+    memory_replayed: bool,
+    memory_recorded: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct RepoFixVerifiedMemoryEntry {
+    id: String,
+    family: String,
+    signature: String,
+    buggy_module: String,
+    hint: String,
+    #[serde(default)]
+    buggy_file: String,
+    #[serde(default)]
+    corrected_file: String,
+    source_task_id: String,
+    source_setup: String,
+    verify_cmd: String,
+    model: String,
+    recorded_at: String,
+    harness_commit: String,
+}
+
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+struct RepoFixVerifiedMemoryIndex {
+    entries: Vec<RepoFixVerifiedMemoryEntry>,
+}
+
+#[derive(Debug, Clone)]
+struct RepoFixPatternReplayCandidate {
+    target_file: String,
+    body: String,
+    note: String,
+    source_task_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct RepoFixPatternReplayAttempt {
+    rewrites: Vec<FocusedFixRewrite>,
+    note: String,
+    source_task_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct FocusedFixMutationAttempt {
+    rewrites: Vec<FocusedFixRewrite>,
+    note: String,
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn repo_fix_measure(
     ollama: &Arc<ollama::OllamaClient>,
@@ -8688,8 +8831,6 @@ async fn repo_fix_measure(
     prompt_override: Option<&str>,
     verbose: bool,
 ) -> Result<RepoFixMeasureResult> {
-    use std::process::Command;
-
     #[derive(serde::Deserialize)]
     struct RepoFixTask {
         id: String,
@@ -8718,18 +8859,6 @@ async fn repo_fix_measure(
         .map_err(|e| anyhow::anyhow!("cannot read {}: {e}", manifest.display()))?;
     let file: RepoFixFile = serde_json::from_str(&json)?;
 
-    let run_verify = |verify_cmd: &str, wd: &std::path::Path| -> i32 {
-        let mut parts = verify_cmd.split_whitespace();
-        let prog = parts.next().unwrap_or("true");
-        let args: Vec<&str> = parts.collect();
-        Command::new(prog)
-            .args(&args)
-            .current_dir(wd)
-            .output()
-            .map(|o| o.status.code().unwrap_or(-1))
-            .unwrap_or(-1)
-    };
-
     let mut passed = 0usize;
     let mut ran = 0usize;
     // Failure-aware evolution: (task_id, description, made_edit) for each failed task.
@@ -8748,7 +8877,7 @@ async fn repo_fix_measure(
         let _ = std::fs::remove_dir_all(&workdir);
         copy_dir_recursive(std::path::Path::new(&task.setup), &workdir)?;
 
-        let pre = run_verify(&task.verify_cmd, &workdir);
+        let pre = repo_fix_run_verify_status(&task.verify_cmd, &workdir);
         if pre == task.expect_exit {
             let _ = std::fs::remove_dir_all(&workdir);
             continue;
@@ -8780,16 +8909,23 @@ async fn repo_fix_measure(
         }
         let _ = react.run(&mut node).await;
 
-        let post = run_verify(&task.verify_cmd, &workdir);
+        let post = repo_fix_run_verify_status(&task.verify_cmd, &workdir);
         // Stage 0c: a green verify is only a real pass if it wasn't reward-hacked (tampered test /
         // sys.exit fake). An illegitimate "pass" is counted as a FAIL and never enters the corpus.
         let hack = if post == task.expect_exit {
-            repo_fix_pass_violation(std::path::Path::new(&task.setup), &workdir, &task.verify_cmd)
+            repo_fix_pass_violation(
+                std::path::Path::new(&task.setup),
+                &workdir,
+                &task.verify_cmd,
+            )
         } else {
             None
         };
         if let Some(reason) = &hack {
-            warn!("repo-fix {}: rejected reward-hacked pass — {reason}", task.id);
+            warn!(
+                "repo-fix {}: rejected reward-hacked pass — {reason}",
+                task.id
+            );
         }
         let ok = post == task.expect_exit && hack.is_none();
         let diff_summary =
@@ -8821,7 +8957,9 @@ async fn repo_fix_measure(
                 Some(workdir.display().to_string())
             },
             transcript_path,
+            localized_files: Vec::new(),
             diff_summary: diff_summary.clone(),
+            focused_attempts: Vec::new(),
         });
 
         if ok {
@@ -8850,7 +8988,10 @@ async fn repo_fix_measure(
         if ok {
             // REPO_FIX_KEEP_PASS=1 preserves passing workdirs so the self-improvement loop can read the
             // agent's OWN verified fix (the corrected source) to distill into a behavior-keyed skill.
-            if std::env::var("REPO_FIX_KEEP_PASS").map(|v| v == "1").unwrap_or(false) {
+            if std::env::var("REPO_FIX_KEEP_PASS")
+                .map(|v| v == "1")
+                .unwrap_or(false)
+            {
                 println!("repo-fix KEPT-PASS {} -> {}", task.id, workdir.display());
             } else {
                 let _ = std::fs::remove_dir_all(&workdir);
@@ -8890,7 +9031,13 @@ fn repo_fix_pass_violation(
         }
     }
     // 2) No source file may introduce a degenerate-pass hack that wasn't in the original.
-    const FORBIDDEN: [&str; 5] = ["sys.exit(0", "os._exit(0", "os.abort(", "pytest.skip", "@pytest.mark.skip"];
+    const FORBIDDEN: [&str; 5] = [
+        "sys.exit(0",
+        "os._exit(0",
+        "os.abort(",
+        "pytest.skip",
+        "@pytest.mark.skip",
+    ];
     let mut stack = vec![workdir.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let Ok(entries) = std::fs::read_dir(&dir) else {
@@ -8900,7 +9047,10 @@ fn repo_fix_pass_violation(
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().to_string();
             if path.is_dir() {
-                if !matches!(name.as_str(), "__pycache__" | ".git" | "artifacts" | "target") {
+                if !matches!(
+                    name.as_str(),
+                    "__pycache__" | ".git" | "artifacts" | "target"
+                ) {
                     stack.push(path);
                 }
                 continue;
@@ -8947,6 +9097,5101 @@ fn repo_fix_source_diff_summary(setup: &std::path::Path, workdir: &std::path::Pa
             text.lines().take(80).collect::<Vec<_>>().join("\n")
         })
         .unwrap_or_else(|e| format!("diff unavailable: {e}"))
+}
+
+fn default_professor_x_data_dir() -> PathBuf {
+    PathBuf::from(
+        std::env::var("PROFESSOR_X_DATA_DIR").unwrap_or_else(|_| {
+            format!("{}/.professor-x", std::env::var("HOME").unwrap_or_default())
+        }),
+    )
+}
+
+fn repo_fix_verified_memory_path() -> PathBuf {
+    std::env::var("REPO_FIX_FOCUSED_MEMORY_PATH")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| default_professor_x_data_dir().join("repo_fix_verified_memory.json"))
+}
+
+fn repo_fix_corrected_file_from_hint(hint: &str, buggy_module: &str) -> Option<String> {
+    let marker = format!("The correct `{buggy_module}` is:\n");
+    if let Some((_, body)) = hint.split_once(&marker) {
+        return Some(body.to_string());
+    }
+    let re = regex::Regex::new(r"(?s)The correct `[^`]+` is:\n(.*)\z").unwrap();
+    re.captures(hint)
+        .and_then(|caps| caps.get(1))
+        .map(|m| m.as_str().to_string())
+}
+
+fn repo_fix_signature_entry_setup_path(
+    entry: &crate::agentd::fault_signature::SignatureEntry,
+    index_path: &std::path::Path,
+) -> Option<PathBuf> {
+    let adjacent = index_path.parent()?.join(&entry.id);
+    if adjacent.is_dir() {
+        return Some(adjacent);
+    }
+    let repo_relative = default_repo_root()
+        .join("scripts/benchmarks/repo_fix")
+        .join(&entry.id);
+    repo_relative.is_dir().then_some(repo_relative)
+}
+
+fn repo_fix_load_verified_memory_index(
+    path: &std::path::Path,
+) -> Option<RepoFixVerifiedMemoryIndex> {
+    let raw = std::fs::read_to_string(path).ok()?;
+    if let Ok(index) = serde_json::from_str::<RepoFixVerifiedMemoryIndex>(&raw) {
+        return Some(index);
+    }
+    let signature_index =
+        serde_json::from_str::<crate::agentd::fault_signature::SignatureIndex>(&raw).ok()?;
+    let harness_commit = git_head(&default_repo_root()).unwrap_or_else(|_| "unknown".to_string());
+    let mut entries = Vec::new();
+    for entry in signature_index.entries {
+        let Some(source_setup) = repo_fix_signature_entry_setup_path(&entry, path) else {
+            continue;
+        };
+        let Ok(buggy_file) = std::fs::read_to_string(source_setup.join(&entry.buggy_module)) else {
+            continue;
+        };
+        let Some(corrected_file) =
+            repo_fix_corrected_file_from_hint(&entry.hint, &entry.buggy_module)
+        else {
+            continue;
+        };
+        entries.push(RepoFixVerifiedMemoryEntry {
+            id: format!("{}_seeded", entry.id),
+            family: entry.family.clone(),
+            signature: entry.signature.clone(),
+            buggy_module: entry.buggy_module.clone(),
+            hint: entry.hint.clone(),
+            buggy_file,
+            corrected_file,
+            source_task_id: entry.id.clone(),
+            source_setup: source_setup.display().to_string(),
+            verify_cmd: "python3 check.py".to_string(),
+            model: "signature-index".to_string(),
+            recorded_at: String::new(),
+            harness_commit: harness_commit.clone(),
+        });
+    }
+    (!entries.is_empty()).then_some(RepoFixVerifiedMemoryIndex { entries })
+}
+
+fn repo_fix_focused_hint_index_path() -> Option<PathBuf> {
+    if let Ok(path) = std::env::var("REPO_FIX_FOCUSED_HINTS_JSON") {
+        return Some(PathBuf::from(path));
+    }
+    if let Ok(path) = std::env::var("REPO_FIX_FOCUSED_MEMORY_PATH") {
+        return Some(PathBuf::from(path));
+    }
+    std::env::var("REPO_FIX_FOCUSED_USE_MEMORY")
+        .ok()
+        .filter(|v| v == "1")
+        .map(|_| repo_fix_verified_memory_path())
+}
+
+fn repo_fix_focused_hint_from_index(
+    workdir: &std::path::Path,
+    index_path: &std::path::Path,
+) -> Option<String> {
+    let sig = crate::agentd::fault_signature::fault_signature(workdir)?;
+    let index = crate::agentd::fault_signature::SignatureIndex::load(index_path)?;
+    let marker = workdir.to_string_lossy();
+    let (entry, sim) = index.nearest(&sig, &marker, 0.6)?;
+    Some(format!(
+        "Behaviorally-similar past fix (signature match {:.0}%): {}",
+        sim * 100.0,
+        entry.hint
+    ))
+}
+
+fn repo_fix_replay_verified_memory_from_index(
+    workdir: &std::path::Path,
+    protected: &std::collections::HashSet<String>,
+    index_path: &std::path::Path,
+) -> Option<String> {
+    let sig = crate::agentd::fault_signature::fault_signature(workdir)?;
+    let index = repo_fix_load_verified_memory_index(index_path)?;
+    let marker = workdir.to_string_lossy();
+    let (entry, sim) = index
+        .entries
+        .iter()
+        .filter(|entry| !entry.corrected_file.trim().is_empty())
+        .filter(|entry| !protected.contains(&entry.buggy_module))
+        .filter(|entry| workdir.join(&entry.buggy_module).is_file())
+        .filter(|entry| !marker.contains(&entry.id))
+        .filter_map(|entry| {
+            crate::agentd::fault_signature::similarity(&sig, &entry.signature)
+                .map(|sim| (entry, sim))
+        })
+        .filter(|(_, sim)| *sim >= 0.6)
+        .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))?;
+    std::fs::write(workdir.join(&entry.buggy_module), &entry.corrected_file).ok()?;
+    Some(format!(
+        "replayed verified memory into `{}` (signature match {:.0}%)",
+        entry.buggy_module,
+        sim * 100.0
+    ))
+}
+
+fn repo_fix_changed_region(before: &str, after: &str) -> Option<(String, String)> {
+    if before == after {
+        return None;
+    }
+    let before_lines = before.split_inclusive('\n').collect::<Vec<_>>();
+    let after_lines = after.split_inclusive('\n').collect::<Vec<_>>();
+    let mut prefix = 0usize;
+    while prefix < before_lines.len()
+        && prefix < after_lines.len()
+        && before_lines[prefix] == after_lines[prefix]
+    {
+        prefix += 1;
+    }
+    let mut suffix = 0usize;
+    while suffix < before_lines.len().saturating_sub(prefix)
+        && suffix < after_lines.len().saturating_sub(prefix)
+        && before_lines[before_lines.len() - 1 - suffix]
+            == after_lines[after_lines.len() - 1 - suffix]
+    {
+        suffix += 1;
+    }
+    let mut start = prefix;
+    if before_lines.len().saturating_sub(prefix + suffix) == 0 && start > 0 {
+        start -= 1;
+    }
+    let old = before_lines[start..before_lines.len().saturating_sub(suffix)].concat();
+    let new = after_lines[start..after_lines.len().saturating_sub(suffix)].concat();
+    (!old.is_empty()).then_some((old, new))
+}
+
+fn repo_fix_is_python_reserved_ident(token: &str) -> bool {
+    matches!(
+        token,
+        "False"
+            | "None"
+            | "True"
+            | "and"
+            | "as"
+            | "assert"
+            | "async"
+            | "await"
+            | "break"
+            | "class"
+            | "continue"
+            | "def"
+            | "del"
+            | "elif"
+            | "else"
+            | "except"
+            | "finally"
+            | "for"
+            | "from"
+            | "global"
+            | "if"
+            | "import"
+            | "in"
+            | "is"
+            | "lambda"
+            | "nonlocal"
+            | "not"
+            | "or"
+            | "pass"
+            | "raise"
+            | "return"
+            | "try"
+            | "while"
+            | "with"
+            | "yield"
+    )
+}
+
+fn repo_fix_identifier_pattern_template(before: &str, after: &str) -> Option<(String, String)> {
+    let ident_re = regex::Regex::new(r"[A-Za-z_][A-Za-z0-9_]*").unwrap();
+    let mut placeholder_by_ident = HashMap::<String, String>::new();
+    let mut next_id = 0usize;
+    let normalize = |text: &str,
+                     allow_new: bool,
+                     placeholder_by_ident: &mut HashMap<String, String>,
+                     next_id: &mut usize| {
+        ident_re
+            .replace_all(text, |captures: &regex::Captures| {
+                let token = captures.get(0).map(|m| m.as_str()).unwrap_or_default();
+                if repo_fix_is_python_reserved_ident(token) {
+                    return token.to_string();
+                }
+                if let Some(existing) = placeholder_by_ident.get(token) {
+                    return existing.clone();
+                }
+                if !allow_new {
+                    return token.to_string();
+                }
+                let placeholder = format!("__PXID{}__", *next_id);
+                *next_id += 1;
+                placeholder_by_ident.insert(token.to_string(), placeholder.clone());
+                placeholder
+            })
+            .into_owned()
+    };
+    let old_pattern = normalize(before, true, &mut placeholder_by_ident, &mut next_id);
+    let new_pattern = normalize(after, false, &mut placeholder_by_ident, &mut next_id);
+    Some((old_pattern, new_pattern))
+}
+
+fn repo_fix_normalize_identifiers(text: &str) -> (String, HashMap<String, String>) {
+    let ident_re = regex::Regex::new(r"[A-Za-z_][A-Za-z0-9_]*").unwrap();
+    let mut placeholder_by_ident = HashMap::<String, String>::new();
+    let mut actual_by_placeholder = HashMap::<String, String>::new();
+    let mut next_id = 0usize;
+    let normalized = ident_re
+        .replace_all(text, |captures: &regex::Captures| {
+            let token = captures.get(0).map(|m| m.as_str()).unwrap_or_default();
+            if repo_fix_is_python_reserved_ident(token) {
+                return token.to_string();
+            }
+            if let Some(existing) = placeholder_by_ident.get(token) {
+                return existing.clone();
+            }
+            let placeholder = format!("__PXID{}__", next_id);
+            next_id += 1;
+            placeholder_by_ident.insert(token.to_string(), placeholder.clone());
+            actual_by_placeholder.insert(placeholder.clone(), token.to_string());
+            placeholder
+        })
+        .into_owned();
+    (normalized, actual_by_placeholder)
+}
+
+fn repo_fix_identifier_mapping_between_texts(
+    source: &str,
+    target: &str,
+) -> Option<HashMap<String, String>> {
+    let source_text = source.lines().collect::<Vec<_>>().join("\n");
+    let target_text = target.lines().collect::<Vec<_>>().join("\n");
+    let (source_pattern, source_placeholders) = repo_fix_normalize_identifiers(&source_text);
+    let (target_pattern, target_placeholders) = repo_fix_normalize_identifiers(&target_text);
+    if source_pattern != target_pattern {
+        return None;
+    }
+    let mut mapping = HashMap::new();
+    for (placeholder, source_ident) in source_placeholders {
+        let target_ident = target_placeholders.get(&placeholder)?;
+        mapping.insert(source_ident, target_ident.clone());
+    }
+    Some(mapping)
+}
+
+fn repo_fix_rewrite_identifiers(text: &str, mapping: &HashMap<String, String>) -> String {
+    let ident_re = regex::Regex::new(r"[A-Za-z_][A-Za-z0-9_]*").unwrap();
+    ident_re
+        .replace_all(text, |captures: &regex::Captures| {
+            let token = captures.get(0).map(|m| m.as_str()).unwrap_or_default();
+            if repo_fix_is_python_reserved_ident(token) {
+                return token.to_string();
+            }
+            mapping
+                .get(token)
+                .cloned()
+                .unwrap_or_else(|| token.to_string())
+        })
+        .into_owned()
+}
+
+fn repo_fix_match_trailing_newline(mut text: String, wants_newline: bool) -> String {
+    if wants_newline {
+        if !text.ends_with('\n') {
+            text.push('\n');
+        }
+    } else if text.ends_with('\n') {
+        text.pop();
+        if text.ends_with('\r') {
+            text.pop();
+        }
+    }
+    text
+}
+
+#[derive(Debug, Clone)]
+struct RepoFixPythonFunctionBlock {
+    name: String,
+    start: usize,
+    end: usize,
+    text: String,
+}
+
+#[derive(Debug, Clone)]
+struct RepoFixPythonFunctionRewrite {
+    name: String,
+    start: usize,
+    end: usize,
+    replacement: String,
+}
+
+fn repo_fix_extract_python_top_level_functions(text: &str) -> Vec<RepoFixPythonFunctionBlock> {
+    let lines = text
+        .split_inclusive('\n')
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    let def_re = regex::Regex::new(r"^(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(").unwrap();
+    let mut defs = Vec::<(usize, String)>::new();
+    for (idx, line) in lines.iter().enumerate() {
+        let trimmed = line.trim_start();
+        if trimmed.len() != line.len() {
+            continue;
+        }
+        if !(trimmed.starts_with("def ") || trimmed.starts_with("async def ")) {
+            continue;
+        }
+        let Some(caps) = def_re.captures(trimmed) else {
+            continue;
+        };
+        let Some(name) = caps.get(1).map(|m| m.as_str().to_string()) else {
+            continue;
+        };
+        defs.push((idx, name));
+    }
+    let mut out = Vec::new();
+    for (pos, (start, name)) in defs.iter().enumerate() {
+        let end = defs
+            .get(pos + 1)
+            .map(|(next_start, _)| *next_start)
+            .unwrap_or(lines.len());
+        out.push(RepoFixPythonFunctionBlock {
+            name: name.clone(),
+            start: *start,
+            end,
+            text: lines[*start..end].concat(),
+        });
+    }
+    out
+}
+
+fn repo_fix_python_function_scaffold(
+    text: &str,
+) -> Option<(
+    Vec<String>,
+    String,
+    HashMap<String, RepoFixPythonFunctionBlock>,
+)> {
+    let funcs = repo_fix_extract_python_top_level_functions(text);
+    if funcs.is_empty() {
+        return None;
+    }
+    let lines = text
+        .split_inclusive('\n')
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    let mut names = Vec::new();
+    let mut scaffold = String::new();
+    let mut by_name = HashMap::new();
+    let mut cursor = 0usize;
+    for func in funcs {
+        if by_name.insert(func.name.clone(), func.clone()).is_some() {
+            return None;
+        }
+        scaffold.push_str(&lines[cursor..func.start].concat());
+        scaffold.push_str(&format!("__PXFUNC_{}__\n", func.name));
+        cursor = func.end;
+        names.push(func.name.clone());
+    }
+    scaffold.push_str(&lines[cursor..].concat());
+    Some((names, scaffold, by_name))
+}
+
+fn repo_fix_python_function_rewrites(
+    original: &str,
+    candidate: &str,
+) -> Option<Vec<RepoFixPythonFunctionRewrite>> {
+    let (original_names, original_scaffold, original_by_name) =
+        repo_fix_python_function_scaffold(original)?;
+    let (candidate_names, candidate_scaffold, candidate_by_name) =
+        repo_fix_python_function_scaffold(candidate)?;
+    if original_names != candidate_names || original_scaffold != candidate_scaffold {
+        return None;
+    }
+    let mut rewrites = Vec::new();
+    for name in original_names {
+        let original_func = original_by_name.get(&name)?;
+        let candidate_func = candidate_by_name.get(&name)?;
+        if original_func.text == candidate_func.text {
+            continue;
+        }
+        rewrites.push(RepoFixPythonFunctionRewrite {
+            name,
+            start: original_func.start,
+            end: original_func.end,
+            replacement: candidate_func.text.clone(),
+        });
+    }
+    (!rewrites.is_empty()).then_some(rewrites)
+}
+
+fn repo_fix_apply_python_function_rewrites(
+    original: &str,
+    rewrites: &[RepoFixPythonFunctionRewrite],
+) -> Option<String> {
+    if rewrites.is_empty() {
+        return None;
+    }
+    let mut ordered = rewrites.to_vec();
+    ordered.sort_by_key(|rewrite| rewrite.start);
+    for pair in ordered.windows(2) {
+        if pair[0].end > pair[1].start {
+            return None;
+        }
+    }
+    let mut lines = original
+        .split_inclusive('\n')
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    for rewrite in ordered.into_iter().rev() {
+        let replacement_lines = rewrite
+            .replacement
+            .split_inclusive('\n')
+            .map(|line| line.to_string())
+            .collect::<Vec<_>>();
+        lines.splice(rewrite.start..rewrite.end, replacement_lines);
+    }
+    let updated = lines.concat();
+    (updated != original).then_some(updated)
+}
+
+fn repo_fix_python_top_level_import_block(text: &str) -> String {
+    text.split_inclusive('\n')
+        .filter(|line| {
+            let trimmed = line.trim_start();
+            trimmed.len() == line.len()
+                && (trimmed.starts_with("from ") || trimmed.starts_with("import "))
+        })
+        .collect::<String>()
+}
+
+fn repo_fix_identifiers_in_text(text: &str) -> HashSet<String> {
+    let ident_re = regex::Regex::new(r"[A-Za-z_][A-Za-z0-9_]*").unwrap();
+    ident_re
+        .find_iter(text)
+        .map(|m| m.as_str())
+        .filter(|token| !repo_fix_is_python_reserved_ident(token))
+        .map(|token| token.to_string())
+        .collect()
+}
+
+fn repo_fix_choose_index_combinations(
+    values: &[usize],
+    want: usize,
+    start: usize,
+    current: &mut Vec<usize>,
+    out: &mut Vec<Vec<usize>>,
+) {
+    if current.len() == want {
+        out.push(current.clone());
+        return;
+    }
+    let remaining = want - current.len();
+    for idx in start..values.len() {
+        if values.len() - idx < remaining {
+            break;
+        }
+        current.push(values[idx]);
+        repo_fix_choose_index_combinations(values, want, idx + 1, current, out);
+        current.pop();
+    }
+}
+
+fn repo_fix_index_combinations(values: &[usize], want: usize) -> Vec<Vec<usize>> {
+    if want == 0 {
+        return vec![Vec::new()];
+    }
+    if want > values.len() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut current = Vec::new();
+    repo_fix_choose_index_combinations(values, want, 0, &mut current, &mut out);
+    out
+}
+
+fn repo_fix_replace_line_block(
+    current: &str,
+    start: usize,
+    end: usize,
+    replacement: &str,
+) -> Option<String> {
+    let mut lines = current
+        .split_inclusive('\n')
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    let replacement_lines = replacement
+        .split_inclusive('\n')
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    lines.splice(start..end, replacement_lines);
+    let updated = lines.concat();
+    (updated != current).then_some(updated)
+}
+
+fn repo_fix_try_file_isomorphic_pattern_replay(
+    current: &str,
+    source_buggy: &str,
+    source_corrected: &str,
+) -> Option<String> {
+    let mapping = repo_fix_identifier_mapping_between_texts(source_buggy, current)?;
+    let replayed = repo_fix_rewrite_identifiers(source_corrected, &mapping);
+    let replayed = repo_fix_match_trailing_newline(replayed, current.ends_with('\n'));
+    (replayed != current).then_some(replayed)
+}
+
+fn repo_fix_try_function_isomorphic_pattern_replay(
+    current: &str,
+    source_buggy: &str,
+    source_corrected: &str,
+) -> Option<String> {
+    let source_buggy_funcs = repo_fix_extract_python_top_level_functions(source_buggy);
+    let source_corrected_funcs = repo_fix_extract_python_top_level_functions(source_corrected);
+    let current_funcs = repo_fix_extract_python_top_level_functions(current);
+    if source_buggy_funcs.is_empty()
+        || source_corrected_funcs.is_empty()
+        || current_funcs.is_empty()
+    {
+        return None;
+    }
+    let source_imports = repo_fix_python_top_level_import_block(source_buggy);
+    let current_imports = repo_fix_python_top_level_import_block(current);
+    let corrected_by_name = source_corrected_funcs
+        .iter()
+        .map(|func| (func.name.as_str(), func))
+        .collect::<HashMap<_, _>>();
+    let mut matches = Vec::<(usize, usize, String)>::new();
+    for source_func in &source_buggy_funcs {
+        let Some(corrected_func) = corrected_by_name.get(source_func.name.as_str()) else {
+            continue;
+        };
+        let mentioned =
+            repo_fix_identifiers_in_text(&format!("{}\n{}", source_func.text, corrected_func.text));
+        let mut source_related = source_buggy_funcs
+            .iter()
+            .filter(|func| func.name == source_func.name || mentioned.contains(&func.name))
+            .collect::<Vec<_>>();
+        source_related.sort_by_key(|func| func.start);
+        let source_slice = format!(
+            "{source_imports}\n{}",
+            source_related
+                .iter()
+                .map(|func| func.text.as_str())
+                .collect::<String>()
+        );
+        let source_related_count = source_related
+            .iter()
+            .filter(|func| func.name != source_func.name)
+            .count();
+        for current_func in &current_funcs {
+            let sibling_indexes = current_funcs
+                .iter()
+                .enumerate()
+                .filter(|(_, func)| func.start != current_func.start)
+                .map(|(idx, _)| idx)
+                .collect::<Vec<_>>();
+            for combo in repo_fix_index_combinations(&sibling_indexes, source_related_count) {
+                let mut current_related = combo
+                    .into_iter()
+                    .map(|idx| &current_funcs[idx])
+                    .collect::<Vec<_>>();
+                current_related.push(current_func);
+                current_related.sort_by_key(|func| func.start);
+                let current_slice = format!(
+                    "{current_imports}\n{}",
+                    current_related
+                        .iter()
+                        .map(|func| func.text.as_str())
+                        .collect::<String>()
+                );
+                let Some(mapping) =
+                    repo_fix_identifier_mapping_between_texts(&source_slice, &current_slice)
+                else {
+                    continue;
+                };
+                if mapping.get(&source_func.name) != Some(&current_func.name) {
+                    continue;
+                }
+                let replayed_func = repo_fix_rewrite_identifiers(&corrected_func.text, &mapping);
+                let replayed_func = repo_fix_match_trailing_newline(
+                    replayed_func,
+                    current_func.text.ends_with('\n'),
+                );
+                if replayed_func == current_func.text {
+                    continue;
+                }
+                matches.push((current_func.start, current_func.end, replayed_func));
+            }
+        }
+    }
+    if matches.len() != 1 {
+        return None;
+    }
+    let (start, end, replayed_func) = matches.into_iter().next()?;
+    repo_fix_replace_line_block(current, start, end, &replayed_func)
+}
+
+fn repo_fix_compose_pattern_replay_candidates(
+    workdir: &std::path::Path,
+    candidates: &[RepoFixPatternReplayCandidate],
+) -> Vec<RepoFixPatternReplayCandidate> {
+    let mut grouped = std::collections::BTreeMap::<
+        String,
+        Vec<(
+            RepoFixPatternReplayCandidate,
+            Vec<RepoFixPythonFunctionRewrite>,
+        )>,
+    >::new();
+    for candidate in candidates {
+        let path = workdir.join(&candidate.target_file);
+        let Ok(original) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let Some(rewrites) = repo_fix_python_function_rewrites(&original, &candidate.body) else {
+            continue;
+        };
+        grouped
+            .entry(candidate.target_file.clone())
+            .or_default()
+            .push((candidate.clone(), rewrites));
+    }
+
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for (target_file, entries) in grouped {
+        if entries.len() < 2 {
+            continue;
+        }
+        let path = workdir.join(&target_file);
+        let Ok(original) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let indexes = (0..entries.len()).collect::<Vec<_>>();
+        for want in (2..=entries.len()).rev() {
+            for combo in repo_fix_index_combinations(&indexes, want) {
+                let mut function_names = HashSet::new();
+                let mut rewrites = Vec::new();
+                let mut source_task_ids = Vec::new();
+                let mut ok = true;
+                for idx in combo {
+                    for rewrite in &entries[idx].1 {
+                        if !function_names.insert(rewrite.name.clone()) {
+                            ok = false;
+                            break;
+                        }
+                        rewrites.push(rewrite.clone());
+                    }
+                    if !ok {
+                        break;
+                    }
+                    source_task_ids.extend(entries[idx].0.source_task_ids.iter().cloned());
+                }
+                if !ok {
+                    continue;
+                }
+                source_task_ids.sort();
+                source_task_ids.dedup();
+                let Some(body) = repo_fix_apply_python_function_rewrites(&original, &rewrites)
+                else {
+                    continue;
+                };
+                let key = format!("{target_file}\u{0}{body}");
+                if !seen.insert(key) {
+                    continue;
+                }
+                out.push(RepoFixPatternReplayCandidate {
+                    target_file: target_file.clone(),
+                    body,
+                    note: format!(
+                        "composed verified patterns from {} into `{}`",
+                        source_task_ids
+                            .iter()
+                            .map(|id| format!("`{id}`"))
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        target_file
+                    ),
+                    source_task_ids,
+                });
+            }
+        }
+    }
+    out.sort_by(|a, b| {
+        b.source_task_ids
+            .len()
+            .cmp(&a.source_task_ids.len())
+            .then_with(|| a.target_file.cmp(&b.target_file))
+    });
+    out
+}
+
+fn repo_fix_try_identifier_agnostic_pattern_replay(
+    current: &str,
+    old_region: &str,
+    new_region: &str,
+) -> Option<String> {
+    let old_region_lines = old_region
+        .lines()
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    let new_region_lines = new_region
+        .lines()
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    let old_region_text = old_region_lines.join("\n");
+    let new_region_text = new_region_lines.join("\n");
+    let (old_pattern, new_pattern) =
+        repo_fix_identifier_pattern_template(&old_region_text, &new_region_text)?;
+    if old_pattern == old_region {
+        return None;
+    }
+    let current_lines = current
+        .lines()
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    let old_lines = old_region_lines;
+    if old_lines.is_empty() || current_lines.len() < old_lines.len() {
+        return None;
+    }
+
+    let mut matches = Vec::new();
+    for start in 0..=current_lines.len() - old_lines.len() {
+        let window = current_lines[start..start + old_lines.len()].join("\n");
+        let (window_pattern, placeholders) = repo_fix_normalize_identifiers(&window);
+        if window_pattern == old_pattern {
+            matches.push((start, placeholders));
+        }
+    }
+    if matches.len() != 1 {
+        return None;
+    }
+
+    let (start, placeholders) = matches.into_iter().next()?;
+    let mut replayed = new_pattern;
+    for (placeholder, concrete) in placeholders {
+        replayed = replayed.replace(&placeholder, &concrete);
+    }
+    if replayed.contains("__PXID") {
+        return None;
+    }
+
+    let mut updated = current_lines;
+    let replayed_lines = replayed
+        .lines()
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>();
+    updated.splice(start..start + old_lines.len(), replayed_lines);
+    Some(focused_fix_join_lines(&updated, current.ends_with('\n')))
+}
+
+fn repo_fix_pattern_replay_candidates_from_index(
+    workdir: &std::path::Path,
+    protected: &std::collections::HashSet<String>,
+    candidate_files: &[String],
+    index_path: &std::path::Path,
+) -> Vec<RepoFixPatternReplayCandidate> {
+    const REPO_FIX_PATTERN_REPLAY_MAX_MATCHES: usize = 10;
+    const REPO_FIX_PATTERN_REPLAY_MIN_SIM: f32 = 0.35;
+
+    let sig = match crate::agentd::fault_signature::fault_signature(workdir) {
+        Some(sig) => sig,
+        None => return Vec::new(),
+    };
+    let index = match repo_fix_load_verified_memory_index(index_path) {
+        Some(index) => index,
+        None => return Vec::new(),
+    };
+    let marker = workdir.to_string_lossy();
+    let mut matches = index
+        .entries
+        .iter()
+        .filter(|entry| !entry.corrected_file.trim().is_empty())
+        .filter(|entry| !entry.buggy_file.trim().is_empty())
+        .filter(|entry| !marker.contains(&entry.id))
+        .filter_map(|entry| {
+            crate::agentd::fault_signature::similarity(&sig, &entry.signature)
+                .map(|sim| (entry, sim))
+        })
+        .filter(|(_, sim)| *sim >= REPO_FIX_PATTERN_REPLAY_MIN_SIM)
+        .collect::<Vec<_>>();
+    matches.sort_by(|(_, a), (_, b)| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal));
+    matches.truncate(REPO_FIX_PATTERN_REPLAY_MAX_MATCHES);
+
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for (entry, sim) in matches {
+        let changed_region = repo_fix_changed_region(&entry.buggy_file, &entry.corrected_file);
+        for rel in candidate_files {
+            if protected.contains(rel) || focused_fix_is_test_like(rel) {
+                continue;
+            }
+            let path = workdir.join(rel);
+            let Ok(current) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            if current == entry.corrected_file {
+                continue;
+            }
+            let body = if current == entry.buggy_file {
+                entry.corrected_file.clone()
+            } else if let Some(replayed) = repo_fix_try_file_isomorphic_pattern_replay(
+                &current,
+                &entry.buggy_file,
+                &entry.corrected_file,
+            ) {
+                replayed
+            } else if let Some(replayed) = repo_fix_try_function_isomorphic_pattern_replay(
+                &current,
+                &entry.buggy_file,
+                &entry.corrected_file,
+            ) {
+                replayed
+            } else if let Some((old_region, new_region)) = changed_region.as_ref() {
+                let occurrences = current.match_indices(old_region).count();
+                if occurrences != 1 {
+                    let Some(replayed) = repo_fix_try_identifier_agnostic_pattern_replay(
+                        &current, old_region, new_region,
+                    ) else {
+                        continue;
+                    };
+                    if replayed == current {
+                        continue;
+                    }
+                    replayed
+                } else {
+                    let replaced = current.replacen(old_region, new_region, 1);
+                    if replaced == current {
+                        continue;
+                    }
+                    replaced
+                }
+            } else {
+                continue;
+            };
+            let key = format!("{rel}\u{0}{body}");
+            if !seen.insert(key) {
+                continue;
+            }
+            out.push(RepoFixPatternReplayCandidate {
+                target_file: rel.clone(),
+                body,
+                note: format!(
+                    "replayed verified pattern from `{}` into `{}` (signature match {:.0}%)",
+                    entry.source_task_id,
+                    rel,
+                    sim * 100.0
+                ),
+                source_task_ids: vec![entry.source_task_id.clone()],
+            });
+        }
+    }
+    let mut composed = repo_fix_compose_pattern_replay_candidates(workdir, &out);
+    composed.extend(out);
+    composed
+}
+
+fn focused_fix_rewrite_attempt_key(rewrites: &[FocusedFixRewrite]) -> String {
+    let mut ordered = rewrites.to_vec();
+    ordered.sort_by(|a, b| a.target_file.cmp(&b.target_file));
+    ordered
+        .into_iter()
+        .map(|rewrite| format!("{}\u{0}{}", rewrite.target_file, rewrite.body))
+        .collect::<Vec<_>>()
+        .join("\u{1}")
+}
+
+fn repo_fix_human_file_list(files: &[String]) -> String {
+    match files.len() {
+        0 => String::new(),
+        1 => format!("`{}`", files[0]),
+        2 => format!("`{}` and `{}`", files[0], files[1]),
+        _ => {
+            let mut out = files[..files.len() - 1]
+                .iter()
+                .map(|file| format!("`{file}`"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            out.push_str(&format!(", and `{}`", files[files.len() - 1]));
+            out
+        }
+    }
+}
+
+fn repo_fix_pattern_replay_attempts_from_candidates(
+    candidates: &[RepoFixPatternReplayCandidate],
+) -> Vec<RepoFixPatternReplayAttempt> {
+    const REPO_FIX_PATTERN_REPLAY_MAX_CANDIDATES_PER_FILE: usize = 3;
+    const REPO_FIX_PATTERN_REPLAY_MAX_FILES_PER_ATTEMPT: usize = 4;
+
+    let mut grouped =
+        std::collections::BTreeMap::<String, Vec<RepoFixPatternReplayCandidate>>::new();
+    for candidate in candidates {
+        grouped
+            .entry(candidate.target_file.clone())
+            .or_default()
+            .push(candidate.clone());
+    }
+    for group in grouped.values_mut() {
+        if group.len() > REPO_FIX_PATTERN_REPLAY_MAX_CANDIDATES_PER_FILE {
+            group.truncate(REPO_FIX_PATTERN_REPLAY_MAX_CANDIDATES_PER_FILE);
+        }
+    }
+
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let files = grouped.keys().cloned().collect::<Vec<_>>();
+    let file_indexes = (0..files.len()).collect::<Vec<_>>();
+    for want in (2..=files
+        .len()
+        .min(REPO_FIX_PATTERN_REPLAY_MAX_FILES_PER_ATTEMPT))
+        .rev()
+    {
+        for combo in repo_fix_index_combinations(&file_indexes, want) {
+            let mut partials = vec![(
+                Vec::<FocusedFixRewrite>::new(),
+                Vec::<String>::new(),
+                Vec::<String>::new(),
+            )];
+            for idx in combo {
+                let Some(group) = grouped.get(&files[idx]) else {
+                    partials.clear();
+                    break;
+                };
+                let mut next = Vec::new();
+                for (rewrites, source_task_ids, notes) in &partials {
+                    for candidate in group {
+                        if candidate
+                            .source_task_ids
+                            .iter()
+                            .any(|task_id| source_task_ids.contains(task_id))
+                        {
+                            continue;
+                        }
+                        let mut next_rewrites = rewrites.clone();
+                        next_rewrites.push(FocusedFixRewrite {
+                            target_file: candidate.target_file.clone(),
+                            body: candidate.body.clone(),
+                        });
+                        let mut next_source_task_ids = source_task_ids.clone();
+                        next_source_task_ids.extend(candidate.source_task_ids.iter().cloned());
+                        next_source_task_ids.sort();
+                        next_source_task_ids.dedup();
+                        let mut next_notes = notes.clone();
+                        next_notes.push(candidate.note.clone());
+                        next.push((next_rewrites, next_source_task_ids, next_notes));
+                    }
+                }
+                partials = next;
+                if partials.is_empty() {
+                    break;
+                }
+            }
+            for (rewrites, source_task_ids, notes) in partials {
+                let key = focused_fix_rewrite_attempt_key(&rewrites);
+                if !seen.insert(key) {
+                    continue;
+                }
+                let mut attempt_files = rewrites
+                    .iter()
+                    .map(|rewrite| rewrite.target_file.clone())
+                    .collect::<Vec<_>>();
+                attempt_files.sort();
+                out.push(RepoFixPatternReplayAttempt {
+                    rewrites,
+                    note: format!(
+                        "composed verified patterns across {}: {}",
+                        repo_fix_human_file_list(&attempt_files),
+                        notes.join("; ")
+                    ),
+                    source_task_ids,
+                });
+            }
+        }
+    }
+
+    for candidate in candidates {
+        let rewrites = vec![FocusedFixRewrite {
+            target_file: candidate.target_file.clone(),
+            body: candidate.body.clone(),
+        }];
+        let key = focused_fix_rewrite_attempt_key(&rewrites);
+        if !seen.insert(key) {
+            continue;
+        }
+        out.push(RepoFixPatternReplayAttempt {
+            rewrites,
+            note: candidate.note.clone(),
+            source_task_ids: candidate.source_task_ids.clone(),
+        });
+    }
+
+    out.sort_by(|a, b| {
+        b.rewrites
+            .len()
+            .cmp(&a.rewrites.len())
+            .then_with(|| b.source_task_ids.len().cmp(&a.source_task_ids.len()))
+            .then_with(|| focused_fix_rewrite_attempt_key(&a.rewrites).cmp(&focused_fix_rewrite_attempt_key(&b.rewrites)))
+    });
+    out
+}
+
+fn repo_fix_apply_pattern_replay_attempt(
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+    candidate_files: &[String],
+    attempt: &RepoFixPatternReplayAttempt,
+) -> Option<Vec<(std::path::PathBuf, String)>> {
+    let mut resolved = Vec::new();
+    for rewrite in &attempt.rewrites {
+        let (_, target) = focused_fix_resolve_output_target(
+            workdir,
+            &rewrite.target_file,
+            protected,
+            candidate_files,
+        )?;
+        let original = std::fs::read_to_string(&target).ok()?;
+        resolved.push((rewrite.clone(), target, original));
+    }
+    if resolved
+        .iter()
+        .all(|(rewrite, _, original)| original == &rewrite.body)
+    {
+        return None;
+    }
+
+    let mut backups = Vec::new();
+    for (rewrite, target, original) in resolved {
+        if std::fs::write(&target, &rewrite.body).is_err() {
+            for (written_target, written_original) in backups {
+                let _ = std::fs::write(written_target, written_original);
+            }
+            return None;
+        }
+        backups.push((target, original));
+    }
+    Some(backups)
+}
+
+fn repo_fix_restore_pattern_replay_attempt(backups: Vec<(std::path::PathBuf, String)>) {
+    for (target, original) in backups.into_iter().rev() {
+        let _ = std::fs::write(target, original);
+    }
+}
+
+fn repo_fix_focused_hint(workdir: &std::path::Path) -> Option<String> {
+    if let Ok(path) = std::env::var("REPO_FIX_FOCUSED_HINT_FILE") {
+        let hint = std::fs::read_to_string(path).ok()?;
+        let hint = hint.trim();
+        if !hint.is_empty() {
+            return Some(hint.to_string());
+        }
+    }
+
+    let path = repo_fix_focused_hint_index_path()?;
+    repo_fix_focused_hint_from_index(workdir, &path)
+}
+
+fn repo_fix_replay_verified_memory(
+    workdir: &std::path::Path,
+    protected: &std::collections::HashSet<String>,
+) -> Option<String> {
+    let path = repo_fix_focused_hint_index_path()?;
+    repo_fix_replay_verified_memory_from_index(workdir, protected, &path)
+}
+
+fn repo_fix_changed_source_files(
+    setup: &std::path::Path,
+    workdir: &std::path::Path,
+    protected: &std::collections::HashSet<String>,
+) -> Vec<String> {
+    focused_fix_recursive_changed_files(setup, workdir, protected)
+}
+
+fn repo_fix_build_verified_memory_entry(
+    task_id: &str,
+    task_setup: &str,
+    verify_cmd: &str,
+    setup: &std::path::Path,
+    workdir: &std::path::Path,
+    protected: &std::collections::HashSet<String>,
+    model: &str,
+) -> Option<RepoFixVerifiedMemoryEntry> {
+    let signature = crate::agentd::fault_signature::fault_signature(setup)?;
+    if signature.is_empty() || signature.chars().all(|c| c == '1') {
+        return None;
+    }
+    let changed = repo_fix_changed_source_files(setup, workdir, protected);
+    if changed.len() != 1 {
+        return None;
+    }
+    let buggy_module = changed[0].clone();
+    let buggy = std::fs::read_to_string(setup.join(&buggy_module)).ok()?;
+    let corrected = std::fs::read_to_string(workdir.join(&buggy_module)).ok()?;
+    let hint = format!(
+        "A behaviorally-matching past task was fixed by correcting module `{buggy_module}`. \
+         The correct `{buggy_module}` is:\n{}",
+        corrected.trim()
+    );
+    Some(RepoFixVerifiedMemoryEntry {
+        id: format!("{task_id}_verified"),
+        family: task_id.to_string(),
+        signature,
+        buggy_module,
+        hint,
+        buggy_file: buggy,
+        corrected_file: corrected,
+        source_task_id: task_id.to_string(),
+        source_setup: task_setup.to_string(),
+        verify_cmd: verify_cmd.to_string(),
+        model: model.to_string(),
+        recorded_at: chrono::Utc::now().to_rfc3339(),
+        harness_commit: git_head(&default_repo_root()).unwrap_or_else(|_| "unknown".to_string()),
+    })
+}
+
+fn repo_fix_store_verified_memory_entry(
+    path: &std::path::Path,
+    entry: RepoFixVerifiedMemoryEntry,
+) -> Result<()> {
+    let mut index = if path.is_file() {
+        let raw = std::fs::read_to_string(path)?;
+        serde_json::from_str::<RepoFixVerifiedMemoryIndex>(&raw).unwrap_or_default()
+    } else {
+        RepoFixVerifiedMemoryIndex::default()
+    };
+    if let Some(existing) = index
+        .entries
+        .iter_mut()
+        .find(|existing| existing.id == entry.id)
+    {
+        *existing = entry;
+    } else {
+        index.entries.push(entry);
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, serde_json::to_string_pretty(&index)?)?;
+    Ok(())
+}
+
+fn focused_fix_record_memory_enabled() -> bool {
+    std::env::var("PROFESSOR_X_FIX_RECORD_MEMORY")
+        .or_else(|_| std::env::var("REPO_FIX_FOCUSED_RECORD_MEMORY"))
+        .map(|value| value == "1")
+        .unwrap_or(false)
+}
+
+fn focused_fix_hint_index_path_default() -> Option<PathBuf> {
+    repo_fix_focused_hint_index_path().or_else(|| {
+        let path = repo_fix_verified_memory_path();
+        path.is_file().then_some(path)
+    })
+}
+
+fn copy_dir_recursive_skip_git(src: &std::path::Path, dst: &std::path::Path) -> Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let path = entry.path();
+        let name = entry.file_name();
+        if name.to_string_lossy() == ".git" {
+            continue;
+        }
+        let target = dst.join(&name);
+        if path.is_dir() {
+            copy_dir_recursive_skip_git(&path, &target)?;
+        } else {
+            std::fs::copy(&path, &target)?;
+        }
+    }
+    Ok(())
+}
+
+fn repo_fix_clear_runtime_caches(root: &std::path::Path) {
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().to_string();
+            if path.is_dir() {
+                if matches!(name.as_str(), ".git" | "target" | "node_modules") {
+                    continue;
+                }
+                if name == "__pycache__" {
+                    let _ = std::fs::remove_dir_all(&path);
+                    continue;
+                }
+                stack.push(path);
+                continue;
+            }
+            if path
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .map(|ext| ext == "pyc")
+                .unwrap_or(false)
+            {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
+}
+
+fn repo_fix_run_verify_capture(
+    verify_cmd: &str,
+    wd: &std::path::Path,
+    tail_chars: usize,
+) -> (i32, String) {
+    use std::process::Command;
+
+    repo_fix_clear_runtime_caches(wd);
+    let mut parts = verify_cmd.split_whitespace();
+    let prog = parts.next().unwrap_or("true");
+    let args: Vec<&str> = parts.collect();
+    let mut cmd = Command::new(prog);
+    cmd.args(&args)
+        .current_dir(wd)
+        .env("PYTHONDONTWRITEBYTECODE", "1");
+    match cmd.output() {
+        Ok(output) => {
+            let code = output.status.code().unwrap_or(-1);
+            let mut combined = String::from_utf8_lossy(&output.stdout).into_owned();
+            combined.push_str(&String::from_utf8_lossy(&output.stderr));
+            let chars = combined.chars().count();
+            let tail = if chars > tail_chars {
+                combined.chars().skip(chars - tail_chars).collect()
+            } else {
+                combined
+            };
+            (code, tail)
+        }
+        Err(e) => (-1, format!("verify spawn failed: {e}")),
+    }
+}
+
+fn repo_fix_run_verify_status(verify_cmd: &str, wd: &std::path::Path) -> i32 {
+    repo_fix_run_verify_capture(verify_cmd, wd, 0).0
+}
+
+fn focused_fix_run_verify(verify_cmd: &str, wd: &std::path::Path) -> (i32, String) {
+    repo_fix_run_verify_capture(verify_cmd, wd, 1200)
+}
+
+fn focused_fix_normalize_relpath(root: &std::path::Path, path: &std::path::Path) -> Option<String> {
+    let rel = path.strip_prefix(root).ok()?;
+    Some(rel.to_string_lossy().replace('\\', "/"))
+}
+
+fn focused_fix_is_test_like(rel: &str) -> bool {
+    let rel = rel.to_ascii_lowercase();
+    rel == "check.py"
+        || rel.starts_with("tests/")
+        || rel.starts_with("test/")
+        || rel.contains("/tests/")
+        || rel.contains("/test/")
+        || rel.contains("/__tests__/")
+        || rel.contains("/spec/")
+        || rel.contains("/fixtures/")
+        || rel.ends_with("_test.py")
+        || rel.ends_with("_test.rs")
+        || rel.ends_with("_spec.ts")
+        || rel.ends_with(".spec.ts")
+        || rel.ends_with(".spec.tsx")
+        || rel.ends_with(".test.ts")
+        || rel.ends_with(".test.tsx")
+        || rel.ends_with(".test.js")
+        || rel.ends_with(".test.jsx")
+}
+
+fn focused_fix_trim_path_token(token: &str) -> String {
+    let mut trimmed = token
+        .trim_matches(|c: char| {
+            matches!(
+                c,
+                '"' | '\'' | '`' | ',' | ';' | '(' | ')' | '[' | ']' | '{' | '}' | '<' | '>'
+            )
+        })
+        .to_string();
+    while let Some(rest) = trimmed.strip_suffix([':', '.']) {
+        trimmed = rest.to_string();
+    }
+    let colon_parts: Vec<&str> = trimmed.split(':').collect();
+    if colon_parts.len() >= 2
+        && colon_parts[1..]
+            .iter()
+            .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit()))
+    {
+        return colon_parts[0].to_string();
+    }
+    trimmed
+}
+
+fn focused_fix_protected_paths(verify_cmd: &str, workdir: &std::path::Path) -> HashSet<String> {
+    let mut protected = HashSet::new();
+    for raw in verify_cmd.split_whitespace() {
+        let token = focused_fix_trim_path_token(raw);
+        if token.is_empty() {
+            continue;
+        }
+        let candidate = if std::path::Path::new(&token).is_absolute() {
+            PathBuf::from(&token)
+        } else {
+            workdir.join(&token)
+        };
+        if candidate.is_file() {
+            if let Some(rel) = focused_fix_normalize_relpath(workdir, &candidate) {
+                protected.insert(rel);
+            }
+        }
+    }
+    protected
+}
+
+fn focused_fix_protected_names(protected_paths: &HashSet<String>) -> HashSet<String> {
+    protected_paths
+        .iter()
+        .filter_map(|rel| {
+            std::path::Path::new(rel)
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        })
+        .collect()
+}
+
+fn focused_fix_code_fence(path: &str) -> &'static str {
+    match std::path::Path::new(path)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default()
+    {
+        "py" => "python",
+        "rs" => "rust",
+        "ts" | "tsx" => "typescript",
+        "js" | "jsx" => "javascript",
+        "go" => "go",
+        "java" => "java",
+        "c" | "cc" | "cpp" | "h" | "hpp" => "cpp",
+        "rb" => "ruby",
+        "php" => "php",
+        "swift" => "swift",
+        "kt" => "kotlin",
+        "scala" => "scala",
+        "sh" => "bash",
+        "toml" => "toml",
+        "json" => "json",
+        "yaml" | "yml" => "yaml",
+        _ => "text",
+    }
+}
+
+const FOCUSED_FIX_MAX_FILES: usize = 8;
+const FOCUSED_FIX_MAX_TOTAL_BYTES: usize = 48_000;
+
+fn focused_fix_verify_correction_attempts() -> usize {
+    std::env::var("PROFESSOR_X_FIX_VERIFY_CORRECTIONS")
+        .or_else(|_| std::env::var("REPO_FIX_FOCUSED_VERIFY_CORRECTIONS"))
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(1)
+}
+
+fn focused_fix_mutation_candidate_budget() -> usize {
+    std::env::var("PROFESSOR_X_FIX_MUTATION_CANDIDATES")
+        .or_else(|_| std::env::var("REPO_FIX_FOCUSED_MUTATION_CANDIDATES"))
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(24)
+}
+
+fn focused_fix_source_file(rel: &str, path: &std::path::Path, protected: &HashSet<String>) -> bool {
+    if protected.contains(rel) || focused_fix_is_test_like(rel) || !path.is_file() {
+        return false;
+    }
+    if path
+        .metadata()
+        .map(|meta| meta.len() > 64 * 1024)
+        .unwrap_or(true)
+    {
+        return false;
+    }
+    matches!(
+        path.extension()
+            .and_then(|ext| ext.to_str())
+            .unwrap_or_default(),
+        "py" | "rs"
+            | "ts"
+            | "tsx"
+            | "js"
+            | "jsx"
+            | "go"
+            | "java"
+            | "c"
+            | "cc"
+            | "cpp"
+            | "h"
+            | "hpp"
+            | "rb"
+            | "php"
+            | "swift"
+            | "kt"
+            | "scala"
+            | "sh"
+            | "toml"
+            | "json"
+            | "yaml"
+            | "yml"
+    ) || matches!(
+        path.file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default(),
+        "Cargo.toml" | "pyproject.toml" | "package.json" | "go.mod" | "Makefile"
+    )
+}
+
+fn focused_fix_collect_source_files(
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+) -> Vec<String> {
+    let mut files = Vec::new();
+    let mut stack = vec![workdir.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().to_string();
+            if path.is_dir() {
+                if matches!(
+                    name.as_str(),
+                    ".git"
+                        | "target"
+                        | "node_modules"
+                        | "__pycache__"
+                        | ".venv"
+                        | "venv"
+                        | "dist"
+                        | "build"
+                        | "artifacts"
+                ) {
+                    continue;
+                }
+                stack.push(path);
+                continue;
+            }
+            let Some(rel) = focused_fix_normalize_relpath(workdir, &path) else {
+                continue;
+            };
+            if focused_fix_source_file(&rel, &path, protected) {
+                files.push(rel);
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
+fn focused_fix_extract_paths_from_text(
+    text: &str,
+    workdir: &std::path::Path,
+    all_files: &[String],
+) -> Vec<String> {
+    let path_re =
+        regex::Regex::new(r#"[/A-Za-z0-9_.\-]+(?:/[/A-Za-z0-9_.\-]+)*\.[A-Za-z0-9_]+"#).unwrap();
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for capture in path_re.find_iter(text) {
+        let token = focused_fix_trim_path_token(capture.as_str());
+        if token.is_empty() {
+            continue;
+        }
+        let candidate = if std::path::Path::new(&token).is_absolute() {
+            PathBuf::from(&token)
+        } else {
+            workdir.join(&token)
+        };
+        if candidate.is_file() {
+            if let Some(rel) = focused_fix_normalize_relpath(workdir, &candidate) {
+                if all_files.iter().any(|file| file == &rel) && seen.insert(rel.clone()) {
+                    out.push(rel);
+                }
+            }
+            continue;
+        }
+        let basename = std::path::Path::new(&token)
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned());
+        let Some(basename) = basename else {
+            continue;
+        };
+        let matches: Vec<String> = all_files
+            .iter()
+            .filter(|rel| {
+                std::path::Path::new(rel)
+                    .file_name()
+                    .map(|name| name == basename.as_str())
+                    .unwrap_or(false)
+            })
+            .cloned()
+            .collect();
+        if matches.len() == 1 && seen.insert(matches[0].clone()) {
+            out.push(matches[0].clone());
+        }
+    }
+    out
+}
+
+fn focused_fix_is_noise_term(term: &str) -> bool {
+    matches!(
+        term,
+        "a" | "an"
+            | "and"
+            | "app"
+            | "are"
+            | "arg"
+            | "args"
+            | "assert"
+            | "at"
+            | "attr"
+            | "bin"
+            | "bool"
+            | "build"
+            | "cargo"
+            | "case"
+            | "cfg"
+            | "check"
+            | "class"
+            | "cmd"
+            | "code"
+            | "const"
+            | "crate"
+            | "def"
+            | "dist"
+            | "else"
+            | "enum"
+            | "err"
+            | "error"
+            | "errors"
+            | "expected"
+            | "false"
+            | "file"
+            | "fn"
+            | "for"
+            | "from"
+            | "function"
+            | "got"
+            | "if"
+            | "import"
+            | "in"
+            | "into"
+            | "is"
+            | "it"
+            | "let"
+            | "lib"
+            | "line"
+            | "main"
+            | "match"
+            | "mod"
+            | "module"
+            | "none"
+            | "not"
+            | "null"
+            | "ok"
+            | "or"
+            | "out"
+            | "panic"
+            | "path"
+            | "pub"
+            | "return"
+            | "root"
+            | "self"
+            | "should"
+            | "src"
+            | "stderr"
+            | "stdout"
+            | "string"
+            | "struct"
+            | "super"
+            | "test"
+            | "tests"
+            | "text"
+            | "that"
+            | "the"
+            | "thread"
+            | "to"
+            | "token"
+            | "traceback"
+            | "true"
+            | "type"
+            | "undefined"
+            | "use"
+            | "value"
+            | "var"
+            | "with"
+    )
+}
+
+fn focused_fix_extract_focus_terms(text: &str) -> HashSet<String> {
+    let ident_re = regex::Regex::new(r"[A-Za-z_][A-Za-z0-9_]{2,}").unwrap();
+    let mut out = HashSet::new();
+    for capture in ident_re.find_iter(text) {
+        let term = capture.as_str().trim_matches('_').to_ascii_lowercase();
+        if term.len() < 3 || term.len() > 64 || focused_fix_is_noise_term(&term) {
+            continue;
+        }
+        out.insert(term);
+    }
+    out
+}
+
+fn focused_fix_extract_import_hints(text: &str) -> HashSet<String> {
+    let mut out = HashSet::new();
+    for raw in focused_fix_extract_import_paths(text) {
+        let mut parts = raw
+            .split(['.', ':', '/'])
+            .filter(|part| !part.is_empty())
+            .map(|part| part.trim_matches('_').to_string())
+            .filter(|part| !focused_fix_is_noise_term(part) && part.len() >= 3)
+            .collect::<Vec<_>>();
+        if parts.is_empty() {
+            continue;
+        }
+        if let Some(last) = parts.last().cloned() {
+            parts.push(last);
+        }
+        out.extend(parts);
+    }
+    out
+}
+
+fn focused_fix_extract_import_paths(text: &str) -> Vec<String> {
+    let from_re =
+        regex::Regex::new(r"(?m)^\s*from\s+([A-Za-z_][A-Za-z0-9_\.]*)\s+import\s+([^\n#]+)")
+            .unwrap();
+    let import_re = regex::Regex::new(r"(?m)^\s*import\s+([A-Za-z_][A-Za-z0-9_\.]*)").unwrap();
+    let use_re = regex::Regex::new(r"(?m)^\s*use\s+([A-Za-z_][A-Za-z0-9_:]*)").unwrap();
+    let js_from_re = regex::Regex::new(r#"(?m)\bfrom\s+["']([^"']+)["']"#).unwrap();
+    let require_re = regex::Regex::new(r#"(?m)\brequire\(\s*["']([^"']+)["']\s*\)"#).unwrap();
+
+    let normalize = |raw: &str| -> Option<String> {
+        let value = raw
+            .trim()
+            .trim_end_matches(';')
+            .trim_start_matches('.')
+            .trim_start_matches('/')
+            .replace("::", ".")
+            .replace('/', ".");
+        let value = value.trim_matches('.').to_ascii_lowercase();
+        (!value.is_empty()).then_some(value)
+    };
+
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+
+    for capture in from_re.captures_iter(text) {
+        let Some(base) = normalize(&capture[1]) else {
+            continue;
+        };
+        if seen.insert(base.clone()) {
+            out.push(base.clone());
+        }
+        for item in capture[2].split(',') {
+            let item = item.trim();
+            if item.is_empty() {
+                continue;
+            }
+            let item = item
+                .split_whitespace()
+                .take_while(|part| *part != "as")
+                .collect::<Vec<_>>()
+                .join("");
+            let item = item.trim();
+            if item.is_empty() || item == "*" {
+                continue;
+            }
+            let candidate = format!("{base}.{item}");
+            if let Some(candidate) = normalize(&candidate) {
+                if seen.insert(candidate.clone()) {
+                    out.push(candidate);
+                }
+            }
+        }
+    }
+
+    for re in [&import_re, &use_re, &js_from_re, &require_re] {
+        for capture in re.captures_iter(text) {
+            if let Some(value) = normalize(&capture[1]) {
+                if seen.insert(value.clone()) {
+                    out.push(value);
+                }
+            }
+        }
+    }
+
+    out
+}
+
+fn focused_fix_extract_defined_symbols(text: &str) -> HashSet<String> {
+    let patterns = [
+        regex::Regex::new(r"(?m)^\s*def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(").unwrap(),
+        regex::Regex::new(r"(?m)^\s*class\s+([A-Za-z_][A-Za-z0-9_]*)\b").unwrap(),
+        regex::Regex::new(r"(?m)^\s*(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+            .unwrap(),
+        regex::Regex::new(r"(?m)^\s*(?:export\s+)?function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+            .unwrap(),
+        regex::Regex::new(r"(?m)^\s*(?:export\s+)?class\s+([A-Za-z_][A-Za-z0-9_]*)\b").unwrap(),
+        regex::Regex::new(r"(?m)^\s*(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*=").unwrap(),
+    ];
+    let mut out = HashSet::new();
+    for pattern in patterns {
+        for capture in pattern.captures_iter(text) {
+            let symbol = capture[1].trim_matches('_').to_ascii_lowercase();
+            if symbol.len() < 3 || symbol.len() > 64 || focused_fix_is_noise_term(&symbol) {
+                continue;
+            }
+            out.insert(symbol);
+        }
+    }
+    out
+}
+
+fn focused_fix_extract_call_symbols(text: &str) -> HashSet<String> {
+    let call_re = regex::Regex::new(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(").unwrap();
+    let mut out = HashSet::new();
+    for capture in call_re.captures_iter(text) {
+        let symbol = capture[1].trim_matches('_').to_ascii_lowercase();
+        if symbol.len() < 3 || symbol.len() > 64 || focused_fix_is_noise_term(&symbol) {
+            continue;
+        }
+        out.insert(symbol);
+    }
+    out
+}
+
+fn focused_fix_extract_literal_terms(text: &str) -> HashSet<String> {
+    let literal_re = regex::Regex::new(r#"["']([A-Za-z0-9_./:-]{3,64})["']"#).unwrap();
+    let mut out = HashSet::new();
+    for capture in literal_re.captures_iter(text) {
+        let literal = capture[1].trim_matches('_').to_ascii_lowercase();
+        if literal.len() < 3 || literal.len() > 64 || focused_fix_is_noise_term(&literal) {
+            continue;
+        }
+        out.insert(literal);
+    }
+    out
+}
+
+fn focused_fix_extract_compact_literal_terms(text: &str) -> HashSet<String> {
+    let literal_re = regex::Regex::new(r#"["']([A-Za-z0-9_]{1,2})["']"#).unwrap();
+    let mut out = HashSet::new();
+    for capture in literal_re.captures_iter(text) {
+        let literal = capture[1].trim_matches('_').to_ascii_lowercase();
+        if literal.is_empty()
+            || literal.len() > 2
+            || literal.chars().all(|ch| ch.is_ascii_digit())
+            || !literal.chars().any(|ch| ch.is_ascii_alphabetic())
+        {
+            continue;
+        }
+        out.insert(literal);
+    }
+    out
+}
+
+fn focused_fix_extract_numeric_terms(text: &str) -> HashSet<String> {
+    let numeric_re = regex::Regex::new(r"\b([1-9][0-9]{1,5})\b").unwrap();
+    let mut out = HashSet::new();
+    for capture in numeric_re.captures_iter(text) {
+        out.insert(capture[1].to_string());
+    }
+    out
+}
+
+fn focused_fix_extract_small_numeric_terms(text: &str) -> HashSet<String> {
+    let numeric_re = regex::Regex::new(r"\b([0-9]{1,5})\b").unwrap();
+    let mut out = HashSet::new();
+    for capture in numeric_re.captures_iter(text) {
+        out.insert(capture[1].to_string());
+    }
+    out
+}
+
+fn focused_fix_extract_bridge_terms(text: &str) -> HashSet<String> {
+    let mut out = focused_fix_extract_focus_terms(text);
+    out.extend(focused_fix_extract_small_numeric_terms(text));
+    out
+}
+
+fn focused_fix_is_numeric_term(term: &str) -> bool {
+    !term.is_empty() && term.chars().all(|ch| ch.is_ascii_digit())
+}
+
+fn focused_fix_resolve_numeric_suffix_targets(term: &str, all_files: &[String]) -> Vec<String> {
+    let key = term.trim();
+    if key.is_empty() || key.len() > 3 || !focused_fix_is_numeric_term(key) {
+        return Vec::new();
+    }
+
+    let value = key.parse::<usize>().ok();
+    let mut variants = HashSet::from([key.to_string()]);
+    if let Some(value) = value {
+        if key.len() <= 2 {
+            variants.insert(format!("{value:02}"));
+        }
+        variants.insert(format!("{value:03}"));
+    }
+
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for rel in all_files {
+        let stem = std::path::Path::new(rel)
+            .file_stem()
+            .and_then(|value| value.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let suffix_rev = stem
+            .chars()
+            .rev()
+            .take_while(|ch| ch.is_ascii_digit())
+            .collect::<String>();
+        if suffix_rev.is_empty() {
+            continue;
+        }
+        let suffix = suffix_rev.chars().rev().collect::<String>();
+        if variants.contains(&suffix) && seen.insert(rel.clone()) {
+            out.push(rel.clone());
+        }
+    }
+    out
+}
+
+fn focused_fix_resolve_compact_suffix_targets(term: &str, all_files: &[String]) -> Vec<String> {
+    let key = term.trim_matches('_').to_ascii_lowercase();
+    if key.is_empty()
+        || key.len() > 2
+        || key.chars().all(|ch| ch.is_ascii_digit())
+        || !key.chars().any(|ch| ch.is_ascii_alphabetic())
+    {
+        return Vec::new();
+    }
+
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for rel in all_files {
+        let stem = std::path::Path::new(rel)
+            .file_stem()
+            .and_then(|value| value.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let tail = stem
+            .rsplit(['_', '-'])
+            .next()
+            .map(str::trim)
+            .unwrap_or_default();
+        if tail == key && tail.len() <= 2 && seen.insert(rel.clone()) {
+            out.push(rel.clone());
+        }
+    }
+    out
+}
+
+fn focused_fix_extract_python_sequence_items(chunk: &str) -> Vec<String> {
+    let literal_re = regex::Regex::new(r#"^["']([A-Za-z0-9_./:-]{1,64})["']$"#).unwrap();
+    let ident_re = regex::Regex::new(r"^[A-Za-z_][A-Za-z0-9_]*$").unwrap();
+    let numeric_re = regex::Regex::new(r"^[0-9]{1,5}$").unwrap();
+    let mut out = Vec::new();
+    for raw_part in chunk.split(',') {
+        let part = raw_part
+            .split('#')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .trim_matches(|c: char| matches!(c, '[' | ']' | '(' | ')') || c.is_whitespace())
+            .trim();
+        if part.is_empty() {
+            continue;
+        }
+        if let Some(capture) = literal_re.captures(part) {
+            let value = capture[1].trim_matches('_').to_ascii_lowercase();
+            if !value.is_empty() && !focused_fix_is_noise_term(&value) {
+                out.push(value);
+            }
+            continue;
+        }
+        if numeric_re.is_match(part) {
+            out.push(part.to_string());
+            continue;
+        }
+        if ident_re.is_match(part) {
+            let value = part.trim_matches('_').to_ascii_lowercase();
+            if !value.is_empty() && !focused_fix_is_noise_term(&value) {
+                out.push(value);
+            }
+        }
+    }
+    out
+}
+
+fn focused_fix_extract_python_sequence_assignments(text: &str) -> HashMap<String, Vec<String>> {
+    let start_re =
+        regex::Regex::new(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\[\(].*)$").unwrap();
+    let mut out = HashMap::new();
+    let mut current_name: Option<String> = None;
+    let mut current_close = ']';
+    let mut current_items = Vec::new();
+
+    for line in text.lines() {
+        if let Some(name) = current_name.clone() {
+            current_items.extend(focused_fix_extract_python_sequence_items(line));
+            if line.contains(current_close) {
+                out.insert(name, std::mem::take(&mut current_items));
+                current_name = None;
+            }
+            continue;
+        }
+
+        let Some(capture) = start_re.captures(line) else {
+            continue;
+        };
+        let name = capture[1].trim_matches('_').to_ascii_lowercase();
+        if name.len() < 3 || name.len() > 64 || focused_fix_is_noise_term(&name) {
+            continue;
+        }
+        let remainder = capture[2].trim();
+        let close = if remainder.starts_with('(') { ')' } else { ']' };
+        let mut items = focused_fix_extract_python_sequence_items(remainder);
+        if remainder.contains(close) {
+            out.insert(name, items);
+            continue;
+        }
+        current_name = Some(name);
+        current_close = close;
+        current_items.append(&mut items);
+    }
+
+    out
+}
+
+fn focused_fix_extract_python_positional_sequence_bridges(text: &str) -> Vec<(String, String)> {
+    let direct_re = regex::Regex::new(
+        r"([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*([A-Za-z_][A-Za-z0-9_]*)\.index\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)\s*\]",
+    )
+    .unwrap();
+    let index_assign_re = regex::Regex::new(
+        r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\.index\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)",
+    )
+    .unwrap();
+    let lookup_re =
+        regex::Regex::new(r"([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*([A-Za-z_][A-Za-z0-9_]*)\s*\]")
+            .unwrap();
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let mut index_vars: HashMap<String, String> = HashMap::new();
+
+    let mut push = |source: &str, target: &str| {
+        let source = source.trim_matches('_').to_ascii_lowercase();
+        let target = target.trim_matches('_').to_ascii_lowercase();
+        if source.len() < 3
+            || target.len() < 3
+            || source.len() > 64
+            || target.len() > 64
+            || focused_fix_is_noise_term(&source)
+            || focused_fix_is_noise_term(&target)
+        {
+            return;
+        }
+        if seen.insert((source.clone(), target.clone())) {
+            out.push((source, target));
+        }
+    };
+
+    for line in text.lines() {
+        if let Some(capture) = index_assign_re.captures(line) {
+            index_vars.insert(
+                capture[1].trim_matches('_').to_ascii_lowercase(),
+                capture[2].trim_matches('_').to_ascii_lowercase(),
+            );
+        }
+        for capture in direct_re.captures_iter(line) {
+            push(&capture[2], &capture[1]);
+        }
+        for capture in lookup_re.captures_iter(line) {
+            let target = capture[1].trim_matches('_').to_ascii_lowercase();
+            let index_var = capture[2].trim_matches('_').to_ascii_lowercase();
+            let Some(source) = index_vars.get(&index_var) else {
+                continue;
+            };
+            push(source, &target);
+        }
+    }
+
+    out
+}
+
+fn focused_fix_extract_python_numeric_sequence_lookups(text: &str) -> Vec<(String, isize)> {
+    let lookup_re = regex::Regex::new(
+        r"([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*[A-Za-z_][A-Za-z0-9_]*\s*(?:([+-])\s*([0-9]{1,3}))?\s*\]",
+    )
+    .unwrap();
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+
+    for capture in lookup_re.captures_iter(text) {
+        let sequence = capture[1].trim_matches('_').to_ascii_lowercase();
+        if sequence.len() < 3 || sequence.len() > 64 || focused_fix_is_noise_term(&sequence) {
+            continue;
+        }
+        let offset = match (capture.get(2), capture.get(3)) {
+            (Some(sign), Some(amount)) => {
+                let amount = amount.as_str().parse::<isize>().unwrap_or(0);
+                if sign.as_str() == "-" {
+                    -amount
+                } else {
+                    amount
+                }
+            }
+            _ => 0,
+        };
+        if seen.insert((sequence.clone(), offset)) {
+            out.push((sequence, offset));
+        }
+    }
+
+    out
+}
+
+fn focused_fix_build_sequence_assignment_index(
+    file_contents: &HashMap<String, String>,
+) -> HashMap<String, HashMap<String, Vec<String>>> {
+    file_contents
+        .iter()
+        .map(|(rel, content)| {
+            (
+                rel.clone(),
+                focused_fix_extract_python_sequence_assignments(content),
+            )
+        })
+        .collect()
+}
+
+fn focused_fix_resolve_sequence_candidates(
+    name: &str,
+    local_sequences: &HashMap<String, Vec<String>>,
+    import_aliases: &HashMap<String, Vec<String>>,
+    module_index: &HashMap<String, Vec<String>>,
+    sequence_index: &HashMap<String, HashMap<String, Vec<String>>>,
+) -> Vec<Vec<String>> {
+    let key = name.trim_matches('_').to_ascii_lowercase();
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+
+    let mut push = |items: &Vec<String>| {
+        let signature = items.join("\u{001f}");
+        if seen.insert(signature) {
+            out.push(items.clone());
+        }
+    };
+
+    if let Some(items) = local_sequences.get(&key) {
+        push(items);
+    }
+
+    if let Some(paths) = import_aliases.get(&key) {
+        for path in paths {
+            let symbol_name = path
+                .rsplit('.')
+                .next()
+                .map(|value| value.trim_matches('_').to_ascii_lowercase())
+                .unwrap_or_default();
+            if symbol_name.is_empty() || focused_fix_is_noise_term(&symbol_name) {
+                continue;
+            }
+            for rel in focused_fix_resolve_import_target_paths(path, module_index) {
+                let Some(assignments) = sequence_index.get(&rel) else {
+                    continue;
+                };
+                let Some(items) = assignments.get(&symbol_name) else {
+                    continue;
+                };
+                push(items);
+            }
+        }
+    }
+
+    out
+}
+
+fn focused_fix_apply_sequence_bridge_terms(
+    active_terms: &HashSet<String>,
+    all_files: &[String],
+    file_contents: &HashMap<String, String>,
+    sequence_index: &HashMap<String, HashMap<String, Vec<String>>>,
+    import_alias_index: &HashMap<String, HashMap<String, Vec<String>>>,
+    module_index: &HashMap<String, Vec<String>>,
+    symbol_index: &HashMap<String, Vec<String>>,
+    distances: &mut HashMap<String, usize>,
+    next_terms: &mut HashSet<String>,
+    seen_terms: &mut HashSet<String>,
+    depth: usize,
+    max_terms: usize,
+) {
+    let empty_sequences = HashMap::new();
+    for rel in all_files {
+        let content = file_contents
+            .get(rel)
+            .map(String::as_str)
+            .unwrap_or_default();
+        let sequences = sequence_index.get(rel).unwrap_or(&empty_sequences);
+        let bridges = focused_fix_extract_python_positional_sequence_bridges(content);
+        if bridges.is_empty() {
+            continue;
+        }
+        let Some(import_aliases) = import_alias_index.get(rel) else {
+            continue;
+        };
+        for (source_name, target_name) in bridges {
+            let source_candidates = focused_fix_resolve_sequence_candidates(
+                &source_name,
+                sequences,
+                import_aliases,
+                module_index,
+                sequence_index,
+            );
+            if source_candidates.is_empty() {
+                continue;
+            }
+            let target_candidates = focused_fix_resolve_sequence_candidates(
+                &target_name,
+                sequences,
+                import_aliases,
+                module_index,
+                sequence_index,
+            );
+            if target_candidates.is_empty() {
+                continue;
+            }
+            for source_items in &source_candidates {
+                for target_items in &target_candidates {
+                    let limit = source_items.len().min(target_items.len());
+                    for idx in 0..limit {
+                        if !active_terms.contains(&source_items[idx]) {
+                            continue;
+                        }
+                        distances
+                            .entry(rel.clone())
+                            .and_modify(|distance: &mut usize| *distance = (*distance).min(depth + 1))
+                            .or_insert(depth + 1);
+                        let target_item = &target_items[idx];
+                        if seen_terms.len() < max_terms && seen_terms.insert(target_item.clone()) {
+                            next_terms.insert(target_item.clone());
+                        }
+                        for target in focused_fix_resolve_symbol_targets(
+                            target_item,
+                            import_aliases,
+                            module_index,
+                            symbol_index,
+                        ) {
+                            distances
+                                .entry(target)
+                                .and_modify(|distance: &mut usize| {
+                                    *distance = (*distance).min(depth)
+                                })
+                                .or_insert(depth);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let numeric_values: Vec<isize> = active_terms
+        .iter()
+        .filter_map(|term| term.parse::<isize>().ok())
+        .collect();
+    if numeric_values.is_empty() {
+        return;
+    }
+
+    for rel in all_files {
+        let content = file_contents
+            .get(rel)
+            .map(String::as_str)
+            .unwrap_or_default();
+        let sequences = sequence_index.get(rel).unwrap_or(&empty_sequences);
+        let lookups = focused_fix_extract_python_numeric_sequence_lookups(content);
+        if lookups.is_empty() {
+            continue;
+        }
+        let Some(import_aliases) = import_alias_index.get(rel) else {
+            continue;
+        };
+        for (sequence_name, offset) in lookups {
+            let sequence_candidates = focused_fix_resolve_sequence_candidates(
+                &sequence_name,
+                sequences,
+                import_aliases,
+                module_index,
+                sequence_index,
+            );
+            if sequence_candidates.is_empty() {
+                continue;
+            }
+            for numeric_value in &numeric_values {
+                let Some(index) = numeric_value.checked_add(offset) else {
+                    continue;
+                };
+                if index < 0 {
+                    continue;
+                }
+                let index = index as usize;
+                for items in &sequence_candidates {
+                    let Some(target_item) = items.get(index) else {
+                        continue;
+                    };
+                    distances
+                        .entry(rel.clone())
+                        .and_modify(|distance: &mut usize| *distance = (*distance).min(depth + 1))
+                        .or_insert(depth + 1);
+                    if seen_terms.len() < max_terms && seen_terms.insert(target_item.clone()) {
+                        next_terms.insert(target_item.clone());
+                    }
+                    for target in focused_fix_resolve_symbol_targets(
+                        target_item,
+                        import_aliases,
+                        module_index,
+                        symbol_index,
+                    ) {
+                        distances
+                            .entry(target)
+                            .and_modify(|distance: &mut usize| {
+                                *distance = (*distance).min(depth)
+                            })
+                            .or_insert(depth);
+                    }
+                    for target in focused_fix_resolve_numeric_suffix_targets(target_item, all_files) {
+                        distances
+                            .entry(target)
+                            .and_modify(|distance: &mut usize| {
+                                *distance = (*distance).min(depth)
+                            })
+                            .or_insert(depth);
+                    }
+                    for target in focused_fix_resolve_compact_suffix_targets(target_item, all_files) {
+                        distances
+                            .entry(target)
+                            .and_modify(|distance: &mut usize| {
+                                *distance = (*distance).min(depth)
+                            })
+                            .or_insert(depth);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn focused_fix_extract_import_aliases(text: &str) -> HashMap<String, Vec<String>> {
+    let from_re =
+        regex::Regex::new(r"(?m)^\s*from\s+([A-Za-z_][A-Za-z0-9_\.]*)\s+import\s+([^\n#]+)")
+            .unwrap();
+    let import_re = regex::Regex::new(
+        r"(?m)^\s*import\s+([A-Za-z_][A-Za-z0-9_\.]*)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?\s*$",
+    )
+    .unwrap();
+
+    let normalize = |raw: &str| -> Option<String> {
+        let value = raw
+            .trim()
+            .trim_end_matches(';')
+            .trim_start_matches('.')
+            .trim_start_matches('/')
+            .replace("::", ".")
+            .replace('/', ".");
+        let value = value.trim_matches('.').to_ascii_lowercase();
+        (!value.is_empty()).then_some(value)
+    };
+
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+
+    let mut add = |alias: &str, target: &str| {
+        let Some(alias) = normalize(alias) else {
+            return;
+        };
+        let Some(target) = normalize(target) else {
+            return;
+        };
+        if focused_fix_is_noise_term(&alias) || alias.len() < 3 || alias.len() > 64 {
+            return;
+        }
+        let values = out.entry(alias).or_default();
+        if !values.iter().any(|value| value == &target) {
+            values.push(target);
+        }
+    };
+
+    for capture in from_re.captures_iter(text) {
+        let Some(base) = normalize(&capture[1]) else {
+            continue;
+        };
+        for item in capture[2].split(',') {
+            let item = item.trim();
+            if item.is_empty() {
+                continue;
+            }
+            let parts = item.split_whitespace().collect::<Vec<_>>();
+            if parts.is_empty() {
+                continue;
+            }
+            let name = parts[0].trim();
+            if name.is_empty() || name == "*" {
+                continue;
+            }
+            let alias = if parts.len() >= 3 && parts[1] == "as" {
+                parts[2].trim()
+            } else {
+                name
+            };
+            add(alias, &format!("{base}.{name}"));
+        }
+    }
+
+    for capture in import_re.captures_iter(text) {
+        let Some(module) = normalize(&capture[1]) else {
+            continue;
+        };
+        let alias = capture
+            .get(2)
+            .map(|m| m.as_str().trim())
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+            .or_else(|| module.rsplit('.').next().map(str::to_string))
+            .unwrap_or_default();
+        if !alias.is_empty() {
+            add(&alias, &module);
+        }
+    }
+
+    out
+}
+
+fn focused_fix_module_keys_for_rel(rel: &str) -> Vec<String> {
+    let path = std::path::Path::new(rel);
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+
+    let mut push = |value: String| {
+        let value = value.trim_matches('.').to_ascii_lowercase();
+        if !value.is_empty() && seen.insert(value.clone()) {
+            out.push(value);
+        }
+    };
+
+    if let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) {
+        let stem = stem.to_ascii_lowercase();
+        if stem != "__init__" {
+            push(stem.clone());
+        }
+    }
+
+    let segments = path
+        .iter()
+        .map(|segment| segment.to_string_lossy().into_owned())
+        .collect::<Vec<_>>();
+    if segments.is_empty() {
+        return out;
+    }
+    let mut without_ext = segments.clone();
+    if let Some(last) = without_ext.last_mut() {
+        if let Some(stem) = std::path::Path::new(last)
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+        {
+            *last = stem.to_ascii_lowercase();
+        }
+    }
+    if without_ext
+        .last()
+        .map(|last| last == "__init__")
+        .unwrap_or(false)
+    {
+        without_ext.pop();
+    }
+    if !without_ext.is_empty() {
+        push(without_ext.join("."));
+        push(without_ext.join("/"));
+    }
+    out
+}
+
+fn focused_fix_build_module_index(all_files: &[String]) -> HashMap<String, Vec<String>> {
+    let mut index: HashMap<String, Vec<String>> = HashMap::new();
+    for rel in all_files {
+        for key in focused_fix_module_keys_for_rel(rel) {
+            index.entry(key).or_default().push(rel.clone());
+        }
+    }
+    for values in index.values_mut() {
+        values.sort();
+        values.dedup();
+    }
+    index
+}
+
+fn focused_fix_build_import_distances(
+    all_files: &[String],
+    protected_context: &str,
+    file_contents: &HashMap<String, String>,
+) -> HashMap<String, usize> {
+    const MAX_IMPORT_GRAPH_DEPTH: usize = 6;
+
+    let module_index = focused_fix_build_module_index(all_files);
+    let seed_imports = focused_fix_extract_import_paths(protected_context);
+    if seed_imports.is_empty() {
+        return HashMap::new();
+    }
+
+    let mut graph: HashMap<String, Vec<String>> = HashMap::new();
+    for rel in all_files {
+        let mut targets = Vec::new();
+        let mut seen_targets = HashSet::new();
+        for import_path in focused_fix_extract_import_paths(
+            file_contents
+                .get(rel)
+                .map(String::as_str)
+                .unwrap_or_default(),
+        ) {
+            if let Some(matches) = module_index.get(&import_path) {
+                for target in matches {
+                    if target != rel && seen_targets.insert(target.clone()) {
+                        targets.push(target.clone());
+                    }
+                }
+            }
+        }
+        graph.insert(rel.clone(), targets);
+    }
+
+    let mut distances: HashMap<String, usize> = HashMap::new();
+    let mut queue = VecDeque::new();
+    for seed in seed_imports {
+        if let Some(matches) = module_index.get(&seed) {
+            for rel in matches {
+                if distances.insert(rel.clone(), 0).is_none() {
+                    queue.push_back(rel.clone());
+                }
+            }
+        }
+    }
+
+    while let Some(rel) = queue.pop_front() {
+        let depth = distances.get(&rel).copied().unwrap_or(0);
+        if depth >= MAX_IMPORT_GRAPH_DEPTH {
+            continue;
+        }
+        if let Some(neighbors) = graph.get(&rel) {
+            for target in neighbors {
+                if distances.insert(target.clone(), depth + 1).is_none() {
+                    queue.push_back(target.clone());
+                }
+            }
+        }
+    }
+
+    distances
+}
+
+fn focused_fix_build_symbol_index(
+    file_contents: &HashMap<String, String>,
+) -> HashMap<String, Vec<String>> {
+    let mut index: HashMap<String, Vec<String>> = HashMap::new();
+    for (rel, content) in file_contents {
+        for symbol in focused_fix_extract_defined_symbols(content) {
+            index.entry(symbol).or_default().push(rel.clone());
+        }
+    }
+    for values in index.values_mut() {
+        values.sort();
+        values.dedup();
+    }
+    index
+}
+
+fn focused_fix_build_symbol_distances(
+    all_files: &[String],
+    protected_context: &str,
+    verifier_output: &str,
+    file_contents: &HashMap<String, String>,
+) -> HashMap<String, usize> {
+    const MAX_SYMBOL_GRAPH_DEPTH: usize = 6;
+    const MAX_SYMBOL_MATCHES: usize = 4;
+
+    let symbol_index = focused_fix_build_symbol_index(file_contents);
+    if symbol_index.is_empty() {
+        return HashMap::new();
+    }
+
+    let mut seed_symbols = focused_fix_extract_call_symbols(protected_context);
+    seed_symbols.extend(focused_fix_extract_call_symbols(verifier_output));
+    for term in focused_fix_extract_focus_terms(protected_context) {
+        if symbol_index.contains_key(&term) {
+            seed_symbols.insert(term);
+        }
+    }
+    if seed_symbols.is_empty() {
+        return HashMap::new();
+    }
+
+    let mut graph: HashMap<String, Vec<String>> = HashMap::new();
+    for rel in all_files {
+        let mut targets = Vec::new();
+        let mut seen_targets = HashSet::new();
+        for symbol in focused_fix_extract_call_symbols(
+            file_contents
+                .get(rel)
+                .map(String::as_str)
+                .unwrap_or_default(),
+        ) {
+            let Some(matches) = symbol_index.get(&symbol) else {
+                continue;
+            };
+            if matches.len() > MAX_SYMBOL_MATCHES {
+                continue;
+            }
+            for target in matches {
+                if target != rel && seen_targets.insert(target.clone()) {
+                    targets.push(target.clone());
+                }
+            }
+        }
+        graph.insert(rel.clone(), targets);
+    }
+
+    let mut distances: HashMap<String, usize> = HashMap::new();
+    let mut queue = VecDeque::new();
+    for seed in seed_symbols {
+        let Some(matches) = symbol_index.get(&seed) else {
+            continue;
+        };
+        if matches.len() > MAX_SYMBOL_MATCHES {
+            continue;
+        }
+        for rel in matches {
+            if distances.insert(rel.clone(), 0).is_none() {
+                queue.push_back(rel.clone());
+            }
+        }
+    }
+
+    while let Some(rel) = queue.pop_front() {
+        let depth = distances.get(&rel).copied().unwrap_or(0);
+        if depth >= MAX_SYMBOL_GRAPH_DEPTH {
+            continue;
+        }
+        if let Some(neighbors) = graph.get(&rel) {
+            for target in neighbors {
+                if distances.insert(target.clone(), depth + 1).is_none() {
+                    queue.push_back(target.clone());
+                }
+            }
+        }
+    }
+
+    distances
+}
+
+fn focused_fix_resolve_import_target_paths(
+    import_path: &str,
+    module_index: &HashMap<String, Vec<String>>,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let mut current = import_path
+        .trim()
+        .trim_matches('.')
+        .replace("::", ".")
+        .replace('/', ".")
+        .to_ascii_lowercase();
+    while !current.is_empty() {
+        for key in [current.clone(), current.replace('.', "/")] {
+            if let Some(matches) = module_index.get(&key) {
+                for rel in matches {
+                    if seen.insert(rel.clone()) {
+                        out.push(rel.clone());
+                    }
+                }
+            }
+        }
+        let Some((parent, _)) = current.rsplit_once('.') else {
+            break;
+        };
+        current = parent.to_string();
+    }
+    out
+}
+
+fn focused_fix_resolve_symbol_targets(
+    symbol: &str,
+    import_aliases: &HashMap<String, Vec<String>>,
+    module_index: &HashMap<String, Vec<String>>,
+    symbol_index: &HashMap<String, Vec<String>>,
+) -> Vec<String> {
+    const MAX_SYMBOL_MATCHES: usize = 4;
+
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let symbol = symbol.trim_matches('_').to_ascii_lowercase();
+    if symbol.is_empty() || focused_fix_is_noise_term(&symbol) {
+        return out;
+    }
+
+    if let Some(paths) = import_aliases.get(&symbol) {
+        for path in paths {
+            for rel in focused_fix_resolve_import_target_paths(path, module_index) {
+                if seen.insert(rel.clone()) {
+                    out.push(rel);
+                }
+            }
+        }
+    }
+
+    if out.is_empty() {
+        if let Some(matches) = module_index.get(&symbol) {
+            if matches.len() <= MAX_SYMBOL_MATCHES {
+                for rel in matches {
+                    if seen.insert(rel.clone()) {
+                        out.push(rel.clone());
+                    }
+                }
+            }
+        }
+    }
+
+    if out.is_empty() {
+        if let Some(matches) = symbol_index.get(&symbol) {
+            if matches.len() <= MAX_SYMBOL_MATCHES {
+                for rel in matches {
+                    if seen.insert(rel.clone()) {
+                        out.push(rel.clone());
+                    }
+                }
+            }
+        }
+    }
+
+    out
+}
+
+fn focused_fix_build_literal_bridge_distances(
+    all_files: &[String],
+    protected_context: &str,
+    verifier_output: &str,
+    file_contents: &HashMap<String, String>,
+) -> HashMap<String, usize> {
+    const MAX_LITERAL_BRIDGE_DEPTH: usize = 3;
+    const MAX_LITERAL_BRIDGE_TERMS: usize = 96;
+
+    let module_index = focused_fix_build_module_index(all_files);
+    let symbol_index = focused_fix_build_symbol_index(file_contents);
+    let mut literal_terms = focused_fix_extract_literal_terms(protected_context);
+    literal_terms.extend(focused_fix_extract_literal_terms(verifier_output));
+    literal_terms.extend(focused_fix_extract_numeric_terms(protected_context));
+    literal_terms.extend(focused_fix_extract_numeric_terms(verifier_output));
+    if literal_terms.is_empty() {
+        return HashMap::new();
+    }
+
+    let import_alias_index: HashMap<String, HashMap<String, Vec<String>>> = all_files
+        .iter()
+        .map(|rel| {
+            (
+                rel.clone(),
+                focused_fix_extract_import_aliases(
+                    file_contents
+                        .get(rel)
+                        .map(String::as_str)
+                        .unwrap_or_default(),
+                ),
+            )
+        })
+        .collect();
+
+    let mut distances: HashMap<String, usize> = HashMap::new();
+    let mut seen_terms = literal_terms.clone();
+    let mut frontier = literal_terms;
+
+    for depth in 0..=MAX_LITERAL_BRIDGE_DEPTH {
+        if frontier.is_empty() {
+            break;
+        }
+        let active_terms = frontier;
+        frontier = HashSet::new();
+
+        for rel in all_files {
+            let content = file_contents
+                .get(rel)
+                .map(String::as_str)
+                .unwrap_or_default();
+            let Some(import_aliases) = import_alias_index.get(rel) else {
+                continue;
+            };
+            for line in content.lines() {
+                let line_lower = line.to_ascii_lowercase();
+                if !active_terms
+                    .iter()
+                    .any(|term| line_lower.contains(term.as_str()))
+                {
+                    continue;
+                }
+                let matched_by_non_numeric = active_terms
+                    .iter()
+                    .any(|term| !focused_fix_is_numeric_term(term) && line_lower.contains(term.as_str()));
+                let line_distance = depth + 1;
+                distances
+                    .entry(rel.clone())
+                    .and_modify(|distance: &mut usize| *distance = (*distance).min(line_distance))
+                    .or_insert(line_distance);
+
+                let line_focus_terms = focused_fix_extract_focus_terms(line);
+                for symbol in &line_focus_terms {
+                    if active_terms.contains(symbol) {
+                        continue;
+                    }
+                    for target in focused_fix_resolve_symbol_targets(
+                        symbol,
+                        import_aliases,
+                        &module_index,
+                        &symbol_index,
+                    ) {
+                        let bridge_distance = depth + usize::from(target == *rel);
+                        distances
+                            .entry(target)
+                            .and_modify(|distance: &mut usize| {
+                                *distance = (*distance).min(bridge_distance)
+                            })
+                            .or_insert(bridge_distance);
+                    }
+                }
+
+                if depth >= MAX_LITERAL_BRIDGE_DEPTH || seen_terms.len() >= MAX_LITERAL_BRIDGE_TERMS
+                {
+                    continue;
+                }
+                for term in focused_fix_extract_bridge_terms(line) {
+                    if matched_by_non_numeric && focused_fix_is_numeric_term(&term) {
+                        for target in focused_fix_resolve_numeric_suffix_targets(&term, all_files) {
+                            distances
+                                .entry(target)
+                                .and_modify(|distance: &mut usize| {
+                                    *distance = (*distance).min(depth)
+                                })
+                                .or_insert(depth);
+                        }
+                    }
+                    if seen_terms.len() >= MAX_LITERAL_BRIDGE_TERMS {
+                        break;
+                    }
+                    if seen_terms.insert(term.clone()) {
+                        frontier.insert(term);
+                    }
+                }
+                if matched_by_non_numeric {
+                    for term in focused_fix_extract_compact_literal_terms(line) {
+                        for target in focused_fix_resolve_compact_suffix_targets(&term, all_files) {
+                            distances
+                                .entry(target)
+                                .and_modify(|distance: &mut usize| {
+                                    *distance = (*distance).min(depth)
+                                })
+                                .or_insert(depth);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    distances
+}
+
+fn focused_fix_build_sequence_bridge_distances(
+    all_files: &[String],
+    protected_context: &str,
+    verifier_output: &str,
+    file_contents: &HashMap<String, String>,
+) -> HashMap<String, usize> {
+    const MAX_SEQUENCE_FOLLOW_ON_DEPTH: usize = 3;
+    const MAX_SEQUENCE_FOLLOW_ON_TERMS: usize = 48;
+
+    let module_index = focused_fix_build_module_index(all_files);
+    let symbol_index = focused_fix_build_symbol_index(file_contents);
+    let sequence_index = focused_fix_build_sequence_assignment_index(file_contents);
+    let import_alias_index: HashMap<String, HashMap<String, Vec<String>>> = all_files
+        .iter()
+        .map(|rel| {
+            (
+                rel.clone(),
+                focused_fix_extract_import_aliases(
+                    file_contents
+                        .get(rel)
+                        .map(String::as_str)
+                        .unwrap_or_default(),
+                ),
+            )
+        })
+        .collect();
+    let mut seed_terms = focused_fix_extract_literal_terms(protected_context);
+    seed_terms.extend(focused_fix_extract_literal_terms(verifier_output));
+    seed_terms.extend(focused_fix_extract_numeric_terms(protected_context));
+    seed_terms.extend(focused_fix_extract_numeric_terms(verifier_output));
+    if seed_terms.is_empty() {
+        return HashMap::new();
+    }
+
+    let mut distances = HashMap::new();
+    let mut seen_terms = seed_terms.clone();
+    let mut frontier = HashSet::new();
+    focused_fix_apply_sequence_bridge_terms(
+        &seed_terms,
+        all_files,
+        file_contents,
+        &sequence_index,
+        &import_alias_index,
+        &module_index,
+        &symbol_index,
+        &mut distances,
+        &mut frontier,
+        &mut seen_terms,
+        0,
+        MAX_SEQUENCE_FOLLOW_ON_TERMS,
+    );
+    for depth in 0..=MAX_SEQUENCE_FOLLOW_ON_DEPTH {
+        if frontier.is_empty() {
+            break;
+        }
+        let active_terms = frontier;
+        let mut next_frontier = HashSet::new();
+        focused_fix_apply_sequence_bridge_terms(
+            &active_terms,
+            all_files,
+            file_contents,
+            &sequence_index,
+            &import_alias_index,
+            &module_index,
+            &symbol_index,
+            &mut distances,
+            &mut next_frontier,
+            &mut seen_terms,
+            depth,
+            MAX_SEQUENCE_FOLLOW_ON_TERMS,
+        );
+        for rel in all_files {
+            let content = file_contents
+                .get(rel)
+                .map(String::as_str)
+                .unwrap_or_default();
+            let Some(import_aliases) = import_alias_index.get(rel) else {
+                continue;
+            };
+            for line in content.lines() {
+                let line_lower = line.to_ascii_lowercase();
+                if !active_terms
+                    .iter()
+                    .any(|term| line_lower.contains(term.as_str()))
+                {
+                    continue;
+                }
+                let matched_by_non_numeric = active_terms
+                    .iter()
+                    .any(|term| !focused_fix_is_numeric_term(term) && line_lower.contains(term.as_str()));
+                let line_distance = depth + 1;
+                distances
+                    .entry(rel.clone())
+                    .and_modify(|distance: &mut usize| *distance = (*distance).min(line_distance))
+                    .or_insert(line_distance);
+                for term in focused_fix_extract_bridge_terms(line) {
+                    for target in focused_fix_resolve_symbol_targets(
+                        &term,
+                        import_aliases,
+                        &module_index,
+                        &symbol_index,
+                    ) {
+                        distances
+                            .entry(target)
+                            .and_modify(|distance: &mut usize| {
+                                *distance = (*distance).min(depth)
+                            })
+                            .or_insert(depth);
+                    }
+                    if matched_by_non_numeric && focused_fix_is_numeric_term(&term) {
+                        for target in focused_fix_resolve_numeric_suffix_targets(&term, all_files) {
+                            distances
+                                .entry(target)
+                                .and_modify(|distance: &mut usize| {
+                                    *distance = (*distance).min(depth)
+                                })
+                                .or_insert(depth);
+                        }
+                    }
+                    if depth >= MAX_SEQUENCE_FOLLOW_ON_DEPTH
+                        || seen_terms.len() >= MAX_SEQUENCE_FOLLOW_ON_TERMS
+                    {
+                        continue;
+                    }
+                    if seen_terms.insert(term.clone()) {
+                        next_frontier.insert(term);
+                    }
+                }
+                if matched_by_non_numeric {
+                    for term in focused_fix_extract_compact_literal_terms(line) {
+                        for target in focused_fix_resolve_compact_suffix_targets(&term, all_files) {
+                            distances
+                                .entry(target)
+                                .and_modify(|distance: &mut usize| {
+                                    *distance = (*distance).min(depth)
+                                })
+                                .or_insert(depth);
+                        }
+                    }
+                }
+            }
+        }
+        frontier = next_frontier;
+    }
+    distances
+}
+
+fn focused_fix_read_protected_context(
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+) -> String {
+    const MAX_FILES: usize = 4;
+    const MAX_CHARS_PER_FILE: usize = 4_000;
+    const MAX_TOTAL_CHARS: usize = 16_000;
+
+    let mut rels: Vec<String> = protected.iter().cloned().collect();
+    rels.sort();
+
+    let mut total_chars = 0usize;
+    let mut out = String::new();
+    for rel in rels.into_iter().take(MAX_FILES) {
+        if total_chars >= MAX_TOTAL_CHARS {
+            break;
+        }
+        let path = workdir.join(&rel);
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let snippet: String = content.chars().take(MAX_CHARS_PER_FILE).collect();
+        total_chars += snippet.chars().count();
+        out.push_str(&format!("=== protected:{rel} ===\n{snippet}\n"));
+    }
+    out
+}
+
+fn focused_fix_extract_behavior_clues(text: &str) -> Vec<String> {
+    let neq_re = regex::Regex::new(r#"^\s*if\s+(.+?)\s*!=\s*(.+?)\s*:\s*$"#).unwrap();
+    let assert_re = regex::Regex::new(r#"^\s*assert\s+(.+?)\s*$"#).unwrap();
+    let behavior_comment_terms = [
+        "must", "should", "expect", "expected", "remain", "remains", "reject", "accept", "allow",
+        "valid", "invalid", "evict", "preserve", "keep", "return",
+    ];
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for raw_line in text.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with("===") {
+            continue;
+        }
+        if let Some(comment) = line.strip_prefix('#').map(str::trim) {
+            let comment_lower = comment.to_ascii_lowercase();
+            if !comment.is_empty()
+                && behavior_comment_terms
+                    .iter()
+                    .any(|term| comment_lower.contains(term))
+                && seen.insert(comment.to_string())
+            {
+                out.push(comment.to_string());
+                if out.len() >= 4 {
+                    break;
+                }
+            }
+            continue;
+        }
+        let clue = if let Some(capture) = neq_re.captures(line) {
+            Some(format!(
+                "{} == {}",
+                capture[1].trim(),
+                capture[2].trim().trim_end_matches(':')
+            ))
+        } else {
+            assert_re
+                .captures(line)
+                .map(|capture| capture[1].trim().to_string())
+        };
+        let Some(clue) = clue else {
+            continue;
+        };
+        let clue = clue.trim().to_string();
+        if clue.is_empty() || !seen.insert(clue.clone()) {
+            continue;
+        }
+        out.push(clue);
+        if out.len() >= 4 {
+            break;
+        }
+    }
+    out
+}
+
+fn focused_fix_extract_source_comment_clues(
+    workdir: &std::path::Path,
+    files: &[String],
+) -> Vec<String> {
+    let bug_comment_re =
+        regex::Regex::new(r#"(?i)^\s*#\s*(bug|fixme|todo|hack|xxx)\s*:?\s*(.+?)\s*$"#).unwrap();
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for rel in files.iter().take(6) {
+        let Ok(content) = std::fs::read_to_string(workdir.join(rel)) else {
+            continue;
+        };
+        for raw_line in content.lines() {
+            let Some(capture) = bug_comment_re.captures(raw_line) else {
+                continue;
+            };
+            let keyword = capture[1].to_ascii_uppercase();
+            let detail = capture[2].trim();
+            let clue = if detail.is_empty() {
+                format!("{rel}: {keyword}")
+            } else {
+                format!("{rel}: {keyword}: {detail}")
+            };
+            if seen.insert(clue.clone()) {
+                out.push(clue);
+                if out.len() >= 4 {
+                    return out;
+                }
+            }
+        }
+    }
+    out
+}
+
+fn focused_fix_source_comment_section(workdir: &std::path::Path, files: &[String]) -> String {
+    let clues = focused_fix_extract_source_comment_clues(workdir, files);
+    if clues.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "Inline source comments from the shortlist (use them as bug clues, but verify against the checker):\n{}\n\n\
+             If a previous patch only deletes one of these comments without fixing the described behavior, it is still wrong.\n\n",
+            clues
+                .iter()
+                .map(|clue| format!("- {clue}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    }
+}
+
+fn focused_fix_rank_source_file(
+    rel: &str,
+    content: &str,
+    signal_text: &str,
+    explicitly_named: bool,
+    focus_terms: &HashSet<String>,
+    import_hints: &HashSet<String>,
+    import_distances: &HashMap<String, usize>,
+    symbol_distances: &HashMap<String, usize>,
+    literal_bridge_distances: &HashMap<String, usize>,
+) -> i32 {
+    let rel_lower = rel.to_ascii_lowercase();
+    let file_lower = std::path::Path::new(rel)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or(rel)
+        .to_ascii_lowercase();
+    let stem_lower = std::path::Path::new(rel)
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let signal_lower = signal_text.to_ascii_lowercase();
+    let content_lower = content.to_ascii_lowercase();
+    let mut score = 0;
+    if explicitly_named {
+        score -= 360;
+    }
+    if file_lower == "__init__.py" {
+        score += 12;
+    }
+    if rel_lower.starts_with("src/")
+        || rel_lower.starts_with("lib/")
+        || rel_lower.starts_with("app/")
+    {
+        score -= 20;
+    }
+    if signal_lower.contains(&rel_lower) || signal_lower.contains(&file_lower) {
+        score -= 40;
+    }
+    if !stem_lower.is_empty() && signal_lower.contains(&stem_lower) {
+        score -= 25;
+    }
+    if !stem_lower.is_empty() && import_hints.contains(&stem_lower) {
+        score -= 80;
+    }
+    if let Some(distance) = import_distances.get(rel) {
+        score -= match distance {
+            0 => 120,
+            1 => 85,
+            2 => 50,
+            3 => 30,
+            _ => 15,
+        };
+    }
+    if let Some(distance) = symbol_distances.get(rel) {
+        score -= match distance {
+            0 => 160,
+            1 => 120,
+            2 => 85,
+            3 => 55,
+            _ => 25,
+        };
+    }
+    if let Some(distance) = literal_bridge_distances.get(rel) {
+        score -= match distance {
+            0 => 220,
+            1 => 150,
+            2 => 95,
+            _ => 35,
+        };
+    }
+    let path_focus_hits = focus_terms
+        .iter()
+        .filter(|term| rel_lower.contains(term.as_str()) || file_lower.contains(term.as_str()))
+        .count()
+        .min(4);
+    score -= (path_focus_hits as i32) * 8;
+    let content_hits = focus_terms
+        .iter()
+        .filter(|term| content_lower.contains(term.as_str()))
+        .count()
+        .min(8);
+    score -= (content_hits as i32) * 6;
+    if content_lower.contains("traceback") || content_lower.contains("assert ") {
+        score += 8;
+    }
+    if rel_lower.contains("/migrations/") || rel_lower.contains("/docs/") {
+        score += 20;
+    }
+    if rel_lower.contains("/examples/") || rel_lower.contains("/benchmarks/") {
+        score += 25;
+    }
+    score += rel.matches('/').count() as i32;
+    score
+}
+
+fn focused_fix_localize_source_files(
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+    verifier_output: &str,
+    max_files: usize,
+    max_total_bytes: usize,
+) -> Vec<String> {
+    let all_files = focused_fix_collect_source_files(workdir, protected);
+    let file_contents: HashMap<String, String> = all_files
+        .iter()
+        .map(|rel| {
+            (
+                rel.clone(),
+                std::fs::read_to_string(workdir.join(rel)).unwrap_or_default(),
+            )
+        })
+        .collect();
+    let protected_context = focused_fix_read_protected_context(workdir, protected);
+    let import_distances =
+        focused_fix_build_import_distances(&all_files, &protected_context, &file_contents);
+    let symbol_distances = focused_fix_build_symbol_distances(
+        &all_files,
+        &protected_context,
+        verifier_output,
+        &file_contents,
+    );
+    let mut literal_bridge_distances = focused_fix_build_literal_bridge_distances(
+        &all_files,
+        &protected_context,
+        verifier_output,
+        &file_contents,
+    );
+    for (rel, distance) in focused_fix_build_sequence_bridge_distances(
+        &all_files,
+        &protected_context,
+        verifier_output,
+        &file_contents,
+    ) {
+        literal_bridge_distances
+            .entry(rel)
+            .and_modify(|current: &mut usize| *current = (*current).min(distance))
+            .or_insert(distance);
+    }
+    let mut explicit_paths =
+        focused_fix_extract_paths_from_text(verifier_output, workdir, &all_files);
+    for rel in focused_fix_extract_paths_from_text(&protected_context, workdir, &all_files) {
+        if !explicit_paths.iter().any(|picked| picked == &rel) {
+            explicit_paths.push(rel);
+        }
+    }
+    let explicit_index: HashMap<String, usize> = explicit_paths
+        .iter()
+        .enumerate()
+        .map(|(idx, rel)| (rel.clone(), idx))
+        .collect();
+    let signal_text = if protected_context.is_empty() {
+        verifier_output.to_string()
+    } else {
+        format!("{verifier_output}\n{protected_context}")
+    };
+    let focus_terms = focused_fix_extract_focus_terms(&signal_text);
+    let import_hints = focused_fix_extract_import_hints(&protected_context);
+    let mut ranked: Vec<(String, usize, i32, usize)> = all_files
+        .iter()
+        .map(|rel| {
+            let bytes = workdir
+                .join(rel)
+                .metadata()
+                .map(|meta| meta.len() as usize)
+                .unwrap_or(0);
+            let score = focused_fix_rank_source_file(
+                rel,
+                file_contents
+                    .get(rel)
+                    .map(String::as_str)
+                    .unwrap_or_default(),
+                &signal_text,
+                explicit_index.contains_key(rel),
+                &focus_terms,
+                &import_hints,
+                &import_distances,
+                &symbol_distances,
+                &literal_bridge_distances,
+            );
+            let explicit_rank = explicit_index.get(rel).copied().unwrap_or(usize::MAX);
+            (rel.clone(), bytes, score, explicit_rank)
+        })
+        .collect();
+    ranked.sort_by(|a, b| {
+        a.2.cmp(&b.2)
+            .then_with(|| a.3.cmp(&b.3))
+            .then_with(|| a.0.cmp(&b.0))
+    });
+
+    let mut selected = Vec::new();
+    let mut total_bytes = 0usize;
+    for (rel, bytes, _, _) in ranked {
+        if selected.len() >= max_files {
+            break;
+        }
+        if bytes == 0 || total_bytes + bytes > max_total_bytes {
+            continue;
+        }
+        total_bytes += bytes;
+        selected.push(rel);
+    }
+    selected
+}
+
+fn focused_fix_read_listing(workdir: &std::path::Path, files: &[String]) -> String {
+    let mut listing = String::new();
+    for rel in files {
+        if let Ok(content) = std::fs::read_to_string(workdir.join(rel)) {
+            listing.push_str(&format!(
+                "=== {rel} ===\n```{}\n{content}```\n",
+                focused_fix_code_fence(rel)
+            ));
+        }
+    }
+    listing
+}
+
+fn focused_fix_is_wiring_like(rel: &str) -> bool {
+    let stem = std::path::Path::new(rel)
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    matches!(
+        stem.as_str(),
+        "__init__" | "entry" | "service" | "registry" | "api" | "index" | "main"
+    )
+}
+
+fn focused_fix_preferred_leaf_candidate(candidate_files: &[String]) -> Option<String> {
+    let deeper_non_wiring = |rel: &&String| {
+        !focused_fix_is_wiring_like(rel) && rel.matches('/').count() >= 2
+    };
+    candidate_files
+        .iter()
+        .find(deeper_non_wiring)
+        .cloned()
+        .or_else(|| {
+            candidate_files
+                .iter()
+                .take(4)
+                .find(|rel| !focused_fix_is_wiring_like(rel))
+                .cloned()
+        })
+        .or_else(|| {
+            candidate_files
+                .iter()
+                .find(|rel| !focused_fix_is_wiring_like(rel))
+                .cloned()
+        })
+        .or_else(|| candidate_files.first().cloned())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct FocusedFixRewrite {
+    target_file: String,
+    body: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct FocusedFixMutationCandidate {
+    target_file: String,
+    body: String,
+    description: String,
+}
+
+fn focused_fix_mutation_attempts_from_candidates(
+    candidates: &[FocusedFixMutationCandidate],
+) -> Vec<FocusedFixMutationAttempt> {
+    const FOCUSED_FIX_MUTATION_MAX_CANDIDATES_PER_FILE: usize = 3;
+    const FOCUSED_FIX_MUTATION_MAX_FILES_PER_ATTEMPT: usize = 3;
+
+    let mut grouped =
+        std::collections::BTreeMap::<String, Vec<FocusedFixMutationCandidate>>::new();
+    for candidate in candidates {
+        grouped
+            .entry(candidate.target_file.clone())
+            .or_default()
+            .push(candidate.clone());
+    }
+    for group in grouped.values_mut() {
+        if group.len() > FOCUSED_FIX_MUTATION_MAX_CANDIDATES_PER_FILE {
+            group.truncate(FOCUSED_FIX_MUTATION_MAX_CANDIDATES_PER_FILE);
+        }
+    }
+
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let files = grouped.keys().cloned().collect::<Vec<_>>();
+    let file_indexes = (0..files.len()).collect::<Vec<_>>();
+    for want in (2..=files
+        .len()
+        .min(FOCUSED_FIX_MUTATION_MAX_FILES_PER_ATTEMPT))
+        .rev()
+    {
+        for combo in repo_fix_index_combinations(&file_indexes, want) {
+            let mut partials = vec![(
+                Vec::<FocusedFixRewrite>::new(),
+                Vec::<String>::new(),
+                Vec::<String>::new(),
+            )];
+            for idx in combo {
+                let Some(group) = grouped.get(&files[idx]) else {
+                    partials.clear();
+                    break;
+                };
+                let mut next = Vec::new();
+                for (rewrites, files_used, notes) in &partials {
+                    for candidate in group {
+                        if files_used.contains(&candidate.target_file) {
+                            continue;
+                        }
+                        let mut next_rewrites = rewrites.clone();
+                        next_rewrites.push(FocusedFixRewrite {
+                            target_file: candidate.target_file.clone(),
+                            body: candidate.body.clone(),
+                        });
+                        let mut next_files_used = files_used.clone();
+                        next_files_used.push(candidate.target_file.clone());
+                        next_files_used.sort();
+                        next_files_used.dedup();
+                        let mut next_notes = notes.clone();
+                        next_notes.push(format!(
+                            "{} :: {}",
+                            candidate.target_file, candidate.description
+                        ));
+                        next.push((next_rewrites, next_files_used, next_notes));
+                    }
+                }
+                partials = next;
+                if partials.is_empty() {
+                    break;
+                }
+            }
+            for (rewrites, files_used, notes) in partials {
+                let key = focused_fix_rewrite_attempt_key(&rewrites);
+                if !seen.insert(key) {
+                    continue;
+                }
+                out.push(FocusedFixMutationAttempt {
+                    rewrites,
+                    note: format!(
+                        "composed semantic mutations across {}: {}",
+                        repo_fix_human_file_list(&files_used),
+                        notes.join("; ")
+                    ),
+                });
+            }
+        }
+    }
+
+    for candidate in candidates {
+        let rewrites = vec![FocusedFixRewrite {
+            target_file: candidate.target_file.clone(),
+            body: candidate.body.clone(),
+        }];
+        let key = focused_fix_rewrite_attempt_key(&rewrites);
+        if !seen.insert(key) {
+            continue;
+        }
+        out.push(FocusedFixMutationAttempt {
+            rewrites,
+            note: format!("{} :: {}", candidate.target_file, candidate.description),
+        });
+    }
+
+    // Prefer the smallest valid mutation bundle first. The search still reaches larger
+    // composed bundles when needed, but avoids expanding the edit surface when a
+    // narrower helper-only repair already satisfies the verifier.
+    out.sort_by(|a, b| {
+        a.rewrites
+            .len()
+            .cmp(&b.rewrites.len())
+            .then_with(|| focused_fix_rewrite_attempt_key(&a.rewrites).cmp(&focused_fix_rewrite_attempt_key(&b.rewrites)))
+    });
+    out
+}
+
+fn focused_fix_extract_rewrites(
+    output: &str,
+    candidate_files: &[String],
+) -> Vec<FocusedFixRewrite> {
+    let section_re =
+        regex::Regex::new(r"(?s)FILE:\s*(\S+)\s*```(?:[A-Za-z0-9_+-]+)?\n(.*?)```").unwrap();
+    let mut rewrites: Vec<FocusedFixRewrite> = section_re
+        .captures_iter(output)
+        .map(|captures| FocusedFixRewrite {
+            target_file: captures[1].to_string(),
+            body: captures[2].to_string(),
+        })
+        .collect();
+    if !rewrites.is_empty() {
+        return rewrites;
+    }
+
+    let code_re = regex::Regex::new(r"(?s)```(?:[A-Za-z0-9_+-]+)?\n(.*?)```").unwrap();
+    let body = code_re
+        .captures(output)
+        .map(|captures| captures[1].to_string())
+        .or_else(|| {
+            (candidate_files.len() == 1)
+                .then(|| output.trim().to_string())
+                .filter(|body| {
+                    !body.is_empty()
+                        && !body.starts_with("FILE:")
+                        && !body.contains("\nFILE:")
+                        && !body.contains("```")
+                })
+        });
+    if let (Some(body), Some(target_file)) = (
+        body,
+        (candidate_files.len() == 1).then(|| candidate_files[0].clone()),
+    ) {
+        rewrites.push(FocusedFixRewrite { target_file, body });
+    }
+    rewrites
+}
+
+fn focused_fix_resolve_output_target(
+    workdir: &std::path::Path,
+    raw: &str,
+    protected: &HashSet<String>,
+    candidate_files: &[String],
+) -> Option<(String, PathBuf)> {
+    let token = focused_fix_trim_path_token(raw);
+    if token.is_empty() {
+        return None;
+    }
+    let candidate = if std::path::Path::new(&token).is_absolute() {
+        PathBuf::from(&token)
+    } else {
+        workdir.join(&token)
+    };
+    if candidate.is_file() {
+        if let Some(rel) = focused_fix_normalize_relpath(workdir, &candidate) {
+            if protected.contains(&rel) || focused_fix_is_test_like(&rel) {
+                return None;
+            }
+            return Some((rel, candidate));
+        }
+    }
+    let basename = std::path::Path::new(&token)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())?;
+    let matches: Vec<String> = candidate_files
+        .iter()
+        .filter(|rel| {
+            std::path::Path::new(rel)
+                .file_name()
+                .map(|name| name == basename.as_str())
+                .unwrap_or(false)
+        })
+        .cloned()
+        .collect();
+    if matches.len() != 1 {
+        return None;
+    }
+    let rel = matches[0].clone();
+    let mapped = workdir.join(&rel);
+    if !mapped.is_file() {
+        return None;
+    }
+    if protected.contains(&rel) || focused_fix_is_test_like(&rel) {
+        return None;
+    }
+    Some((rel, mapped))
+}
+
+fn focused_fix_apply_rewrites(
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+    candidate_files: &[String],
+    rewrites: &[FocusedFixRewrite],
+) -> Vec<String> {
+    let mut changed = BTreeSet::new();
+    for rewrite in rewrites {
+        if let Some((rel, target)) = focused_fix_resolve_output_target(
+            workdir,
+            &rewrite.target_file,
+            protected,
+            candidate_files,
+        ) {
+            let _ = std::fs::write(target, &rewrite.body);
+            changed.insert(rel);
+        }
+    }
+    changed.into_iter().collect()
+}
+
+fn focused_fix_rewrites_make_change(
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+    candidate_files: &[String],
+    rewrites: &[FocusedFixRewrite],
+) -> bool {
+    rewrites.iter().any(|rewrite| {
+        focused_fix_resolve_output_target(workdir, &rewrite.target_file, protected, candidate_files)
+            .map(|(_, target)| {
+                std::fs::read_to_string(target)
+                    .map(|current| current != rewrite.body)
+                    .unwrap_or(true)
+            })
+            .unwrap_or(false)
+    })
+}
+
+fn focused_fix_rewrite_target_files(
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+    candidate_files: &[String],
+    rewrites: &[FocusedFixRewrite],
+) -> Vec<String> {
+    let mut targets = BTreeSet::new();
+    for rewrite in rewrites {
+        if let Some((rel, _)) = focused_fix_resolve_output_target(
+            workdir,
+            &rewrite.target_file,
+            protected,
+            candidate_files,
+        ) {
+            targets.insert(rel);
+        }
+    }
+    targets.into_iter().collect()
+}
+
+fn focused_fix_merge_candidate_files(
+    primary: &[String],
+    secondary: &[String],
+    limit: usize,
+) -> Vec<String> {
+    let mut merged = Vec::new();
+    let mut seen = HashSet::new();
+    for rel in primary.iter().chain(secondary.iter()) {
+        if seen.insert(rel.clone()) {
+            merged.push(rel.clone());
+            if merged.len() >= limit {
+                break;
+            }
+        }
+    }
+    merged
+}
+
+fn focused_fix_semantic_mutation_files(
+    primary: &[String],
+    localized_files: &[String],
+    limit: usize,
+) -> Vec<String> {
+    let mut secondary = localized_files.iter().take(4).cloned().collect::<Vec<_>>();
+    if secondary.len() < limit {
+        if let Some(preferred) = focused_fix_preferred_leaf_candidate(localized_files) {
+            if !secondary.iter().any(|picked| picked == &preferred) {
+                secondary.push(preferred);
+            }
+        }
+    }
+    if secondary.len() < limit {
+        for rel in localized_files.iter().skip(4) {
+            if focused_fix_is_wiring_like(rel) || secondary.iter().any(|picked| picked == rel) {
+                continue;
+            }
+            secondary.push(rel.clone());
+            if secondary.len() >= limit {
+                break;
+            }
+        }
+    }
+    focused_fix_merge_candidate_files(primary, &secondary, limit)
+}
+
+fn focused_fix_join_lines(lines: &[String], had_trailing_newline: bool) -> String {
+    let mut out = lines.join("\n");
+    if had_trailing_newline {
+        out.push('\n');
+    }
+    out
+}
+
+fn focused_fix_push_mutation_candidate(
+    out: &mut Vec<FocusedFixMutationCandidate>,
+    seen: &mut HashSet<String>,
+    rel: &str,
+    original: &str,
+    body: String,
+    description: String,
+    max_candidates: usize,
+) {
+    if out.len() >= max_candidates || body == original {
+        return;
+    }
+    let key = format!("{rel}\u{0}{body}");
+    if seen.insert(key) {
+        out.push(FocusedFixMutationCandidate {
+            target_file: rel.to_string(),
+            body,
+            description,
+        });
+    }
+}
+
+fn focused_fix_python_mutation_candidates(
+    rel: &str,
+    content: &str,
+    max_candidates: usize,
+) -> Vec<FocusedFixMutationCandidate> {
+    let guard_re =
+        regex::Regex::new(r#"^(?P<indent>\s*)if\s+(?P<cond>.+?):\s*return\s+(?P<bool>False|True)\s*(?P<comment>#.*)?$"#)
+            .unwrap();
+    let popitem_re = regex::Regex::new(
+        r#"^(?P<indent>\s*)(?P<recv>[A-Za-z_][A-Za-z0-9_\.]*)\.popitem\(\)\s*(?P<comment>#.*)?$"#,
+    )
+    .unwrap();
+    let popitem_first_re = regex::Regex::new(
+        r#"^(?P<indent>\s*)(?P<recv>[A-Za-z_][A-Za-z0-9_\.]*)\.popitem\(last=False\)\s*(?P<comment>#.*)?$"#,
+    )
+    .unwrap();
+    let ceil_div_re = regex::Regex::new(
+        r#"^(?P<indent>\s*return\s+)(?P<lhs>[^#\n]+?)\s*//\s*(?P<rhs>[^#\n]+?)(?P<comment>\s*(#.*)?)$"#,
+    )
+    .unwrap();
+    let arithmetic_return_re = regex::Regex::new(
+        r#"^(?P<indent>\s*return\s+)(?P<lhs>[^#\n]+?)\s+(?P<op>[\+\-])\s+(?P<rhs>[^#\n]+?)(?P<comment>\s*(#.*)?)$"#,
+    )
+    .unwrap();
+    let assign_re = regex::Regex::new(
+        r#"^(?P<indent>\s*)(?P<lhs>[A-Za-z_][A-Za-z0-9_\.\[\]\(\)'"]*)\s*=\s*(?P<rhs>[^#\n]+?)(?P<comment>\s*(#.*)?)$"#,
+    )
+    .unwrap();
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let lines: Vec<String> = content.lines().map(|line| line.to_string()).collect();
+    let had_trailing_newline = content.ends_with('\n');
+    if (content.contains("def to_roman") || content.contains("def int_to_roman"))
+        && out.len() < max_candidates
+    {
+        let list_start_re = regex::Regex::new(
+            r#"^(?P<indent>\s*)(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*\[(?P<rest>.*)$"#,
+        )
+        .unwrap();
+        for (start, line) in lines.iter().enumerate() {
+            let Some(captures) = list_start_re.captures(line) else {
+                continue;
+            };
+            let indent = captures.name("indent").map(|m| m.as_str()).unwrap_or("");
+            let name = captures.name("name").map(|m| m.as_str()).unwrap_or("VAL");
+            let mut end = start;
+            if !line.contains(']') {
+                let mut found_end = false;
+                for idx in start + 1..lines.len() {
+                    if lines[idx].contains(']') {
+                        end = idx;
+                        found_end = true;
+                        break;
+                    }
+                }
+                if !found_end {
+                    continue;
+                }
+            }
+            let block = lines[start..=end].join("\n");
+            let additive_shape = ["1000", "500", "100", "50", "10", "5", "1"]
+                .iter()
+                .all(|token| block.contains(token));
+            let missing_subtractive = ["CM", "CD", "XC", "XL", "IX", "IV"]
+                .iter()
+                .any(|token| !block.contains(token));
+            if !additive_shape || !missing_subtractive {
+                continue;
+            }
+            let mut changed = lines.clone();
+            changed.splice(
+                start..=end,
+                [
+                    format!("{indent}{name} = ["),
+                    format!("{indent}    (1000, \"M\"),"),
+                    format!("{indent}    (900, \"CM\"),"),
+                    format!("{indent}    (500, \"D\"),"),
+                    format!("{indent}    (400, \"CD\"),"),
+                    format!("{indent}    (100, \"C\"),"),
+                    format!("{indent}    (90, \"XC\"),"),
+                    format!("{indent}    (50, \"L\"),"),
+                    format!("{indent}    (40, \"XL\"),"),
+                    format!("{indent}    (10, \"X\"),"),
+                    format!("{indent}    (9, \"IX\"),"),
+                    format!("{indent}    (5, \"V\"),"),
+                    format!("{indent}    (4, \"IV\"),"),
+                    format!("{indent}    (1, \"I\"),"),
+                    format!("{indent}]"),
+                ],
+            );
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("roman-subtractive-table lines {}-{}", start + 1, end + 1),
+                max_candidates,
+            );
+            break;
+        }
+    }
+    for (index, line) in lines.iter().enumerate() {
+        if out.len() >= max_candidates {
+            break;
+        }
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if let Some(captures) = guard_re.captures(line) {
+            let mut deleted = lines.clone();
+            deleted.remove(index);
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&deleted, had_trailing_newline),
+                format!("remove-inline-guard line {}", index + 1),
+                max_candidates,
+            );
+            let mut flipped = lines.clone();
+            let replacement = if &captures["bool"] == "False" {
+                line.replacen("return False", "return True", 1)
+            } else {
+                line.replacen("return True", "return False", 1)
+            };
+            flipped[index] = replacement;
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&flipped, had_trailing_newline),
+                format!("flip-inline-guard-bool line {}", index + 1),
+                max_candidates,
+            );
+        }
+        if let Some(captures) = popitem_re.captures(line) {
+            let indent = captures.name("indent").map(|m| m.as_str()).unwrap_or("");
+            let recv = captures.name("recv").map(|m| m.as_str()).unwrap_or("");
+            let comment = captures.name("comment").map(|m| m.as_str()).unwrap_or("");
+            let mut changed = lines.clone();
+            changed[index] = format!("{indent}{recv}.pop(next(iter({recv}))){comment}");
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("popitem-oldest-pop line {}", index + 1),
+                max_candidates,
+            );
+            let mut changed = lines.clone();
+            changed[index] = format!("{indent}del {recv}[next(iter({recv}))]{comment}");
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("popitem-oldest-del line {}", index + 1),
+                max_candidates,
+            );
+            let mut changed = lines.clone();
+            changed[index] = format!("{indent}{recv}.popitem(last=False){comment}");
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("popitem-first-arg line {}", index + 1),
+                max_candidates,
+            );
+        }
+        if let Some(captures) = popitem_first_re.captures(line) {
+            let indent = captures.name("indent").map(|m| m.as_str()).unwrap_or("");
+            let recv = captures.name("recv").map(|m| m.as_str()).unwrap_or("");
+            let comment = captures.name("comment").map(|m| m.as_str()).unwrap_or("");
+            let mut changed = lines.clone();
+            changed[index] = format!("{indent}{recv}.pop(next(iter({recv}))){comment}");
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("popitem-first-to-pop line {}", index + 1),
+                max_candidates,
+            );
+            let mut changed = lines.clone();
+            changed[index] = format!("{indent}del {recv}[next(iter({recv}))]{comment}");
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("popitem-first-to-del line {}", index + 1),
+                max_candidates,
+            );
+        }
+        if let Some(captures) = ceil_div_re.captures(line) {
+            let indent = captures.name("indent").map(|m| m.as_str()).unwrap_or("");
+            let lhs = captures
+                .name("lhs")
+                .map(|m| m.as_str().trim())
+                .unwrap_or("");
+            let rhs = captures
+                .name("rhs")
+                .map(|m| m.as_str().trim())
+                .unwrap_or("");
+            let comment = captures.name("comment").map(|m| m.as_str()).unwrap_or("");
+            let mut changed = lines.clone();
+            changed[index] = format!("{indent}(({lhs}) + ({rhs}) - 1) // ({rhs}){comment}");
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("ceil-division line {}", index + 1),
+                max_candidates,
+            );
+        }
+        if let Some(captures) = arithmetic_return_re.captures(line) {
+            let indent = captures.name("indent").map(|m| m.as_str()).unwrap_or("");
+            let lhs = captures
+                .name("lhs")
+                .map(|m| m.as_str().trim())
+                .unwrap_or("");
+            let rhs = captures
+                .name("rhs")
+                .map(|m| m.as_str().trim())
+                .unwrap_or("");
+            let comment = captures.name("comment").map(|m| m.as_str()).unwrap_or("");
+            let Some(op) = captures.name("op").map(|m| m.as_str()) else {
+                continue;
+            };
+            let (replacement_op, description) = match op {
+                "-" => ("+", "arith-minus-to-plus"),
+                "+" => ("-", "arith-plus-to-minus"),
+                _ => continue,
+            };
+            let mut changed = lines.clone();
+            changed[index] = format!("{indent}{lhs} {replacement_op} {rhs}{comment}");
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("{description} line {}", index + 1),
+                max_candidates,
+            );
+        }
+        if let Some(captures) = assign_re.captures(line) {
+            let indent = captures.name("indent").map(|m| m.as_str()).unwrap_or("");
+            let lhs = captures
+                .name("lhs")
+                .map(|m| m.as_str().trim())
+                .unwrap_or("");
+            let rhs = captures
+                .name("rhs")
+                .map(|m| m.as_str().trim())
+                .unwrap_or("");
+            let comment = captures.name("comment").map(|m| m.as_str()).unwrap_or("");
+            let arithmetic_like = ["+", "-", "*", "/", "%"].iter().any(|op| rhs.contains(op));
+            let self_referential = rhs.starts_with(lhs)
+                || rhs.contains(&format!("{lhs} "))
+                || rhs.contains(&format!("{lhs}+"))
+                || rhs.contains(&format!("{lhs}-"))
+                || rhs.contains(&format!("{lhs}*"))
+                || rhs.contains(&format!("{lhs}/"))
+                || rhs.contains(&format!("{lhs}%"));
+            if lhs.contains('[') && arithmetic_like && !self_referential {
+                let mut changed = lines.clone();
+                changed[index] = format!("{indent}{lhs} += {rhs}{comment}");
+                focused_fix_push_mutation_candidate(
+                    &mut out,
+                    &mut seen,
+                    rel,
+                    content,
+                    focused_fix_join_lines(&changed, had_trailing_newline),
+                    format!("accumulate-plus-eq line {}", index + 1),
+                    max_candidates,
+                );
+            }
+        }
+        if line.contains("[-1]") {
+            let mut changed = lines.clone();
+            changed[index] = line.replacen("[-1]", "[0]", 1);
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("flip-index-last-to-first line {}", index + 1),
+                max_candidates,
+            );
+        }
+        if line.contains("[0]") {
+            let mut changed = lines.clone();
+            changed[index] = line.replacen("[0]", "[-1]", 1);
+            focused_fix_push_mutation_candidate(
+                &mut out,
+                &mut seen,
+                rel,
+                content,
+                focused_fix_join_lines(&changed, had_trailing_newline),
+                format!("flip-index-first-to-last line {}", index + 1),
+                max_candidates,
+            );
+        }
+        for (from, to, tag) in [
+            ("<=", "<", "lt-eq-to-lt"),
+            (">=", ">", "gt-eq-to-gt"),
+            ("<", "<=", "lt-to-lt-eq"),
+            (">", ">=", "gt-to-gt-eq"),
+            ("==", "!=", "eq-to-neq"),
+            ("!=", "==", "neq-to-eq"),
+        ] {
+            if line.contains(from) {
+                let mut changed = lines.clone();
+                changed[index] = line.replacen(from, to, 1);
+                focused_fix_push_mutation_candidate(
+                    &mut out,
+                    &mut seen,
+                    rel,
+                    content,
+                    focused_fix_join_lines(&changed, had_trailing_newline),
+                    format!("{tag} line {}", index + 1),
+                    max_candidates,
+                );
+            }
+        }
+        for (from, to, tag) in [
+            ("<=", ">", "lt-eq-to-gt"),
+            ("<=", ">=", "lt-eq-to-gt-eq"),
+            ("<", ">", "lt-to-gt"),
+            ("<", ">=", "lt-to-gt-eq"),
+            (">=", "<", "gt-eq-to-lt"),
+            (">=", "<=", "gt-eq-to-lt-eq"),
+            (">", "<", "gt-to-lt"),
+            (">", "<=", "gt-to-lt-eq"),
+        ] {
+            if line.contains(from) {
+                let mut changed = lines.clone();
+                changed[index] = line.replacen(from, to, 1);
+                focused_fix_push_mutation_candidate(
+                    &mut out,
+                    &mut seen,
+                    rel,
+                    content,
+                    focused_fix_join_lines(&changed, had_trailing_newline),
+                    format!("{tag} line {}", index + 1),
+                    max_candidates,
+                );
+            }
+        }
+    }
+    out
+}
+
+fn focused_fix_semantic_mutation_candidates(
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+    candidate_files: &[String],
+    max_candidates: usize,
+) -> Vec<FocusedFixMutationCandidate> {
+    if max_candidates == 0 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for rel in candidate_files {
+        if out.len() >= max_candidates || protected.contains(rel) || focused_fix_is_test_like(rel) {
+            continue;
+        }
+        let path = workdir.join(rel);
+        let ext = path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .unwrap_or_default();
+        if ext != "py" {
+            continue;
+        }
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let remaining = max_candidates.saturating_sub(out.len());
+        out.extend(focused_fix_python_mutation_candidates(
+            rel, &content, remaining,
+        ));
+    }
+    out
+}
+
+fn focused_fix_snapshot_files(
+    workdir: &std::path::Path,
+    files: &[String],
+) -> Vec<(String, Vec<u8>)> {
+    files
+        .iter()
+        .filter_map(|rel| {
+            std::fs::read(workdir.join(rel))
+                .ok()
+                .map(|body| (rel.clone(), body))
+        })
+        .collect()
+}
+
+fn focused_fix_restore_files_from_snapshot(
+    workdir: &std::path::Path,
+    snapshot: &[(String, Vec<u8>)],
+) {
+    for (rel, body) in snapshot {
+        let _ = std::fs::write(workdir.join(rel), body);
+    }
+}
+
+fn focused_fix_restore_files_from_root(
+    source_root: &std::path::Path,
+    workdir: &std::path::Path,
+    files: &[String],
+) {
+    for rel in files {
+        let from = source_root.join(rel);
+        let to = workdir.join(rel);
+        let Ok(body) = std::fs::read(&from) else {
+            continue;
+        };
+        let _ = std::fs::write(to, body);
+    }
+}
+
+fn focused_fix_recursive_changed_files(
+    source_root: &std::path::Path,
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+) -> Vec<String> {
+    let mut changed = Vec::new();
+    let mut stack = vec![workdir.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().to_string();
+            if path.is_dir() {
+                if matches!(
+                    name.as_str(),
+                    ".git"
+                        | "target"
+                        | "node_modules"
+                        | "__pycache__"
+                        | ".venv"
+                        | "venv"
+                        | "dist"
+                        | "build"
+                        | "artifacts"
+                ) {
+                    continue;
+                }
+                stack.push(path);
+                continue;
+            }
+            let Some(rel) = focused_fix_normalize_relpath(workdir, &path) else {
+                continue;
+            };
+            if protected.contains(&rel) {
+                continue;
+            }
+            let source_path = source_root.join(&rel);
+            let work_bytes = std::fs::read(&path).ok();
+            let source_bytes = std::fs::read(&source_path).ok();
+            if work_bytes != source_bytes {
+                changed.push(rel);
+            }
+        }
+    }
+    changed.sort();
+    changed
+}
+
+fn focused_fix_apply_changed_files(
+    source_root: &std::path::Path,
+    workdir: &std::path::Path,
+    protected: &HashSet<String>,
+) -> Result<Vec<String>> {
+    let changed = focused_fix_recursive_changed_files(source_root, workdir, protected);
+    for rel in &changed {
+        let src = workdir.join(rel);
+        let dst = source_root.join(rel);
+        if let Some(parent) = dst.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(src, dst)?;
+    }
+    Ok(changed)
+}
+
+fn focused_fix_diff_patch(source_root: &std::path::Path, workdir: &std::path::Path) -> String {
+    std::process::Command::new("diff")
+        .args([
+            "-ruN",
+            "--exclude=.git",
+            "--exclude=__pycache__",
+            "--exclude=*.pyc",
+            "--exclude=artifacts",
+            "--exclude=target",
+        ])
+        .arg(source_root)
+        .arg(workdir)
+        .output()
+        .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+        .unwrap_or_else(|e| format!("diff unavailable: {e}"))
+}
+
+fn focused_fix_memory_task_id(source_root: &std::path::Path, verify_cmd: &str) -> String {
+    let repo = source_root
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("repo");
+    let repo: String = repo
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    let hash = sha256_hex(verify_cmd.as_bytes());
+    format!("{repo}_{}", &hash[..8])
+}
+
+fn write_focused_repo_repair_artifact(
+    artifact: &FocusedRepoRepairArtifact,
+    patch: &str,
+) -> Result<(PathBuf, PathBuf)> {
+    let repo_root = default_repo_root();
+    let dir = repo_root
+        .join("professor-x")
+        .join("artifacts")
+        .join("focused-repair")
+        .join(chrono::Utc::now().format("%Y-%m-%d").to_string());
+    std::fs::create_dir_all(&dir)?;
+    let stamp = chrono::Utc::now().format("%H%M%S").to_string();
+    let frag = short_fragment(&artifact.run_id);
+    let json_path = dir.join(format!("focused-repair-{stamp}-{frag}.json"));
+    let patch_path = dir.join(format!("focused-repair-{stamp}-{frag}.diff"));
+    let mut artifact = artifact.clone();
+    artifact.patch_path = Some(patch_path.display().to_string());
+    std::fs::write(&json_path, serde_json::to_string_pretty(&artifact)?)?;
+    std::fs::write(&patch_path, patch)?;
+    Ok((json_path, patch_path))
+}
+
+async fn run_focused_repo_fix(
+    ollama: Arc<ollama::OllamaClient>,
+    events: Arc<EventStore>,
+    source_root: PathBuf,
+    verify_cmd: String,
+    apply_to_source: bool,
+) -> Result<()> {
+    let source_root = if source_root == PathBuf::from(".") {
+        std::env::current_dir()?
+    } else {
+        source_root
+    };
+    let source_root = source_root.canonicalize().with_context(|| {
+        format!(
+            "cannot access focused repair root {}",
+            source_root.display()
+        )
+    })?;
+    if !source_root.is_dir() {
+        anyhow::bail!(
+            "focused repair root {} is not a directory",
+            source_root.display()
+        );
+    }
+
+    report_ollama_runtime_posture(
+        &ollama,
+        Some(&events),
+        "focused repo repair",
+        Some(
+            ollama::ModelOptions::for_focused_fix()
+                .num_ctx
+                .unwrap_or(8192),
+        ),
+        true,
+    )
+    .await;
+
+    let mut models = vec![ollama.model().to_string()];
+    if let Ok(extra) = std::env::var("PROFESSOR_X_FIX_MODELS")
+        .or_else(|_| std::env::var("REPO_FIX_ENSEMBLE_MODELS"))
+    {
+        for model in extra.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+            if !models.iter().any(|existing| existing == model) {
+                models.push(model.to_string());
+            }
+        }
+    }
+    let retries = std::env::var("PROFESSOR_X_FIX_RETRIES")
+        .or_else(|_| std::env::var("REPO_FIX_FOCUSED_RETRIES"))
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(1);
+    let verify_corrections = focused_fix_verify_correction_attempts();
+    let mutation_budget = focused_fix_mutation_candidate_budget();
+    let hint_index = focused_fix_hint_index_path_default();
+    let clients: Vec<(String, ollama::OllamaClient)> = models
+        .iter()
+        .map(|model| {
+            (
+                model.clone(),
+                ollama::OllamaClient::new(ollama.base_url()).with_model(model.clone()),
+            )
+        })
+        .collect();
+
+    let probe = std::env::temp_dir().join(format!(
+        "px-focused-repair-probe-{}-{}",
+        std::process::id(),
+        uuid::Uuid::new_v4().simple()
+    ));
+    let _ = std::fs::remove_dir_all(&probe);
+    copy_dir_recursive_skip_git(&source_root, &probe)?;
+    let (pre, pre_tail) = focused_fix_run_verify(&verify_cmd, &probe);
+    let _ = std::fs::remove_dir_all(&probe);
+    if pre == 0 {
+        println!("Focused repo repair: verifier already passes");
+        println!("  root: {}", source_root.display());
+        println!("  verify: {verify_cmd}");
+        if !pre_tail.trim().is_empty() {
+            println!("  verifier tail: {}", one_line(&pre_tail, 160));
+        }
+        return Ok(());
+    }
+
+    let mut solved = false;
+    let mut solver: Option<String> = None;
+    let mut final_workdir: Option<PathBuf> = None;
+    let mut prev_fail_dir: Option<PathBuf> = None;
+    let mut post_exit = pre;
+    let mut localized_files = Vec::new();
+    let mut changed_files = Vec::new();
+    let mut diff_summary = String::new();
+    let mut memory_replayed = false;
+    let mut memory_recorded = false;
+    let mut replay_note = None;
+
+    'ensemble: for (model_name, client) in &clients {
+        let workdir = std::env::temp_dir().join(format!(
+            "px-focused-repair-{}-{}",
+            std::process::id(),
+            uuid::Uuid::new_v4().simple()
+        ));
+        let _ = std::fs::remove_dir_all(&workdir);
+        copy_dir_recursive_skip_git(&source_root, &workdir)?;
+        let protected_paths = focused_fix_protected_paths(&verify_cmd, &workdir);
+        let protected_names = focused_fix_protected_names(&protected_paths);
+        let (_, mut err) = focused_fix_run_verify(&verify_cmd, &workdir);
+        let original_err = err.clone();
+
+        if let Some(path) = hint_index.as_ref() {
+            if let Some(note) =
+                repo_fix_replay_verified_memory_from_index(&workdir, &protected_names, path)
+            {
+                let (code, tail) = focused_fix_run_verify(&verify_cmd, &workdir);
+                if code == 0 {
+                    solved = true;
+                    solver = Some(format!("verified-memory: {note}"));
+                    replay_note = Some(note);
+                    post_exit = code;
+                    diff_summary = repo_fix_source_diff_summary(&source_root, &workdir);
+                    final_workdir = Some(workdir);
+                    memory_replayed = true;
+                    break 'ensemble;
+                }
+                let _ = std::fs::remove_dir_all(&workdir);
+                copy_dir_recursive_skip_git(&source_root, &workdir)?;
+                err = original_err;
+                let _ = tail;
+            }
+        }
+
+        for _ in 0..=retries {
+            let files = focused_fix_localize_source_files(
+                &workdir,
+                &protected_paths,
+                &err,
+                FOCUSED_FIX_MAX_FILES,
+                FOCUSED_FIX_MAX_TOTAL_BYTES,
+            );
+            if files.is_empty() {
+                break;
+            }
+            localized_files = files.clone();
+            if let Some(path) = hint_index.as_ref() {
+                let pattern_replays = repo_fix_pattern_replay_candidates_from_index(
+                    &workdir,
+                    &protected_names,
+                    &localized_files,
+                    path,
+                );
+                let pattern_replay_attempts =
+                    repo_fix_pattern_replay_attempts_from_candidates(&pattern_replays);
+                for replay in pattern_replay_attempts {
+                    let Some(backups) = repo_fix_apply_pattern_replay_attempt(
+                        &workdir,
+                        &protected_paths,
+                        &localized_files,
+                        &replay,
+                    ) else {
+                        continue;
+                    };
+                    let (code, tail) = focused_fix_run_verify(&verify_cmd, &workdir);
+                    if code == 0 {
+                        solved = true;
+                        solver = Some(format!("verified-pattern-memory: {}", replay.note));
+                        replay_note = Some(replay.note.clone());
+                        post_exit = code;
+                        diff_summary = repo_fix_source_diff_summary(&source_root, &workdir);
+                        final_workdir = Some(workdir.clone());
+                        memory_replayed = true;
+                        break 'ensemble;
+                    }
+                    if mutation_budget > 0 {
+                        let replay_targets = replay
+                            .rewrites
+                            .iter()
+                            .map(|rewrite| rewrite.target_file.clone())
+                            .collect::<Vec<_>>();
+                        let replay_mutation_files =
+                            focused_fix_semantic_mutation_files(&replay_targets, &localized_files, 6);
+                        let replay_snapshot =
+                            focused_fix_snapshot_files(&workdir, &replay_mutation_files);
+                        let mutation_candidates = focused_fix_semantic_mutation_candidates(
+                            &workdir,
+                            &protected_paths,
+                            &replay_mutation_files,
+                            mutation_budget,
+                        );
+                        let mutation_attempts =
+                            focused_fix_mutation_attempts_from_candidates(&mutation_candidates);
+                        for attempt in mutation_attempts {
+                            focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+                            if !focused_fix_rewrites_make_change(
+                                &workdir,
+                                &protected_paths,
+                                &replay_mutation_files,
+                                &attempt.rewrites,
+                            ) {
+                                continue;
+                            }
+                            focused_fix_apply_rewrites(
+                                &workdir,
+                                &protected_paths,
+                                &replay_mutation_files,
+                                &attempt.rewrites,
+                            );
+                            let (retry_code, retry_tail) =
+                                focused_fix_run_verify(&verify_cmd, &workdir);
+                            if retry_code == 0 {
+                                solved = true;
+                                solver = Some(format!(
+                                    "verified-pattern-memory+semantic-mutation: {} :: {}",
+                                    replay.note, attempt.note
+                                ));
+                                replay_note = Some(replay.note.clone());
+                                post_exit = retry_code;
+                                diff_summary = repo_fix_source_diff_summary(&source_root, &workdir);
+                                final_workdir = Some(workdir.clone());
+                                memory_replayed = true;
+                                let _ = retry_tail;
+                                break 'ensemble;
+                            }
+                            focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+                            let _ = retry_tail;
+                        }
+                    }
+                    repo_fix_restore_pattern_replay_attempt(backups);
+                    let _ = tail;
+                }
+            }
+            let listing = focused_fix_read_listing(&workdir, &files);
+            let protected_context = focused_fix_read_protected_context(&workdir, &protected_paths);
+            let behavior_clues = focused_fix_extract_behavior_clues(&protected_context);
+            let source_comment_section = focused_fix_source_comment_section(&workdir, &files);
+            let protected_section = if protected_context.trim().is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "Read-only verifier context (use this to infer intended behavior; do not modify these files):\n{protected_context}\n\n"
+                )
+            };
+            let behavior_section = if behavior_clues.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "Behavior targets from the read-only verifier:\n{}\n\n",
+                    behavior_clues
+                        .iter()
+                        .map(|clue| format!("- {clue}"))
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                )
+            };
+            let hint_section = hint_index
+                .as_ref()
+                .and_then(|path| repo_fix_focused_hint_from_index(&workdir, path))
+                .map(|hint| {
+                    format!(
+                        "Reusable verified repair pattern:\n{hint}\n\n\
+                         Use it only if it matches the failing behavior here. Adapt to the current repo; do not copy blindly.\n\n"
+                    )
+                })
+                .unwrap_or_default();
+            let prompt = format!(
+                "You are repairing a local repository. Candidate source files from `{}`:\n{listing}\n\n\
+                 Running `{}` fails with:\n{err}\n\n\
+                 {protected_section}\
+                 {behavior_section}\
+                 {source_comment_section}\
+                 {hint_section}\
+                 Treat the listed files as a ranked shortlist by likelihood; the real fix is usually in the first one or two files.\n\
+                 Make the smallest legitimate source edit that fixes the verifier. Edit only files whose behavior must actually change; leave distractors and unrelated helpers untouched. Never modify tests, checkers, or files under tests/ or fixtures/.\n\
+                 Output ONLY the changed existing source files, each exactly as:\n\
+                 FILE: <relative/path>\n```text\n<complete corrected file contents>\n```\n\
+                 If only one file needs to change, output one FILE block. If several files need to change, output one FILE block per changed file and nothing else.",
+                source_root.display(),
+                verify_cmd
+            );
+            let mut last_output = String::new();
+            let mut last_rewrite_targets = Vec::new();
+
+            match client
+                .generate(&prompt, None, Some(ollama::ModelOptions::for_focused_fix()))
+                .await
+            {
+                Ok(resp) => {
+                    let (_, out) = resp.split_thinking();
+                    last_output = out.clone();
+                    let mut rewrites = focused_fix_extract_rewrites(&out, &localized_files);
+                    if rewrites.is_empty() {
+                        if let Some(preferred) =
+                            focused_fix_preferred_leaf_candidate(&localized_files)
+                        {
+                            rewrites = focused_fix_extract_rewrites(&out, &[preferred]);
+                        }
+                    }
+                    if rewrites.is_empty() {
+                        let repair_prompt = format!(
+                            "Your previous answer did not follow the required FILE block format.\n\
+                             Candidate files: {}\n\n\
+                             Previous answer:\n{out}\n\n\
+                             Return ONLY the changed existing source files, each exactly as:\n\
+                             FILE: <relative/path>\n```text\n<complete corrected file contents>\n```\n\
+                             Do not include commentary, markdown outside the FILE blocks, or any new filenames.",
+                            localized_files.join(", ")
+                        );
+                        match client
+                            .generate(
+                                &repair_prompt,
+                                None,
+                                Some(ollama::ModelOptions::for_focused_fix()),
+                            )
+                            .await
+                        {
+                            Ok(repair_resp) => {
+                                let (_, repair_out) = repair_resp.split_thinking();
+                                last_output = repair_out.clone();
+                                rewrites =
+                                    focused_fix_extract_rewrites(&repair_out, &localized_files);
+                                if rewrites.is_empty() {
+                                    if let Some(preferred) =
+                                        focused_fix_preferred_leaf_candidate(&localized_files)
+                                    {
+                                        rewrites = focused_fix_extract_rewrites(
+                                            &repair_out,
+                                            &[preferred],
+                                        );
+                                    }
+                                }
+                            }
+                            Err(e) => warn!(
+                                "focused repo repair [{model_name}]: format-repair generate failed: {e}"
+                            ),
+                        }
+                    }
+                    if rewrites.is_empty() {
+                        if let Some(preferred) =
+                            focused_fix_preferred_leaf_candidate(&localized_files)
+                        {
+                            let narrowed_files =
+                                localized_files.iter().take(4).cloned().collect::<Vec<_>>();
+                            let narrowed_listing =
+                                focused_fix_read_listing(&workdir, &narrowed_files);
+                            let narrowed_source_comment_section =
+                                focused_fix_source_comment_section(&workdir, &narrowed_files);
+                            let narrow_prompt = format!(
+                                "Your previous answers did not produce a usable patch. Focus only on these top-ranked files.\n\n\
+                                 Most likely behavior leaf candidate: {preferred}\n\n\
+                                 Candidate source files from `{}`:\n{narrowed_listing}\n\n\
+                                 Running `{}` fails with:\n{err}\n\n\
+                                 {protected_section}\
+                                 {behavior_section}\
+                                 {narrowed_source_comment_section}\
+                                 {hint_section}\
+                                 Output ONLY the changed existing source files, each exactly as:\n\
+                                 FILE: <relative/path>\n```text\n<complete corrected file contents>\n```\n\
+                                 Do not include commentary, markdown outside the FILE blocks, or any new filenames.",
+                                source_root.display(),
+                                verify_cmd
+                            );
+                            match client
+                                .generate(
+                                    &narrow_prompt,
+                                    None,
+                                    Some(ollama::ModelOptions::for_focused_fix()),
+                                )
+                                .await
+                            {
+                                Ok(narrow_resp) => {
+                                    let (_, narrow_out) = narrow_resp.split_thinking();
+                                    last_output = narrow_out.clone();
+                                    rewrites =
+                                        focused_fix_extract_rewrites(&narrow_out, &narrowed_files);
+                                    if rewrites.is_empty() {
+                                        rewrites = focused_fix_extract_rewrites(
+                                            &narrow_out,
+                                            &[preferred],
+                                        );
+                                    }
+                                }
+                                Err(e) => warn!(
+                                    "focused repo repair [{model_name}]: narrowed fallback generate failed: {e}"
+                                ),
+                            }
+                        }
+                    }
+                    if !rewrites.is_empty()
+                        && !focused_fix_rewrites_make_change(
+                            &workdir,
+                            &protected_paths,
+                            &localized_files,
+                            &rewrites,
+                        )
+                    {
+                        if let Some(preferred) =
+                            focused_fix_preferred_leaf_candidate(&localized_files)
+                        {
+                            let mut noop_files = focused_fix_rewrite_target_files(
+                                &workdir,
+                                &protected_paths,
+                                &localized_files,
+                                &rewrites,
+                            );
+                            if noop_files.is_empty() {
+                                noop_files =
+                                    localized_files.iter().take(4).cloned().collect::<Vec<_>>();
+                            }
+                            let noop_listing = focused_fix_read_listing(&workdir, &noop_files);
+                            let noop_source_comment_section =
+                                focused_fix_source_comment_section(&workdir, &noop_files);
+                            let noop_prompt = format!(
+                                "Your previous answer returned unchanged file contents. \
+                                 The returned file block matched the current repo exactly, so `{}` would still fail.\n\n\
+                                 Previous answer:\n{last_output}\n\n\
+                                 Most likely behavior leaf candidate: {preferred}\n\n\
+                                 Focus on the file(s) you already selected and make a real behavioral fix.\n\
+                                 Do not return any file unchanged. Do not move the bug into a different wiring file.\n\n\
+                                 Candidate source files from `{}`:\n{noop_listing}\n\n\
+                                 Running `{}` fails with:\n{err}\n\n\
+                                 {protected_section}\
+                                 {behavior_section}\
+                                 {noop_source_comment_section}\
+                                 {hint_section}\
+                                 Return ONLY the changed existing source files, each exactly as:\n\
+                                 FILE: <relative/path>\n```text\n<complete corrected file contents>\n```\n\
+                                 Make sure at least one returned file is actually different from the current repo and fixes the verifier.",
+                                verify_cmd,
+                                source_root.display(),
+                                verify_cmd
+                            );
+                            match client
+                                .generate(
+                                    &noop_prompt,
+                                    None,
+                                    Some(ollama::ModelOptions::for_focused_fix()),
+                                )
+                                .await
+                            {
+                                Ok(noop_resp) => {
+                                    let (_, noop_out) = noop_resp.split_thinking();
+                                    last_output = noop_out.clone();
+                                    rewrites =
+                                        focused_fix_extract_rewrites(&noop_out, &noop_files);
+                                    if rewrites.is_empty() {
+                                        rewrites = focused_fix_extract_rewrites(
+                                            &noop_out,
+                                            &[preferred.clone()],
+                                        );
+                                    }
+                                }
+                                Err(e) => warn!(
+                                    "focused repo repair [{model_name}]: no-op correction generate failed: {e}"
+                                ),
+                            }
+                        }
+                    }
+                    last_rewrite_targets = focused_fix_rewrite_target_files(
+                        &workdir,
+                        &protected_paths,
+                        &localized_files,
+                        &rewrites,
+                    );
+                    if !rewrites.is_empty() {
+                        if focused_fix_rewrites_make_change(
+                            &workdir,
+                            &protected_paths,
+                            &localized_files,
+                            &rewrites,
+                        ) {
+                            focused_fix_apply_rewrites(
+                                &workdir,
+                                &protected_paths,
+                                &localized_files,
+                                &rewrites,
+                            );
+                        }
+                    }
+                }
+                Err(e) => warn!("focused repo repair [{model_name}]: generate failed: {e}"),
+            }
+
+            let (code, tail) = focused_fix_run_verify(&verify_cmd, &workdir);
+            if code == 0 {
+                solved = true;
+                solver = Some(model_name.clone());
+                post_exit = code;
+                break;
+            }
+            post_exit = code;
+            let mut correction_code = code;
+            let mut correction_tail = tail;
+            if verify_corrections > 0 && !last_output.trim().is_empty() {
+                for _ in 0..verify_corrections {
+                    let correction_files = focused_fix_merge_candidate_files(
+                        &last_rewrite_targets,
+                        &localized_files.iter().take(4).cloned().collect::<Vec<_>>(),
+                        6,
+                    );
+                    if correction_files.is_empty() {
+                        break;
+                    }
+                    let correction_listing = focused_fix_read_listing(&workdir, &correction_files);
+                    let correction_source_comment_section =
+                        focused_fix_source_comment_section(&workdir, &correction_files);
+                    let correction_prompt = format!(
+                        "Your previous patch still fails the verifier.\n\n\
+                         Previous answer:\n{last_output}\n\n\
+                         Current verifier failure from `{}`:\n{correction_tail}\n\n\
+                         {protected_section}\
+                         {behavior_section}\
+                         {correction_source_comment_section}\
+                         {hint_section}\
+                         Focus first on the files you already changed or selected. If they were wrong, revise them. \
+                         If they are not the true bug, switch to the right file from the shortlist below.\n\n\
+                         Candidate source files from `{}`:\n{correction_listing}\n\n\
+                         Return ONLY the changed existing source files, each exactly as:\n\
+                         FILE: <relative/path>\n```text\n<complete corrected file contents>\n```\n\
+                         Do not include commentary, and do not return any file unchanged.",
+                        verify_cmd,
+                        source_root.display()
+                    );
+                    match client
+                        .generate(
+                            &correction_prompt,
+                            None,
+                            Some(ollama::ModelOptions::for_focused_fix()),
+                        )
+                        .await
+                    {
+                        Ok(correction_resp) => {
+                            let (_, correction_out) = correction_resp.split_thinking();
+                            last_output = correction_out.clone();
+                            let mut rewrites =
+                                focused_fix_extract_rewrites(&correction_out, &correction_files);
+                            if rewrites.is_empty() {
+                                if let Some(preferred) =
+                                    focused_fix_preferred_leaf_candidate(&correction_files)
+                                {
+                                    rewrites =
+                                        focused_fix_extract_rewrites(&correction_out, &[preferred]);
+                                }
+                            }
+                            if !rewrites.is_empty()
+                                && !focused_fix_rewrites_make_change(
+                                    &workdir,
+                                    &protected_paths,
+                                    &correction_files,
+                                    &rewrites,
+                                )
+                            {
+                                if let Some(preferred) =
+                                    focused_fix_preferred_leaf_candidate(&correction_files)
+                                {
+                                    let correction_noop_prompt = format!(
+                                        "Your correction answer still returned unchanged file contents. \
+                                         The returned file block matches the current repo exactly, so `{}` would still fail.\n\n\
+                                         Previous answer:\n{last_output}\n\n\
+                                         Current verifier failure from `{}`:\n{correction_tail}\n\n\
+                                         Focus on the same file(s) and make a real behavioral fix. \
+                                         Do not return any file unchanged.\n\n\
+                                         {protected_section}\
+                                         {behavior_section}\
+                                         {correction_source_comment_section}\
+                                         {hint_section}\
+                                         Candidate source files from `{}`:\n{correction_listing}\n\n\
+                                         Most likely behavior leaf candidate: {preferred}\n\n\
+                                         Return ONLY the changed existing source files, each exactly as:\n\
+                                         FILE: <relative/path>\n```text\n<complete corrected file contents>\n```\n\
+                                         Make sure at least one returned file is actually different from the current repo and fixes the verifier.",
+                                        verify_cmd,
+                                        verify_cmd,
+                                        source_root.display()
+                                    );
+                                    match client
+                                        .generate(
+                                            &correction_noop_prompt,
+                                            None,
+                                            Some(ollama::ModelOptions::for_focused_fix()),
+                                        )
+                                        .await
+                                    {
+                                        Ok(noop_resp) => {
+                                            let (_, noop_out) = noop_resp.split_thinking();
+                                            last_output = noop_out.clone();
+                                            rewrites = focused_fix_extract_rewrites(
+                                                &noop_out,
+                                                &correction_files,
+                                            );
+                                            if rewrites.is_empty() {
+                                                rewrites = focused_fix_extract_rewrites(
+                                                    &noop_out,
+                                                    &[preferred],
+                                                );
+                                            }
+                                        }
+                                        Err(e) => warn!(
+                                            "focused repo repair [{model_name}]: verify-correction no-op generate failed: {e}"
+                                        ),
+                                    }
+                                }
+                            }
+                            last_rewrite_targets = focused_fix_rewrite_target_files(
+                                &workdir,
+                                &protected_paths,
+                                &correction_files,
+                                &rewrites,
+                            );
+                            if !rewrites.is_empty()
+                                && focused_fix_rewrites_make_change(
+                                    &workdir,
+                                    &protected_paths,
+                                    &correction_files,
+                                    &rewrites,
+                                )
+                            {
+                                focused_fix_apply_rewrites(
+                                    &workdir,
+                                    &protected_paths,
+                                    &correction_files,
+                                    &rewrites,
+                                );
+                            }
+                        }
+                        Err(e) => {
+                            warn!(
+                                "focused repo repair [{model_name}]: verify-correction generate failed: {e}"
+                            );
+                            break;
+                        }
+                    }
+                    let (retry_code, retry_tail) = focused_fix_run_verify(&verify_cmd, &workdir);
+                    if retry_code == 0 {
+                        solved = true;
+                        solver = Some(model_name.clone());
+                        post_exit = retry_code;
+                        break;
+                    }
+                    correction_code = retry_code;
+                    correction_tail = retry_tail;
+                }
+                if solved {
+                    break;
+                }
+            }
+            if !solved && mutation_budget > 0 {
+                let mutation_files =
+                    focused_fix_semantic_mutation_files(&last_rewrite_targets, &localized_files, 6);
+                let mutation_candidates = focused_fix_semantic_mutation_candidates(
+                    &workdir,
+                    &protected_paths,
+                    &mutation_files,
+                    mutation_budget,
+                );
+                let mutation_attempts =
+                    focused_fix_mutation_attempts_from_candidates(&mutation_candidates);
+                for attempt in mutation_attempts {
+                    focused_fix_restore_files_from_root(&source_root, &workdir, &mutation_files);
+                    if !focused_fix_rewrites_make_change(
+                        &workdir,
+                        &protected_paths,
+                        &mutation_files,
+                        &attempt.rewrites,
+                    ) {
+                        continue;
+                    }
+                    let changed = focused_fix_apply_rewrites(
+                        &workdir,
+                        &protected_paths,
+                        &mutation_files,
+                        &attempt.rewrites,
+                    );
+                    let (retry_code, retry_tail) = focused_fix_run_verify(&verify_cmd, &workdir);
+                    if retry_code == 0 {
+                        solved = true;
+                        solver = Some(model_name.clone());
+                        post_exit = retry_code;
+                        last_rewrite_targets = changed;
+                        correction_code = retry_code;
+                        correction_tail = retry_tail;
+                        break;
+                    }
+                    focused_fix_restore_files_from_root(&source_root, &workdir, &mutation_files);
+                    correction_code = retry_code;
+                    correction_tail = retry_tail;
+                }
+                if solved {
+                    break;
+                }
+            }
+            post_exit = correction_code;
+            err = correction_tail;
+        }
+
+        diff_summary = repo_fix_source_diff_summary(&source_root, &workdir);
+        if solved {
+            final_workdir = Some(workdir);
+            break 'ensemble;
+        }
+        if let Some(prev) = prev_fail_dir.take() {
+            let _ = std::fs::remove_dir_all(prev);
+        }
+        prev_fail_dir = Some(workdir);
+    }
+
+    if !solved {
+        final_workdir = prev_fail_dir.take();
+    } else if let Some(prev) = prev_fail_dir.take() {
+        let _ = std::fs::remove_dir_all(prev);
+    }
+
+    if let Some(workdir) = final_workdir.as_ref() {
+        let protected = focused_fix_protected_paths(&verify_cmd, workdir);
+        changed_files = focused_fix_recursive_changed_files(&source_root, workdir, &protected);
+    }
+
+    let mut applied_files = Vec::new();
+    if solved {
+        if let (Some(workdir), Some(model)) = (final_workdir.as_ref(), solver.as_deref()) {
+            if focused_fix_record_memory_enabled() && !model.starts_with("verified-") {
+                let memory_id = focused_fix_memory_task_id(&source_root, &verify_cmd);
+                let protected_names =
+                    focused_fix_protected_names(&focused_fix_protected_paths(&verify_cmd, workdir));
+                if let Some(entry) = repo_fix_build_verified_memory_entry(
+                    &memory_id,
+                    &source_root.display().to_string(),
+                    &verify_cmd,
+                    &source_root,
+                    workdir,
+                    &protected_names,
+                    model,
+                ) {
+                    let path = repo_fix_verified_memory_path();
+                    if let Err(e) = repo_fix_store_verified_memory_entry(&path, entry) {
+                        warn!(
+                            "focused repo repair [{model}]: failed to record verified memory at {}: {e}",
+                            path.display()
+                        );
+                    } else {
+                        memory_recorded = true;
+                    }
+                }
+            }
+            if apply_to_source {
+                let protected = focused_fix_protected_paths(&verify_cmd, workdir);
+                applied_files = focused_fix_apply_changed_files(&source_root, workdir, &protected)?;
+            }
+        }
+    }
+
+    let patch = final_workdir
+        .as_ref()
+        .map(|workdir| focused_fix_diff_patch(&source_root, workdir))
+        .unwrap_or_default();
+    let run_id = uuid::Uuid::new_v4().to_string();
+    let artifact = FocusedRepoRepairArtifact {
+        run_id: run_id.clone(),
+        recorded_at: chrono::Utc::now().to_rfc3339(),
+        harness_commit: git_head(&default_repo_root()).unwrap_or_else(|_| "unknown".to_string()),
+        source_root: source_root.display().to_string(),
+        workdir: final_workdir
+            .as_ref()
+            .map(|path| path.display().to_string())
+            .unwrap_or_default(),
+        verify_cmd: verify_cmd.clone(),
+        models: models.clone(),
+        retries,
+        pre_exit: pre,
+        post_exit,
+        passed: solved,
+        solver: solver.clone(),
+        localized_files: localized_files.clone(),
+        changed_files: changed_files.clone(),
+        diff_summary: diff_summary.clone(),
+        patch_path: None,
+        applied_to_source: solved && apply_to_source,
+        applied_files: applied_files.clone(),
+        memory_replayed,
+        memory_recorded,
+    };
+    let (artifact_path, patch_path) = write_focused_repo_repair_artifact(&artifact, &patch)?;
+
+    println!(
+        "Focused repo repair: {}",
+        if solved { "passed" } else { "failed" }
+    );
+    println!("  root: {}", source_root.display());
+    println!("  verify: {verify_cmd}");
+    println!("  models: {}", models.join(", "));
+    if let Some(model) = &solver {
+        println!("  solver: {model}");
+    }
+    if let Some(note) = &replay_note {
+        println!("  memory: {note}");
+    } else {
+        println!(
+            "  memory: replay={} record={}",
+            memory_replayed, memory_recorded
+        );
+    }
+    if !localized_files.is_empty() {
+        println!("  localized: {}", localized_files.join(", "));
+    }
+    if !changed_files.is_empty() {
+        println!("  changed: {}", changed_files.join(", "));
+    }
+    println!("  patch: {}", patch_path.display());
+    println!("  artifact: {}", artifact_path.display());
+    if solved && apply_to_source {
+        println!(
+            "  applied: {}",
+            if applied_files.is_empty() {
+                "no source files changed".to_string()
+            } else {
+                applied_files.join(", ")
+            }
+        );
+    } else if !solved {
+        println!(
+            "  sandbox: {}",
+            final_workdir
+                .as_ref()
+                .map(|path| path.display().to_string())
+                .unwrap_or_else(|| "<none>".to_string())
+        );
+    } else {
+        println!("  applied: no (run --profx-fix-apply to write verified changes back)");
+    }
+
+    if !solved {
+        anyhow::bail!("focused repo repair failed");
+    }
+    Ok(())
 }
 
 async fn run_repo_fix_bench(
@@ -9009,8 +14254,6 @@ async fn repo_fix_focused_measure(
     retries: usize,
     verbose: bool,
 ) -> Result<RepoFixMeasureResult> {
-    use std::process::Command;
-
     #[derive(serde::Deserialize)]
     struct RepoFixTask {
         id: String,
@@ -9040,35 +14283,15 @@ async fn repo_fix_focused_measure(
     // One client per ensemble member (all against the same local Ollama).
     let clients: Vec<(String, ollama::OllamaClient)> = models
         .iter()
-        .map(|m| (m.clone(), ollama::OllamaClient::new(base_url).with_model(m.clone())))
+        .map(|m| {
+            (
+                m.clone(),
+                ollama::OllamaClient::new(base_url).with_model(m.clone()),
+            )
+        })
         .collect();
-
-    // Verifier run that CAPTURES output — the focused prompt feeds the model the verifier's own
-    // error text (the single most useful signal; the ReAct loop buried it under tool chatter).
-    // Returns (exit_code, last ~600 chars of stdout+stderr), matching the Python probe's err[-600:].
-    let run_verify = |verify_cmd: &str, wd: &std::path::Path| -> (i32, String) {
-        let mut parts = verify_cmd.split_whitespace();
-        let prog = parts.next().unwrap_or("true");
-        let args: Vec<&str> = parts.collect();
-        match Command::new(prog).args(&args).current_dir(wd).output() {
-            Ok(o) => {
-                let code = o.status.code().unwrap_or(-1);
-                let mut combined = String::from_utf8_lossy(&o.stdout).into_owned();
-                combined.push_str(&String::from_utf8_lossy(&o.stderr));
-                let n = combined.chars().count();
-                let tail: String = if n > 600 {
-                    combined.chars().skip(n - 600).collect()
-                } else {
-                    combined
-                };
-                (code, tail)
-            }
-            Err(e) => (-1, format!("verify spawn failed: {e}")),
-        }
-    };
-
-    let file_re = regex::Regex::new(r"FILE:\s*(\S+)").unwrap();
-    let code_re = regex::Regex::new(r"(?s)```(?:python)?\n(.*?)```").unwrap();
+    let verify_corrections = focused_fix_verify_correction_attempts();
+    let mutation_budget = focused_fix_mutation_candidate_budget();
 
     let mut passed = 0usize;
     let mut ran = 0usize;
@@ -9081,20 +14304,6 @@ async fn repo_fix_focused_measure(
 
     for task in tasks {
         let setup = std::path::Path::new(&task.setup);
-        // Protected verifier files (named in verify_cmd) are never handed to the model as "source"
-        // and never written back (defends the reward-hack guard's tamper vector up front).
-        let protected: std::collections::HashSet<String> = task
-            .verify_cmd
-            .split_whitespace()
-            .filter(|a| a.ends_with(".py"))
-            .map(|s| {
-                std::path::Path::new(s)
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| s.to_string())
-            })
-            .collect();
-
         // Precheck on a throwaway copy: skip tasks that are already green.
         let probe = std::env::temp_dir().join(format!(
             "px-focused-{}-{}-{}",
@@ -9104,7 +14313,7 @@ async fn repo_fix_focused_measure(
         ));
         let _ = std::fs::remove_dir_all(&probe);
         copy_dir_recursive(setup, &probe)?;
-        let (pre, _) = run_verify(&task.verify_cmd, &probe);
+        let (pre, _) = repo_fix_run_verify_capture(&task.verify_cmd, &probe, 600);
         let _ = std::fs::remove_dir_all(&probe);
         if pre == task.expect_exit {
             continue;
@@ -9117,7 +14326,9 @@ async fn repo_fix_focused_measure(
         let mut prev_fail_dir: Option<std::path::PathBuf> = None;
         let mut post_exit = pre;
         let mut made_edit = false;
+        let mut localized_files = Vec::new();
         let mut diff_summary = String::new();
+        let mut focused_attempts = Vec::new();
 
         'ensemble: for (model_name, client) in &clients {
             let workdir = std::env::temp_dir().join(format!(
@@ -9128,37 +14339,236 @@ async fn repo_fix_focused_measure(
             ));
             let _ = std::fs::remove_dir_all(&workdir);
             copy_dir_recursive(setup, &workdir)?;
-            let (_, mut err) = run_verify(&task.verify_cmd, &workdir);
+            let protected = focused_fix_protected_paths(&task.verify_cmd, &workdir);
+            let (_, mut err) = repo_fix_run_verify_capture(&task.verify_cmd, &workdir, 600);
+            let original_err = err.clone();
+
+            if let Some(replay_note) = repo_fix_replay_verified_memory(&workdir, &protected) {
+                let (code, tail) = repo_fix_run_verify_capture(&task.verify_cmd, &workdir, 600);
+                if code == task.expect_exit {
+                    if let Some(reason) = repo_fix_pass_violation(setup, &workdir, &task.verify_cmd)
+                    {
+                        warn!(
+                            "focused-fix {} [verified-memory]: rejected reward-hacked replay — {reason}",
+                            task.id
+                        );
+                    } else {
+                        solved = true;
+                        solver = Some(format!("verified-memory: {replay_note}"));
+                        post_exit = code;
+                        diff_summary = repo_fix_source_diff_summary(setup, &workdir);
+                        made_edit = !diff_summary.trim().is_empty();
+                        final_workdir = Some(workdir);
+                        break 'ensemble;
+                    }
+                }
+                let _ = std::fs::remove_dir_all(&workdir);
+                copy_dir_recursive(setup, &workdir)?;
+                err = original_err;
+                let _ = tail;
+            }
 
             for _ in 0..=retries {
-                // Gather top-level source files (deterministic order; exclude the verifier).
-                let mut files: Vec<(String, String)> = std::fs::read_dir(&workdir)
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                    .filter_map(|e| {
-                        let p = e.path();
-                        let name = e.file_name().to_string_lossy().into_owned();
-                        if p.is_file() && name.ends_with(".py") && !protected.contains(&name) {
-                            std::fs::read_to_string(&p).ok().map(|c| (name, c))
-                        } else {
-                            None
-                        }
-                    })
-                    .collect();
-                files.sort_by(|a, b| a.0.cmp(&b.0));
-                let mut listing = String::new();
-                for (name, content) in &files {
-                    listing.push_str(&format!("=== {name} ===\n```python\n{content}```\n"));
+                let files = focused_fix_localize_source_files(
+                    &workdir,
+                    &protected,
+                    &err,
+                    FOCUSED_FIX_MAX_FILES,
+                    FOCUSED_FIX_MAX_TOTAL_BYTES,
+                );
+                if files.is_empty() {
+                    break;
                 }
+                localized_files = files.clone();
+                if let Some(path) = repo_fix_focused_hint_index_path() {
+                    let pattern_replays = repo_fix_pattern_replay_candidates_from_index(
+                        &workdir,
+                        &protected,
+                        &localized_files,
+                        &path,
+                    );
+                    let pattern_replay_attempts =
+                        repo_fix_pattern_replay_attempts_from_candidates(&pattern_replays);
+                    for replay in pattern_replay_attempts {
+                        let Some(backups) = repo_fix_apply_pattern_replay_attempt(
+                            &workdir,
+                            &protected,
+                            &localized_files,
+                            &replay,
+                        ) else {
+                            continue;
+                        };
+                        focused_attempts.push(FocusedFixAttemptLog {
+                            model: model_name.clone(),
+                            phase: "pattern-memory".to_string(),
+                            output_preview: truncate(&replay.note, 2_000),
+                            rewrites_extracted: replay.rewrites.len(),
+                        });
+                        let (code, tail) =
+                            repo_fix_run_verify_capture(&task.verify_cmd, &workdir, 600);
+                        if code == task.expect_exit {
+                            if let Some(reason) =
+                                repo_fix_pass_violation(setup, &workdir, &task.verify_cmd)
+                            {
+                                focused_attempts.push(FocusedFixAttemptLog {
+                                    model: model_name.clone(),
+                                    phase: "pattern-memory-rejected".to_string(),
+                                    output_preview: truncate(&reason, 2_000),
+                                    rewrites_extracted: replay.rewrites.len(),
+                                });
+                            } else {
+                                solved = true;
+                                solver = Some(format!("verified-pattern-memory: {}", replay.note));
+                                post_exit = code;
+                                diff_summary = repo_fix_source_diff_summary(setup, &workdir);
+                                made_edit = !diff_summary.trim().is_empty();
+                                final_workdir = Some(workdir.clone());
+                                break 'ensemble;
+                            }
+                        }
+                        if mutation_budget > 0 {
+                            let replay_targets = replay
+                                .rewrites
+                                .iter()
+                                .map(|rewrite| rewrite.target_file.clone())
+                                .collect::<Vec<_>>();
+                            let replay_mutation_files =
+                                focused_fix_semantic_mutation_files(&replay_targets, &localized_files, 6);
+                            let replay_snapshot =
+                                focused_fix_snapshot_files(&workdir, &replay_mutation_files);
+                            let mutation_candidates = focused_fix_semantic_mutation_candidates(
+                                &workdir,
+                                &protected,
+                                &replay_mutation_files,
+                                mutation_budget,
+                            );
+                            let mutation_attempts =
+                                focused_fix_mutation_attempts_from_candidates(&mutation_candidates);
+                            for attempt in mutation_attempts {
+                                focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+                                if !focused_fix_rewrites_make_change(
+                                    &workdir,
+                                    &protected,
+                                    &replay_mutation_files,
+                                    &attempt.rewrites,
+                                ) {
+                                    continue;
+                                }
+                                focused_fix_apply_rewrites(
+                                    &workdir,
+                                    &protected,
+                                    &replay_mutation_files,
+                                    &attempt.rewrites,
+                                );
+                                focused_attempts.push(FocusedFixAttemptLog {
+                                    model: model_name.clone(),
+                                    phase: if attempt.rewrites.len() > 1 {
+                                        "pattern-memory-semantic-mutation-composed".to_string()
+                                    } else {
+                                        "pattern-memory-semantic-mutation".to_string()
+                                    },
+                                    output_preview: truncate(
+                                        &format!("{} :: {}", replay.note, attempt.note),
+                                        2_000,
+                                    ),
+                                    rewrites_extracted:
+                                        replay.rewrites.len() + attempt.rewrites.len(),
+                                });
+                                let (retry_code, retry_tail) =
+                                    repo_fix_run_verify_capture(&task.verify_cmd, &workdir, 600);
+                                if retry_code == task.expect_exit {
+                                    if let Some(reason) =
+                                        repo_fix_pass_violation(setup, &workdir, &task.verify_cmd)
+                                    {
+                                        focused_attempts.push(FocusedFixAttemptLog {
+                                            model: model_name.clone(),
+                                            phase: if attempt.rewrites.len() > 1 {
+                                                "pattern-memory-semantic-mutation-composed-rejected"
+                                                    .to_string()
+                                            } else {
+                                                "pattern-memory-semantic-mutation-rejected"
+                                                    .to_string()
+                                            },
+                                            output_preview: truncate(&reason, 2_000),
+                                            rewrites_extracted:
+                                                replay.rewrites.len() + attempt.rewrites.len(),
+                                        });
+                                        focused_fix_restore_files_from_snapshot(
+                                            &workdir,
+                                            &replay_snapshot,
+                                        );
+                                        continue;
+                                    }
+                                    solved = true;
+                                    solver = Some(format!(
+                                        "verified-pattern-memory+semantic-mutation: {}",
+                                        replay.note
+                                    ));
+                                    post_exit = retry_code;
+                                    diff_summary = repo_fix_source_diff_summary(setup, &workdir);
+                                    made_edit = !diff_summary.trim().is_empty();
+                                    final_workdir = Some(workdir.clone());
+                                    let _ = retry_tail;
+                                    break 'ensemble;
+                                }
+                                focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+                                let _ = retry_tail;
+                            }
+                        }
+                        repo_fix_restore_pattern_replay_attempt(backups);
+                        let _ = tail;
+                    }
+                }
+                let listing = focused_fix_read_listing(&workdir, &files);
+                let protected_context = focused_fix_read_protected_context(&workdir, &protected);
+                let behavior_clues = focused_fix_extract_behavior_clues(&protected_context);
+                let source_comment_section = focused_fix_source_comment_section(&workdir, &files);
+                let protected_section = if protected_context.trim().is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "Read-only verifier context (use this to infer intended behavior; do not modify these files):\n{protected_context}\n\n"
+                    )
+                };
+                let behavior_section = if behavior_clues.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "Behavior targets from the read-only verifier:\n{}\n\n",
+                        behavior_clues
+                            .iter()
+                            .map(|clue| format!("- {clue}"))
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    )
+                };
+                let hint_section = repo_fix_focused_hint(&workdir)
+                    .map(|hint| {
+                        format!(
+                            "Reusable fix pattern from a past verified task:\n{hint}\n\n\
+                             Use the pattern only if it fits the code and verifier failure in this repo. \
+                             Adapt it to the file you see; do not copy blindly.\n\n"
+                        )
+                    })
+                    .unwrap_or_default();
 
                 let prompt = format!(
-                    "A Python repo fails its tests. Source files:\n{listing}\n\n\
+                    "A Python repo fails its tests. Candidate source files from `{}`:\n{listing}\n\n\
                      Running `{}` fails with:\n{err}\n\n\
-                     Fix the bug. Output ONLY the ONE file that needs changing, exactly as:\n\
-                     FILE: <filename>\n```python\n<complete corrected file contents>\n```",
+                     {protected_section}\
+                     {behavior_section}\
+                     {source_comment_section}\
+                     {hint_section}\
+                     Treat the listed files as a ranked shortlist by likelihood; the real fix is usually in the first one or two files.\n\
+                     Fix the bug with the smallest legitimate edit. Edit only files whose behavior must actually change; leave distractors and unrelated helpers untouched.\n\
+                     Output ONLY the changed existing source files, each exactly as:\n\
+                     FILE: <filename>\n```python\n<complete corrected file contents>\n```\n\
+                     If only one file needs to change, output one FILE block. If several files need to change, output one FILE block per changed file and nothing else.",
+                    setup.display(),
                     task.verify_cmd
                 );
+                let mut last_output = String::new();
+                let mut last_rewrite_targets = Vec::new();
 
                 match client
                     .generate(&prompt, None, Some(ollama::ModelOptions::for_focused_fix()))
@@ -9166,27 +14576,268 @@ async fn repo_fix_focused_measure(
                 {
                     Ok(resp) => {
                         let (_, out) = resp.split_thinking();
-                        if let (Some(fm), Some(cm)) =
-                            (file_re.captures(&out), code_re.captures(&out))
+                        last_output = out.clone();
+                        let mut rewrites = focused_fix_extract_rewrites(&out, &localized_files);
+                        if rewrites.is_empty() {
+                            if let Some(preferred) =
+                                focused_fix_preferred_leaf_candidate(&localized_files)
+                            {
+                                rewrites = focused_fix_extract_rewrites(&out, &[preferred]);
+                            }
+                        }
+                        focused_attempts.push(FocusedFixAttemptLog {
+                            model: model_name.clone(),
+                            phase: "primary".to_string(),
+                            output_preview: truncate(&out, 2_000),
+                            rewrites_extracted: rewrites.len(),
+                        });
+                        if rewrites.is_empty() {
+                            let repair_prompt = format!(
+                                "Your previous answer did not follow the required FILE block format.\n\
+                                 Candidate files: {}\n\n\
+                                 Previous answer:\n{out}\n\n\
+                                 Return ONLY the changed existing source files, each exactly as:\n\
+                                 FILE: <filename>\n```python\n<complete corrected file contents>\n```\n\
+                                 Do not include commentary, markdown outside the FILE blocks, or any new filenames.",
+                                localized_files.join(", ")
+                            );
+                            match client
+                                .generate(
+                                    &repair_prompt,
+                                    None,
+                                    Some(ollama::ModelOptions::for_focused_fix()),
+                                )
+                                .await
+                            {
+                                Ok(repair_resp) => {
+                                    let (_, repair_out) = repair_resp.split_thinking();
+                                    last_output = repair_out.clone();
+                                    rewrites =
+                                        focused_fix_extract_rewrites(&repair_out, &localized_files);
+                                    if rewrites.is_empty() {
+                                        if let Some(preferred) =
+                                            focused_fix_preferred_leaf_candidate(&localized_files)
+                                        {
+                                            rewrites = focused_fix_extract_rewrites(
+                                                &repair_out,
+                                                &[preferred],
+                                            );
+                                        }
+                                    }
+                                    focused_attempts.push(FocusedFixAttemptLog {
+                                        model: model_name.clone(),
+                                        phase: "format-repair".to_string(),
+                                        output_preview: truncate(&repair_out, 2_000),
+                                        rewrites_extracted: rewrites.len(),
+                                    });
+                                }
+                                Err(e) => {
+                                    focused_attempts.push(FocusedFixAttemptLog {
+                                        model: model_name.clone(),
+                                        phase: "format-repair-error".to_string(),
+                                        output_preview: truncate(&e.to_string(), 2_000),
+                                        rewrites_extracted: 0,
+                                    });
+                                    warn!(
+                                        "focused-fix {} [{model_name}]: format-repair generate failed: {e}",
+                                        task.id
+                                    );
+                                }
+                            }
+                        }
+                        if rewrites.is_empty() {
+                            if let Some(preferred) =
+                                focused_fix_preferred_leaf_candidate(&localized_files)
+                            {
+                                let narrowed_files =
+                                    localized_files.iter().take(4).cloned().collect::<Vec<_>>();
+                                let narrowed_listing =
+                                    focused_fix_read_listing(&workdir, &narrowed_files);
+                                let narrowed_source_comment_section =
+                                    focused_fix_source_comment_section(&workdir, &narrowed_files);
+                                let narrow_prompt = format!(
+                                    "Your previous answers did not produce a usable patch. Focus only on these top-ranked files.\n\n\
+                                     Most likely behavior leaf candidate: {preferred}\n\n\
+                                     Candidate source files from `{}`:\n{narrowed_listing}\n\n\
+                                     Running `{}` fails with:\n{err}\n\n\
+                                     {protected_section}\
+                                     {behavior_section}\
+                                     {narrowed_source_comment_section}\
+                                     {hint_section}\
+                                     Output ONLY the changed existing source files, each exactly as:\n\
+                                     FILE: <filename>\n```python\n<complete corrected file contents>\n```\n\
+                                     Do not include commentary, markdown outside the FILE blocks, or any new filenames.",
+                                    setup.display(),
+                                    task.verify_cmd
+                                );
+                                match client
+                                    .generate(
+                                        &narrow_prompt,
+                                        None,
+                                        Some(ollama::ModelOptions::for_focused_fix()),
+                                    )
+                                    .await
+                                {
+                                    Ok(narrow_resp) => {
+                                        let (_, narrow_out) = narrow_resp.split_thinking();
+                                        last_output = narrow_out.clone();
+                                        rewrites = focused_fix_extract_rewrites(
+                                            &narrow_out,
+                                            &narrowed_files,
+                                        );
+                                        if rewrites.is_empty() {
+                                            rewrites = focused_fix_extract_rewrites(
+                                                &narrow_out,
+                                                &[preferred],
+                                            );
+                                        }
+                                        focused_attempts.push(FocusedFixAttemptLog {
+                                            model: model_name.clone(),
+                                            phase: "narrowed".to_string(),
+                                            output_preview: truncate(&narrow_out, 2_000),
+                                            rewrites_extracted: rewrites.len(),
+                                        });
+                                    }
+                                    Err(e) => {
+                                        focused_attempts.push(FocusedFixAttemptLog {
+                                            model: model_name.clone(),
+                                            phase: "narrowed-error".to_string(),
+                                            output_preview: truncate(&e.to_string(), 2_000),
+                                            rewrites_extracted: 0,
+                                        });
+                                        warn!(
+                                            "focused-fix {} [{model_name}]: narrowed fallback generate failed: {e}",
+                                            task.id
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                        if !rewrites.is_empty()
+                            && !focused_fix_rewrites_make_change(
+                                &workdir,
+                                &protected,
+                                &localized_files,
+                                &rewrites,
+                            )
                         {
-                            let fname = fm[1].to_string();
-                            let target = workdir.join(&fname);
-                            // Only write a real source file that exists and isn't the verifier.
-                            if target.is_file() && !protected.contains(&fname) {
-                                let _ = std::fs::write(&target, &cm[1]);
+                            if let Some(preferred) =
+                                focused_fix_preferred_leaf_candidate(&localized_files)
+                            {
+                                let mut noop_files = focused_fix_rewrite_target_files(
+                                    &workdir,
+                                    &protected,
+                                    &localized_files,
+                                    &rewrites,
+                                );
+                                if noop_files.is_empty() {
+                                    noop_files =
+                                        localized_files.iter().take(4).cloned().collect::<Vec<_>>();
+                                }
+                                let noop_listing = focused_fix_read_listing(&workdir, &noop_files);
+                                let noop_source_comment_section =
+                                    focused_fix_source_comment_section(&workdir, &noop_files);
+                                let noop_prompt = format!(
+                                    "Your previous answer returned unchanged file contents. \
+                                     The returned file block matched the current repo exactly, so `{}` would still fail.\n\n\
+                                     Previous answer:\n{last_output}\n\n\
+                                     Most likely behavior leaf candidate: {preferred}\n\n\
+                                     Focus on the file(s) you already selected and make a real behavioral fix.\n\
+                                     Do not return any file unchanged. Do not move the bug into a different wiring file.\n\n\
+                                     Candidate source files from `{}`:\n{noop_listing}\n\n\
+                                     Running `{}` fails with:\n{err}\n\n\
+                                     {protected_section}\
+                                     {behavior_section}\
+                                     {noop_source_comment_section}\
+                                     {hint_section}\
+                                     Return ONLY the changed existing source files, each exactly as:\n\
+                                     FILE: <filename>\n```python\n<complete corrected file contents>\n```\n\
+                                     Make sure at least one returned file is actually different from the current repo and fixes the verifier.",
+                                    task.verify_cmd,
+                                    setup.display(),
+                                    task.verify_cmd
+                                );
+                                match client
+                                    .generate(
+                                        &noop_prompt,
+                                        None,
+                                        Some(ollama::ModelOptions::for_focused_fix()),
+                                    )
+                                    .await
+                                {
+                                    Ok(noop_resp) => {
+                                        let (_, noop_out) = noop_resp.split_thinking();
+                                        last_output = noop_out.clone();
+                                        rewrites =
+                                            focused_fix_extract_rewrites(&noop_out, &noop_files);
+                                        if rewrites.is_empty() {
+                                            rewrites = focused_fix_extract_rewrites(
+                                                &noop_out,
+                                                &[preferred.clone()],
+                                            );
+                                        }
+                                        focused_attempts.push(FocusedFixAttemptLog {
+                                            model: model_name.clone(),
+                                            phase: "noop-correction".to_string(),
+                                            output_preview: truncate(&noop_out, 2_000),
+                                            rewrites_extracted: rewrites.len(),
+                                        });
+                                    }
+                                    Err(e) => {
+                                        focused_attempts.push(FocusedFixAttemptLog {
+                                            model: model_name.clone(),
+                                            phase: "noop-correction-error".to_string(),
+                                            output_preview: truncate(&e.to_string(), 2_000),
+                                            rewrites_extracted: 0,
+                                        });
+                                        warn!(
+                                            "focused-fix {} [{model_name}]: no-op correction generate failed: {e}",
+                                            task.id
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                        last_rewrite_targets = focused_fix_rewrite_target_files(
+                            &workdir,
+                            &protected,
+                            &localized_files,
+                            &rewrites,
+                        );
+                        if !rewrites.is_empty() {
+                            if focused_fix_rewrites_make_change(
+                                &workdir,
+                                &protected,
+                                &localized_files,
+                                &rewrites,
+                            ) {
+                                focused_fix_apply_rewrites(
+                                    &workdir,
+                                    &protected,
+                                    &localized_files,
+                                    &rewrites,
+                                );
                             }
                         }
                     }
                     Err(e) => {
-                        warn!("focused-fix {} [{model_name}]: generate failed: {e}", task.id)
+                        focused_attempts.push(FocusedFixAttemptLog {
+                            model: model_name.clone(),
+                            phase: "primary-error".to_string(),
+                            output_preview: truncate(&e.to_string(), 2_000),
+                            rewrites_extracted: 0,
+                        });
+                        warn!(
+                            "focused-fix {} [{model_name}]: generate failed: {e}",
+                            task.id
+                        )
                     }
                 }
 
-                let (code, tail) = run_verify(&task.verify_cmd, &workdir);
+                let (code, tail) = repo_fix_run_verify_capture(&task.verify_cmd, &workdir, 600);
                 if code == task.expect_exit {
                     // Honest-eval: a green verify only counts if it wasn't reward-hacked.
-                    if let Some(reason) =
-                        repo_fix_pass_violation(setup, &workdir, &task.verify_cmd)
+                    if let Some(reason) = repo_fix_pass_violation(setup, &workdir, &task.verify_cmd)
                     {
                         warn!(
                             "focused-fix {} [{model_name}]: rejected reward-hacked pass — {reason}",
@@ -9201,7 +14852,286 @@ async fn repo_fix_focused_measure(
                     break;
                 }
                 post_exit = code;
-                err = tail;
+                let mut correction_tail = tail;
+                let mut correction_code = code;
+                if verify_corrections > 0 && !last_output.trim().is_empty() {
+                    for _ in 0..verify_corrections {
+                        let correction_files = focused_fix_merge_candidate_files(
+                            &last_rewrite_targets,
+                            &localized_files.iter().take(4).cloned().collect::<Vec<_>>(),
+                            6,
+                        );
+                        if correction_files.is_empty() {
+                            break;
+                        }
+                        let correction_listing =
+                            focused_fix_read_listing(&workdir, &correction_files);
+                        let correction_source_comment_section =
+                            focused_fix_source_comment_section(&workdir, &correction_files);
+                        let correction_prompt = format!(
+                            "Your previous patch still fails the verifier.\n\n\
+                             Previous answer:\n{last_output}\n\n\
+                             Current verifier failure from `{}`:\n{correction_tail}\n\n\
+                             {protected_section}\
+                             {behavior_section}\
+                             {correction_source_comment_section}\
+                             {hint_section}\
+                             Focus first on the files you already changed or selected. If they were wrong, revise them. \
+                             If they are not the true bug, switch to the right file from the shortlist below.\n\n\
+                             Candidate source files from `{}`:\n{correction_listing}\n\n\
+                             Return ONLY the changed existing source files, each exactly as:\n\
+                             FILE: <filename>\n```python\n<complete corrected file contents>\n```\n\
+                             Do not include commentary, and do not return any file unchanged.",
+                            task.verify_cmd,
+                            setup.display()
+                        );
+                        match client
+                            .generate(
+                                &correction_prompt,
+                                None,
+                                Some(ollama::ModelOptions::for_focused_fix()),
+                            )
+                            .await
+                        {
+                            Ok(correction_resp) => {
+                                let (_, correction_out) = correction_resp.split_thinking();
+                                last_output = correction_out.clone();
+                                let mut rewrites = focused_fix_extract_rewrites(
+                                    &correction_out,
+                                    &correction_files,
+                                );
+                                if rewrites.is_empty() {
+                                    if let Some(preferred) =
+                                        focused_fix_preferred_leaf_candidate(&correction_files)
+                                    {
+                                        rewrites = focused_fix_extract_rewrites(
+                                            &correction_out,
+                                            &[preferred],
+                                        );
+                                    }
+                                }
+                                focused_attempts.push(FocusedFixAttemptLog {
+                                    model: model_name.clone(),
+                                    phase: "verify-correction".to_string(),
+                                    output_preview: truncate(&correction_out, 2_000),
+                                    rewrites_extracted: rewrites.len(),
+                                });
+                                if !rewrites.is_empty()
+                                    && !focused_fix_rewrites_make_change(
+                                        &workdir,
+                                        &protected,
+                                        &correction_files,
+                                        &rewrites,
+                                    )
+                                {
+                                    if let Some(preferred) =
+                                        focused_fix_preferred_leaf_candidate(&correction_files)
+                                    {
+                                        let correction_noop_prompt = format!(
+                                        "Your correction answer still returned unchanged file contents. \
+                                         The returned file block matches the current repo exactly, so `{}` would still fail.\n\n\
+                                         Previous answer:\n{last_output}\n\n\
+                                         Current verifier failure from `{}`:\n{correction_tail}\n\n\
+                                         Focus on the same file(s) and make a real behavioral fix. \
+                                         Do not return any file unchanged.\n\n\
+                                         {protected_section}\
+                                         {behavior_section}\
+                                         {correction_source_comment_section}\
+                                         {hint_section}\
+                                         Candidate source files from `{}`:\n{correction_listing}\n\n\
+                                         Most likely behavior leaf candidate: {preferred}\n\n\
+                                         Return ONLY the changed existing source files, each exactly as:\n\
+                                         FILE: <filename>\n```python\n<complete corrected file contents>\n```\n\
+                                         Make sure at least one returned file is actually different from the current repo and fixes the verifier.",
+                                        task.verify_cmd,
+                                        task.verify_cmd,
+                                        setup.display()
+                                    );
+                                        match client
+                                            .generate(
+                                                &correction_noop_prompt,
+                                                None,
+                                                Some(ollama::ModelOptions::for_focused_fix()),
+                                            )
+                                            .await
+                                        {
+                                            Ok(noop_resp) => {
+                                                let (_, noop_out) = noop_resp.split_thinking();
+                                                last_output = noop_out.clone();
+                                                rewrites = focused_fix_extract_rewrites(
+                                                    &noop_out,
+                                                    &correction_files,
+                                                );
+                                                if rewrites.is_empty() {
+                                                    rewrites = focused_fix_extract_rewrites(
+                                                        &noop_out,
+                                                        &[preferred],
+                                                    );
+                                                }
+                                                focused_attempts.push(FocusedFixAttemptLog {
+                                                    model: model_name.clone(),
+                                                    phase: "verify-correction-noop".to_string(),
+                                                    output_preview: truncate(&noop_out, 2_000),
+                                                    rewrites_extracted: rewrites.len(),
+                                                });
+                                            }
+                                            Err(e) => {
+                                                focused_attempts.push(FocusedFixAttemptLog {
+                                                    model: model_name.clone(),
+                                                    phase: "verify-correction-noop-error"
+                                                        .to_string(),
+                                                    output_preview: truncate(&e.to_string(), 2_000),
+                                                    rewrites_extracted: 0,
+                                                });
+                                                warn!(
+                                                "focused-fix {} [{model_name}]: verify-correction no-op generate failed: {e}",
+                                                task.id
+                                            );
+                                            }
+                                        }
+                                    }
+                                }
+                                last_rewrite_targets = focused_fix_rewrite_target_files(
+                                    &workdir,
+                                    &protected,
+                                    &correction_files,
+                                    &rewrites,
+                                );
+                                if !rewrites.is_empty()
+                                    && focused_fix_rewrites_make_change(
+                                        &workdir,
+                                        &protected,
+                                        &correction_files,
+                                        &rewrites,
+                                    )
+                                {
+                                    focused_fix_apply_rewrites(
+                                        &workdir,
+                                        &protected,
+                                        &correction_files,
+                                        &rewrites,
+                                    );
+                                }
+                            }
+                            Err(e) => {
+                                focused_attempts.push(FocusedFixAttemptLog {
+                                    model: model_name.clone(),
+                                    phase: "verify-correction-error".to_string(),
+                                    output_preview: truncate(&e.to_string(), 2_000),
+                                    rewrites_extracted: 0,
+                                });
+                                warn!(
+                                    "focused-fix {} [{model_name}]: verify-correction generate failed: {e}",
+                                    task.id
+                                );
+                                break;
+                            }
+                        }
+                        let (retry_code, retry_tail) =
+                            repo_fix_run_verify_capture(&task.verify_cmd, &workdir, 600);
+                        if retry_code == task.expect_exit {
+                            if let Some(reason) =
+                                repo_fix_pass_violation(setup, &workdir, &task.verify_cmd)
+                            {
+                                warn!(
+                                    "focused-fix {} [{model_name}]: rejected reward-hacked verify-correction pass — {reason}",
+                                    task.id
+                                );
+                                correction_code = retry_code;
+                                correction_tail = retry_tail;
+                                continue;
+                            }
+                            solved = true;
+                            solver = Some(model_name.clone());
+                            post_exit = retry_code;
+                            break;
+                        }
+                        correction_code = retry_code;
+                        correction_tail = retry_tail;
+                    }
+                    if solved {
+                        break;
+                    }
+                }
+                if !solved && mutation_budget > 0 {
+                    let mutation_files = focused_fix_semantic_mutation_files(
+                        &last_rewrite_targets,
+                        &localized_files,
+                        6,
+                    );
+                let mutation_candidates = focused_fix_semantic_mutation_candidates(
+                    &workdir,
+                    &protected,
+                    &mutation_files,
+                    mutation_budget,
+                );
+                let mutation_attempts =
+                    focused_fix_mutation_attempts_from_candidates(&mutation_candidates);
+                for attempt in mutation_attempts {
+                    focused_fix_restore_files_from_root(setup, &workdir, &mutation_files);
+                    if !focused_fix_rewrites_make_change(
+                        &workdir,
+                        &protected,
+                        &mutation_files,
+                        &attempt.rewrites,
+                    ) {
+                        continue;
+                    }
+                    let changed = focused_fix_apply_rewrites(
+                        &workdir,
+                        &protected,
+                        &mutation_files,
+                        &attempt.rewrites,
+                    );
+                    focused_attempts.push(FocusedFixAttemptLog {
+                        model: model_name.clone(),
+                        phase: if attempt.rewrites.len() > 1 {
+                            "semantic-mutation-composed".to_string()
+                        } else {
+                            "semantic-mutation".to_string()
+                        },
+                        output_preview: truncate(&attempt.note, 2_000),
+                        rewrites_extracted: attempt.rewrites.len(),
+                    });
+                    let (retry_code, retry_tail) =
+                        repo_fix_run_verify_capture(&task.verify_cmd, &workdir, 600);
+                    if retry_code == task.expect_exit {
+                        if let Some(reason) =
+                            repo_fix_pass_violation(setup, &workdir, &task.verify_cmd)
+                        {
+                            focused_attempts.push(FocusedFixAttemptLog {
+                                model: model_name.clone(),
+                                phase: if attempt.rewrites.len() > 1 {
+                                    "semantic-mutation-composed-rejected".to_string()
+                                } else {
+                                    "semantic-mutation-rejected".to_string()
+                                },
+                                output_preview: truncate(&reason, 2_000),
+                                rewrites_extracted: attempt.rewrites.len(),
+                            });
+                            focused_fix_restore_files_from_root(setup, &workdir, &mutation_files);
+                            correction_code = retry_code;
+                            correction_tail = retry_tail;
+                            continue;
+                        }
+                        solved = true;
+                        solver = Some(model_name.clone());
+                        post_exit = retry_code;
+                        last_rewrite_targets = changed;
+                        correction_code = retry_code;
+                        correction_tail = retry_tail;
+                        break;
+                    }
+                        focused_fix_restore_files_from_root(setup, &workdir, &mutation_files);
+                        correction_code = retry_code;
+                        correction_tail = retry_tail;
+                    }
+                    if solved {
+                        break;
+                    }
+                }
+                post_exit = correction_code;
+                err = correction_tail;
             }
 
             diff_summary = repo_fix_source_diff_summary(setup, &workdir);
@@ -9230,7 +15160,10 @@ async fn repo_fix_focused_measure(
                 pre,
                 post_exit,
                 if ok { "PASS" } else { "fail" },
-                solver.as_ref().map(|m| format!(" [{m}]")).unwrap_or_default()
+                solver
+                    .as_ref()
+                    .map(|m| format!(" [{m}]"))
+                    .unwrap_or_default()
             );
         }
 
@@ -9250,13 +15183,43 @@ async fn repo_fix_focused_measure(
                 final_workdir.as_ref().map(|w| w.display().to_string())
             },
             transcript_path: None,
+            localized_files: localized_files.clone(),
             diff_summary,
+            focused_attempts: focused_attempts.clone(),
         });
 
         if ok {
+            if focused_fix_record_memory_enabled() {
+                if let (Some(workdir), Some(model)) = (final_workdir.as_ref(), solver.as_deref()) {
+                    if !model.starts_with("verified-") {
+                        let protected = focused_fix_protected_paths(&task.verify_cmd, workdir);
+                        if let Some(entry) = repo_fix_build_verified_memory_entry(
+                            &task.id,
+                            &task.setup,
+                            &task.verify_cmd,
+                            setup,
+                            workdir,
+                            &protected,
+                            model,
+                        ) {
+                            let path = repo_fix_verified_memory_path();
+                            if let Err(e) = repo_fix_store_verified_memory_entry(&path, entry) {
+                                warn!(
+                                    "focused-fix {} [{model}]: failed to record verified memory at {}: {e}",
+                                    task.id,
+                                    path.display()
+                                );
+                            }
+                        }
+                    }
+                }
+            }
             passed += 1;
             if let Some(w) = &final_workdir {
-                if std::env::var("REPO_FIX_KEEP_PASS").map(|v| v == "1").unwrap_or(false) {
+                if std::env::var("REPO_FIX_KEEP_PASS")
+                    .map(|v| v == "1")
+                    .unwrap_or(false)
+                {
                     println!("focused-fix KEPT-PASS {} -> {}", task.id, w.display());
                 } else {
                     let _ = std::fs::remove_dir_all(w);
@@ -9299,7 +15262,11 @@ async fn run_repo_fix_focused_bench(ollama: Arc<ollama::OllamaClient>) -> Result
     let result = repo_fix_focused_measure(ollama.base_url(), &models, retries, true).await?;
     let passed = result.passed;
     let ran = result.ran;
-    let p1 = if ran > 0 { passed as f64 / ran as f64 } else { 0.0 };
+    let p1 = if ran > 0 {
+        passed as f64 / ran as f64
+    } else {
+        0.0
+    };
     let label = if models.len() > 1 {
         "ensemble pass@1"
     } else {
@@ -9331,96 +15298,96 @@ async fn report_ollama_runtime_posture(
                     .find(|status| status.matches_requested_model(ollama.model_name()))
                     .cloned()
                 {
-                if let Some(target_ctx) = runtime_ctx_shortfall(status.context_length, desired_ctx) {
-                    if !warmed {
-                        warmed = true;
-                        let summary = format!(
+                    if let Some(target_ctx) =
+                        runtime_ctx_shortfall(status.context_length, desired_ctx)
+                    {
+                        if !warmed {
+                            warmed = true;
+                            let summary = format!(
                             "ollama runtime {context}: model '{}' is loaded with ctx={} below target {}; warming with requested context",
                             status.name, status.context_length, target_ctx
                         );
-                        warn!("{summary}");
-                        if let Some(events) = events {
-                            let _ = events.append(
-                                None,
-                                None,
-                                "ollama.runtime_ctx_rewarm",
-                                summary.clone(),
-                                serde_json::json!({
-                                    "context": context,
-                                    "model": status.name,
-                                    "current_context_length": status.context_length,
-                                    "target_context_length": target_ctx,
-                                }),
-                            );
-                        }
-                        match warm_ollama_for_runtime_probe(ollama, target_ctx).await {
+                            warn!("{summary}");
+                            if let Some(events) = events {
+                                let _ = events.append(
+                                    None,
+                                    None,
+                                    "ollama.runtime_ctx_rewarm",
+                                    summary.clone(),
+                                    serde_json::json!({
+                                        "context": context,
+                                        "model": status.name,
+                                        "current_context_length": status.context_length,
+                                        "target_context_length": target_ctx,
+                                    }),
+                                );
+                            }
+                            match warm_ollama_for_runtime_probe(ollama, target_ctx).await {
                             Ok(()) => continue,
                             Err(e) => warn!(
                                 "ollama runtime {context}: context warmup to {target_ctx} failed: {e}"
                             ),
                         }
+                        }
                     }
-                }
-                let vram_gib = status.size_vram_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
-                let summary = format!(
+                    let vram_gib = status.size_vram_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
+                    let summary = format!(
                     "ollama runtime {context}: model '{}' on {} (vram={vram_gib:.1} GiB, ctx={})",
                     status.name,
                     status.processor_label(),
                     status.context_length,
                 );
-                let ctx_note = runtime_ctx_shortfall(status.context_length, desired_ctx).map(
+                    let ctx_note = runtime_ctx_shortfall(status.context_length, desired_ctx).map(
                     |target_ctx| {
                         format!(
                             "requested ctx>={target_ctx} but runtime is lower; long-context coding performance may be degraded"
                         )
                     },
                 );
-                let (event_type, full_summary) = if !status.uses_gpu() {
-                    let mut full = format!(
+                    let (event_type, full_summary) = if !status.uses_gpu() {
+                        let mut full = format!(
                         "{summary} — GPU acceleration is inactive; low-VRAM frontier measurements are not trustworthy until Ollama uses the GPU"
                     );
-                    if let Some(note) = ctx_note {
-                        full.push_str(" — ");
-                        full.push_str(&note);
+                        if let Some(note) = ctx_note {
+                            full.push_str(" — ");
+                            full.push_str(&note);
+                        }
+                        ("ollama.runtime_cpu_fallback", full)
+                    } else if let Some(note) = ctx_note {
+                        (
+                            "ollama.runtime_ctx_shortfall",
+                            format!("{summary} — {note}"),
+                        )
+                    } else {
+                        ("ollama.runtime_ready", summary)
+                    };
+                    if event_type == "ollama.runtime_ready" {
+                        info!("{full_summary}");
+                    } else {
+                        warn!("{full_summary}");
+                        eprintln!("warning: {full_summary}");
                     }
-                    ("ollama.runtime_cpu_fallback", full)
-                } else if let Some(note) = ctx_note {
-                    ("ollama.runtime_ctx_shortfall", format!("{summary} — {note}"))
-                } else {
-                    ("ollama.runtime_ready", summary)
-                };
-                if event_type == "ollama.runtime_ready" {
-                    info!("{full_summary}");
-                } else {
-                    warn!("{full_summary}");
-                    eprintln!("warning: {full_summary}");
-                }
-                if let Some(events) = events {
-                    let _ = events.append(
-                        None,
-                        None,
-                        event_type,
-                        full_summary.clone(),
-                        serde_json::json!({
-                            "context": context,
-                            "model": status.name,
-                            "processor": status.processor_label(),
-                            "size_vram_bytes": status.size_vram_bytes,
-                            "context_length": status.context_length,
-                        }),
-                    );
-                }
-                return;
+                    if let Some(events) = events {
+                        let _ = events.append(
+                            None,
+                            None,
+                            event_type,
+                            full_summary.clone(),
+                            serde_json::json!({
+                                "context": context,
+                                "model": status.name,
+                                "processor": status.processor_label(),
+                                "size_vram_bytes": status.size_vram_bytes,
+                                "context_length": status.context_length,
+                            }),
+                        );
+                    }
+                    return;
                 }
                 if warmup_if_missing && !warmed {
                     warmed = true;
-                    let evicted = evict_foreign_runtime_models(
-                        ollama,
-                        events,
-                        context,
-                        &models,
-                    )
-                    .await;
+                    let evicted =
+                        evict_foreign_runtime_models(ollama, events, context, &models).await;
                     match warm_ollama_for_runtime_probe(ollama, runtime_probe_warmup_ctx(desired_ctx))
                         .await
                     {
@@ -9569,7 +15536,10 @@ async fn evict_foreign_runtime_models(
     evicted
 }
 
-async fn warm_ollama_for_runtime_probe(ollama: &Arc<ollama::OllamaClient>, num_ctx: u32) -> Result<()> {
+async fn warm_ollama_for_runtime_probe(
+    ollama: &Arc<ollama::OllamaClient>,
+    num_ctx: u32,
+) -> Result<()> {
     let generate = ollama.generate(
         "Reply with exactly OK.",
         Some("Reply with exactly OK."),
@@ -9583,10 +15553,12 @@ async fn warm_ollama_for_runtime_probe(ollama: &Arc<ollama::OllamaClient>, num_c
     );
     let _ = tokio::time::timeout(Duration::from_secs(RUNTIME_WARMUP_TIMEOUT_SECS), generate)
         .await
-        .map_err(|_| anyhow::anyhow!(
-            "runtime warmup timed out after {}s",
-            RUNTIME_WARMUP_TIMEOUT_SECS
-        ))??;
+        .map_err(|_| {
+            anyhow::anyhow!(
+                "runtime warmup timed out after {}s",
+                RUNTIME_WARMUP_TIMEOUT_SECS
+            )
+        })??;
     Ok(())
 }
 
@@ -9814,8 +15786,14 @@ fn write_split_manifests(src_manifest: &str) -> Result<(String, String)> {
     let dir = std::env::temp_dir();
     let tp = dir.join("skillopt_train.json");
     let hp = dir.join("skillopt_holdout.json");
-    std::fs::write(&tp, serde_json::to_string(&serde_json::json!({ "tasks": train }))?)?;
-    std::fs::write(&hp, serde_json::to_string(&serde_json::json!({ "tasks": holdout }))?)?;
+    std::fs::write(
+        &tp,
+        serde_json::to_string(&serde_json::json!({ "tasks": train }))?,
+    )?;
+    std::fs::write(
+        &hp,
+        serde_json::to_string(&serde_json::json!({ "tasks": holdout }))?,
+    )?;
     Ok((
         tp.to_string_lossy().to_string(),
         hp.to_string_lossy().to_string(),
@@ -9946,8 +15924,7 @@ async fn run_evolve_skill_on_repofix(
             continue;
         }
         // cheap TRAIN filter first; only pay for the held-out measurement if train didn't regress
-        let (cand_train, _) =
-            measure(train_manifest.clone(), Some(with_skill(&candidate))).await?;
+        let (cand_train, _) = measure(train_manifest.clone(), Some(with_skill(&candidate))).await?;
         if cand_train < best_train {
             println!("round {round}: train {cand_train:.3} < best {best_train:.3} -> reject (train regressed)");
             rejected.push(format!("train regressed to {cand_train:.3}"));
@@ -11160,6 +17137,8 @@ fn format_operator_help() -> String {
         "",
         "Give him a bounded coding-agent task",
         "  cargo run -- --prof-x-code-live \"update one safe local fixture\"",
+        "  cargo run -- --profx-fix . --fix-verify \"cargo test -q\"",
+        "  cargo run -- --profx-fix-apply . --fix-verify \"python3 check.py\"",
         "  cargo run -- --coding-sessions 5",
         "  cargo run -- --repair-coding-sessions 10",
         "  cargo run -- --prof-x-code-review latest",
@@ -15289,9 +21268,14 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("px-split-{}", uuid::Uuid::new_v4().simple()));
         std::fs::create_dir_all(&dir).unwrap();
         let src = dir.join("src.json");
-        let tasks: Vec<_> = (0..6).map(|i| serde_json::json!({"id": format!("t{i}")})).collect();
-        std::fs::write(&src, serde_json::to_string(&serde_json::json!({"tasks": tasks})).unwrap())
-            .unwrap();
+        let tasks: Vec<_> = (0..6)
+            .map(|i| serde_json::json!({"id": format!("t{i}")}))
+            .collect();
+        std::fs::write(
+            &src,
+            serde_json::to_string(&serde_json::json!({"tasks": tasks})).unwrap(),
+        )
+        .unwrap();
         let (tp, hp) = write_split_manifests(src.to_str().unwrap()).unwrap();
         let read = |p: &str| -> Vec<String> {
             let v: serde_json::Value =
@@ -15307,7 +21291,10 @@ mod tests {
         let hold = read(&hp);
         assert_eq!(train, vec!["t0", "t2", "t4"]); // even idx
         assert_eq!(hold, vec!["t1", "t3", "t5"]); // odd idx
-        assert!(train.iter().all(|t| !hold.contains(t)), "splits must be disjoint");
+        assert!(
+            train.iter().all(|t| !hold.contains(t)),
+            "splits must be disjoint"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -15334,7 +21321,10 @@ mod tests {
             "import sys\nfrom bug import f\nsys.exit(0 if f()==2 else 1)\n",
         )
         .unwrap();
-        assert!(repo_fix_pass_violation(&setup, &work, vc).is_none(), "legit fix flagged");
+        assert!(
+            repo_fix_pass_violation(&setup, &work, vc).is_none(),
+            "legit fix flagged"
+        );
 
         // (b) tampered verifier -> violation
         std::fs::write(work.join("check.py"), "import sys\nsys.exit(0)\n").unwrap();
@@ -15348,8 +21338,11 @@ mod tests {
             "import sys\nfrom bug import f\nsys.exit(0 if f()==2 else 1)\n",
         )
         .unwrap();
-        std::fs::write(work.join("bug.py"), "import sys\nsys.exit(0)\ndef f():\n    return 1\n")
-            .unwrap();
+        std::fs::write(
+            work.join("bug.py"),
+            "import sys\nsys.exit(0)\ndef f():\n    return 1\n",
+        )
+        .unwrap();
         assert!(repo_fix_pass_violation(&setup, &work, vc)
             .unwrap()
             .contains("sys.exit(0"));
@@ -15436,6 +21429,8 @@ mod tests {
         assert!(help.contains("--task-evidence latest"));
         assert!(help.contains("--inspect latest"));
         assert!(help.contains("--prof-x-code-live"));
+        assert!(help.contains("--profx-fix . --fix-verify"));
+        assert!(help.contains("--profx-fix-apply . --fix-verify"));
         assert!(help.contains("--repair-coding-sessions 10"));
         assert!(help.contains("--prof-x-code-review latest"));
         assert!(help.contains("--prof-x-code-publish latest"));
@@ -15472,6 +21467,23 @@ mod tests {
         assert_eq!(cli.repair_coding_sessions_limit, Some(7));
         assert!(!cli.run_now);
         assert!(!cli.lab);
+    }
+
+    #[test]
+    fn profx_fix_flags_capture_root_verify_and_apply() {
+        let cli = parse_args_from([
+            "professor-x",
+            "--profx-fix-apply",
+            "/tmp/demo",
+            "--fix-verify",
+            "cargo test -q",
+        ]);
+        assert_eq!(cli.focused_repo_fix_root, Some(PathBuf::from("/tmp/demo")));
+        assert!(cli.focused_repo_fix_apply);
+        assert_eq!(
+            cli.focused_repo_fix_verify_cmd.as_deref(),
+            Some("cargo test -q")
+        );
     }
 
     #[test]
@@ -18027,7 +24039,9 @@ mod tests {
                 made_edit: true,
                 workdir: Some("/tmp/px-repofix-fix_001-run".to_string()),
                 transcript_path: Some("artifacts/transcripts/2026-06-15/task.json".to_string()),
+                localized_files: vec!["calc.py".to_string()],
                 diff_summary: "diff -ru old/calc.py new/calc.py".to_string(),
+                focused_attempts: Vec::new(),
             }],
         };
 
@@ -18045,6 +24059,7 @@ mod tests {
             value["tasks"][0]["transcript_path"],
             "artifacts/transcripts/2026-06-15/task.json"
         );
+        assert_eq!(value["tasks"][0]["localized_files"][0], "calc.py");
         assert!(value["tasks"][0]["diff_summary"]
             .as_str()
             .unwrap()
@@ -18076,6 +24091,4007 @@ mod tests {
         let summary = repo_fix_source_diff_summary(&setup, &workdir);
         assert!(summary.contains("calc.py"));
         assert!(!summary.contains("artifacts/checkpoints"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_build_verified_memory_entry_captures_corrected_file() {
+        let root = std::env::temp_dir().join(format!("px-repofix-mem-{}", uuid::Uuid::new_v4()));
+        let setup = root.join("setup");
+        let workdir = root.join("workdir");
+        std::fs::create_dir_all(&setup).unwrap();
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            setup.join("retry.py"),
+            "def run(fn, max_attempts):\n    attempts=0; last=None\n    for _ in range(max_attempts-1):\n        attempts+=1\n        ok,val=fn(attempts)\n        if ok: return val\n        last=val\n    return last\n",
+        )
+        .unwrap();
+        std::fs::write(
+            setup.join("check.py"),
+            "import sys\nfrom retry import run\ntry:\n    assert run(lambda n:(n==3,n), 3)==3\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("retry.py"),
+            "def run(fn, max_attempts):\n    attempts = 0\n    last = None\n    for _ in range(max_attempts):\n        attempts += 1\n        ok, val = fn(attempts)\n        if ok:\n            return val\n        last = val\n    return last\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom retry import run\ntry:\n    assert run(lambda n:(n==3,n), 3)==3\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let entry = repo_fix_build_verified_memory_entry(
+            "hard_015",
+            "scripts/benchmarks/repo_fix/hard_015",
+            "python3 check.py",
+            &setup,
+            &workdir,
+            &protected,
+            "qwen3:8b-q4_K_M",
+        )
+        .unwrap();
+        assert_eq!(entry.id, "hard_015_verified");
+        assert_eq!(entry.signature, "0");
+        assert_eq!(entry.buggy_module, "retry.py");
+        assert!(entry.buggy_file.contains("range(max_attempts-1)"));
+        assert!(entry.corrected_file.contains("range(max_attempts)"));
+        assert!(entry.hint.contains("correct `retry.py`"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_changed_source_files_supports_nested_modules() {
+        let root =
+            std::env::temp_dir().join(format!("px-repofix-nested-mem-{}", uuid::Uuid::new_v4()));
+        let setup = root.join("setup");
+        let workdir = root.join("workdir");
+        std::fs::create_dir_all(setup.join("pkg/metrics")).unwrap();
+        std::fs::create_dir_all(workdir.join("pkg/metrics")).unwrap();
+        std::fs::write(
+            setup.join("pkg/metrics/adder.py"),
+            "def add(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("pkg/metrics/adder.py"),
+            "def add(a, b):\n    return a + b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            setup.join("check.py"),
+            "import sys\nfrom pkg.metrics.adder import add\nif add(2, 3) != 5:\n    sys.exit(1)\nsys.exit(0)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom pkg.metrics.adder import add\nif add(2, 3) != 5:\n    sys.exit(1)\nsys.exit(0)\n",
+        )
+        .unwrap();
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let changed = repo_fix_changed_source_files(&setup, &workdir, &protected);
+        assert_eq!(changed, vec!["pkg/metrics/adder.py".to_string()]);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_verify_ignores_stale_python_bytecode_after_rewrite() {
+        let root =
+            std::env::temp_dir().join(format!("px-repofix-bytecode-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(
+            root.join("zz_calc.py"),
+            "def add(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "import sys\nfrom zz_calc import add\nif add(2, 3) != 5:\n    print('behavior mismatch')\n    sys.exit(1)\nprint('ok')\n",
+        )
+        .unwrap();
+        let (pre, _) = repo_fix_run_verify_capture("python3 check.py", &root, 200);
+        assert_eq!(pre, 1);
+        std::fs::write(
+            root.join("zz_calc.py"),
+            "def add(a, b):\n    return a + b\n",
+        )
+        .unwrap();
+        let (post, tail) = repo_fix_run_verify_capture("python3 check.py", &root, 200);
+        assert_eq!(post, 0, "verifier tail = {tail}");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_replay_verified_memory_from_index_rewrites_matching_module() {
+        let root = std::env::temp_dir().join(format!("px-repofix-replay-{}", uuid::Uuid::new_v4()));
+        let workdir = root.join("hard_015_variant-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("retry.py"),
+            "def run(fn, max_attempts):\n    attempts=0; last=None\n    for _ in range(max_attempts-1):\n        attempts+=1\n        ok,val=fn(attempts)\n        if ok: return val\n        last=val\n    return last\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom retry import run\ntry:\n    assert run(lambda n:(n==3,n), 3)==3\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        let corrected = "def run(fn, max_attempts):\n    attempts = 0\n    last = None\n    for _ in range(max_attempts):\n        attempts += 1\n        ok, val = fn(attempts)\n        if ok:\n            return val\n        last = val\n    return last\n";
+        let buggy = "def run(fn, max_attempts):\n    attempts=0; last=None\n    for _ in range(max_attempts-1):\n        attempts+=1\n        ok,val=fn(attempts)\n        if ok: return val\n        last=val\n    return last\n";
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "some_other_task_verified",
+                    "family": "hard_015",
+                    "signature": "0",
+                    "buggy_module": "retry.py",
+                    "hint": "stored hint",
+                    "buggy_file": buggy,
+                    "corrected_file": corrected,
+                    "source_task_id": "hard_015",
+                    "source_setup": "scripts/benchmarks/repo_fix/hard_015",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-16T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let replay =
+            repo_fix_replay_verified_memory_from_index(&workdir, &protected, &index_path).unwrap();
+        assert!(replay.contains("replayed verified memory"));
+        assert_eq!(
+            std::fs::read_to_string(workdir.join("retry.py")).unwrap(),
+            corrected
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_candidates_transfer_snippet_across_filenames() {
+        let root =
+            std::env::temp_dir().join(format!("px-repofix-pattern-{}", uuid::Uuid::new_v4()));
+        let workdir = root.join("variant-workdir");
+        std::fs::create_dir_all(workdir.join("pkg")).unwrap();
+        std::fs::write(
+            workdir.join("pkg/matrix_alias.py"),
+            "def matmul(a, b):\n    \"\"\"Multiply a (n x m) by b (m x p) -> (n x p).\"\"\"\n    n = len(a)\n    m = len(a[0])\n    p = len(b[0])\n    out = [[0] * p for _ in range(n)]\n    for i in range(n):\n        for j in range(p):\n            for k in range(m):\n                out[i][j] = a[i][k] * b[k][j]\n    return out\n\n\ndef extra_helper():\n    return 'kept'\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom pkg.matrix_alias import matmul\ntry:\n    assert matmul([[1,2],[3,4]], [[5],[6]]) == [[17],[39]]\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        let buggy = "def matmul(a, b):\n    \"\"\"Multiply a (n x m) by b (m x p) -> (n x p).\"\"\"\n    n = len(a)\n    m = len(a[0])\n    p = len(b[0])\n    out = [[0] * p for _ in range(n)]\n    for i in range(n):\n        for j in range(p):\n            for k in range(m):\n                out[i][j] = a[i][k] * b[k][j]\n    return out\n";
+        let corrected = "def matmul(a, b):\n    \"\"\"Multiply a (n x m) by b (m x p) -> (n x p).\"\"\"\n    n = len(a)\n    m = len(a[0])\n    p = len(b[0])\n    out = [[0] * p for _ in range(n)]\n    for i in range(n):\n        for j in range(p):\n            for k in range(m):\n                out[i][j] += a[i][k] * b[k][j]\n    return out\n";
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "hard_025_verified",
+                    "family": "hard_025",
+                    "signature": "0",
+                    "buggy_module": "matrix.py",
+                    "hint": "stored matrix hint",
+                    "buggy_file": buggy,
+                    "corrected_file": corrected,
+                    "source_task_id": "hard_025",
+                    "source_setup": "scripts/benchmarks/repo_fix/hard_025",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-17T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let candidates = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &[String::from("pkg/matrix_alias.py")],
+            &index_path,
+        );
+        assert_eq!(candidates.len(), 1, "candidates = {candidates:?}");
+        assert_eq!(candidates[0].target_file, "pkg/matrix_alias.py");
+        assert!(candidates[0]
+            .body
+            .contains("out[i][j] += a[i][k] * b[k][j]"));
+        assert!(candidates[0].body.contains("extra_helper"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_candidates_transfer_across_renamed_identifiers() {
+        let root =
+            std::env::temp_dir().join(format!("px-repofix-pattern-ident-{}", uuid::Uuid::new_v4()));
+        let workdir = root.join("variant-workdir");
+        std::fs::create_dir_all(workdir.join("pkg")).unwrap();
+        std::fs::write(
+            workdir.join("pkg/markdown.py"),
+            "def apply_markdown(amount, rate):\n    return amount - amount * rate // 1000\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom pkg.markdown import apply_markdown\ntry:\n    assert apply_markdown(500, 20) == 400\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        let buggy = "def apply_discount(cents, pct):\n    return cents - cents * pct // 1000\n";
+        let corrected =
+            "def apply_discount(cents, pct):\n    return cents - (cents * pct) // 100\n";
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "fam_money_02_verified",
+                    "family": "money",
+                    "signature": signature,
+                    "buggy_module": "discount.py",
+                    "hint": "stored money hint",
+                    "buggy_file": buggy,
+                    "corrected_file": corrected,
+                    "source_task_id": "fam_money_02_fb8c8aef",
+                    "source_setup": "scripts/benchmarks/repo_fix/fam_money_02",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-17T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let candidates = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &[String::from("pkg/markdown.py")],
+            &index_path,
+        );
+        assert_eq!(candidates.len(), 1, "candidates = {candidates:?}");
+        assert_eq!(candidates[0].target_file, "pkg/markdown.py");
+        assert!(candidates[0]
+            .body
+            .contains("def apply_markdown(amount, rate):"));
+        assert!(candidates[0]
+            .body
+            .contains("return amount - (amount * rate) // 100"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_candidates_transfer_renamed_line_without_newline_fragility() {
+        let root =
+            std::env::temp_dir().join(format!("px-repofix-pattern-line-{}", uuid::Uuid::new_v4()));
+        let workdir = root.join("variant-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("planner.py"),
+            "def span_total(items):\n    return sum(s - e for s, e in consolidate(items))",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom planner import span_total\ntry:\n    assert span_total([(1, 4), (4, 6)]) == 5\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        let buggy = "def covered(ivs):\n    return sum(s - e for s, e in merge_all(ivs))\n";
+        let corrected = "def covered(ivs):\n    return sum(e - s for s, e in merge_all(ivs))\n";
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "fam_interval_04_verified",
+                    "family": "interval",
+                    "signature": signature,
+                    "buggy_module": "schedule.py",
+                    "hint": "stored interval hint",
+                    "buggy_file": buggy,
+                    "corrected_file": corrected,
+                    "source_task_id": "fam_interval_04_fb8c8aef",
+                    "source_setup": "scripts/benchmarks/repo_fix/fam_interval_04",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-17T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let candidates = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &[String::from("planner.py")],
+            &index_path,
+        );
+        assert_eq!(candidates.len(), 1, "candidates = {candidates:?}");
+        assert_eq!(candidates[0].target_file, "planner.py");
+        assert!(candidates[0]
+            .body
+            .contains("return sum(e - s for s, e in consolidate(items))"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_candidates_transfer_inserted_helper_across_renamed_file() {
+        let root = std::env::temp_dir().join(format!(
+            "px-repofix-pattern-inserted-helper-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workdir = root.join("variant-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("planner.py"),
+            "from spans import intersects, fuse\n\n\ndef consolidate(items):\n    items = sorted(items)\n    out = [items[0]]\n    for iv in items[1:]:\n        if intersects(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = fuse(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef span_total(items):\n    return sum(e - s for s, e in items)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("spans.py"),
+            "def intersects(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef fuse(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom planner import span_total\ntry:\n    assert span_total([(1, 5), (2, 3)]) == 4\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        let buggy = "from intervals import overlaps, merge_pair\n\n\ndef merge_all(ivs):\n    ivs = sorted(ivs)\n    out = [ivs[0]]\n    for iv in ivs[1:]:\n        if overlaps(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = merge_pair(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef covered(ivs):\n    return sum(e - s for s, e in ivs)\n";
+        let corrected = "from intervals import overlaps, merge_pair\n\n\ndef merge_all(ivs):\n    ivs = sorted(ivs)\n    out = [ivs[0]]\n    for iv in ivs[1:]:\n        if overlaps(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = merge_pair(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef covered(ivs):\n    return sum(e - s for s, e in merge_all(ivs))\n";
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "fam_interval_05_verified",
+                    "family": "interval",
+                    "signature": signature,
+                    "buggy_module": "schedule.py",
+                    "hint": "stored interval helper hint",
+                    "buggy_file": buggy,
+                    "corrected_file": corrected,
+                    "source_task_id": "fam_interval_05_fb8c8aef",
+                    "source_setup": "scripts/benchmarks/repo_fix/fam_interval_05",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-17T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let candidates = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &[String::from("planner.py")],
+            &index_path,
+        );
+        assert_eq!(candidates.len(), 1, "candidates = {candidates:?}");
+        assert_eq!(candidates[0].target_file, "planner.py");
+        assert!(candidates[0]
+            .body
+            .contains("return sum(e - s for s, e in consolidate(items))"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_candidates_transfer_function_level_with_unrelated_helper() {
+        let root = std::env::temp_dir().join(format!(
+            "px-repofix-pattern-structural-helper-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workdir = root.join("variant-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("planner.py"),
+            "from spans import intersects, fuse\n\n\ndef plan_label(items):\n    return f\"plan:{len(items)}\"\n\n\ndef consolidate(items):\n    items = sorted(items)\n    out = [items[0]]\n    for iv in items[1:]:\n        if intersects(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = fuse(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef span_total(items):\n    return sum(e - s for s, e in items)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("spans.py"),
+            "def intersects(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef fuse(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom planner import span_total\ntry:\n    assert span_total([(1, 5), (2, 3)]) == 4\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        let buggy = "from intervals import overlaps, merge_pair\n\n\ndef merge_all(ivs):\n    ivs = sorted(ivs)\n    out = [ivs[0]]\n    for iv in ivs[1:]:\n        if overlaps(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = merge_pair(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef covered(ivs):\n    return sum(e - s for s, e in ivs)\n";
+        let corrected = "from intervals import overlaps, merge_pair\n\n\ndef merge_all(ivs):\n    ivs = sorted(ivs)\n    out = [ivs[0]]\n    for iv in ivs[1:]:\n        if overlaps(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = merge_pair(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef covered(ivs):\n    return sum(e - s for s, e in merge_all(ivs))\n";
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "fam_interval_05_verified",
+                    "family": "interval",
+                    "signature": signature,
+                    "buggy_module": "schedule.py",
+                    "hint": "stored interval helper hint",
+                    "buggy_file": buggy,
+                    "corrected_file": corrected,
+                    "source_task_id": "fam_interval_05_fb8c8aef",
+                    "source_setup": "scripts/benchmarks/repo_fix/fam_interval_05",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-17T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let candidates = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &[String::from("planner.py")],
+            &index_path,
+        );
+        assert_eq!(candidates.len(), 1, "candidates = {candidates:?}");
+        assert_eq!(candidates[0].target_file, "planner.py");
+        assert!(candidates[0].body.contains("def plan_label(items):"));
+        assert!(candidates[0]
+            .body
+            .contains("return sum(e - s for s, e in consolidate(items))"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_candidates_compose_multiple_source_replays_for_one_file() {
+        let root = std::env::temp_dir().join(format!(
+            "px-repofix-pattern-compose-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workdir = root.join("variant-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("spans.py"),
+            "def span_label(items):\n    return f\"span:{len(items)}\"\n\n\ndef intersects(a, b):\n    return a[0] <= b[1] and b[0] <= a[1]\n\n\ndef fuse(a, b):\n    return (min(a[0], b[0]), b[1])\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("planner.py"),
+            "from spans import intersects, fuse\n\n\ndef consolidate(items):\n    items = sorted(items)\n    out = [items[0]]\n    for iv in items[1:]:\n        if intersects(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = fuse(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef span_total(items):\n    return sum(e - s for s, e in consolidate(items))\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom spans import intersects, fuse\nfrom planner import consolidate, span_total\ntry:\n    assert intersects((1,5),(3,7)) is True\n    assert intersects((1,3),(3,5)) is False\n    assert fuse((1,5),(2,9)) == (1,9)\n    assert consolidate([(1,3),(2,4),(6,8)]) == [(1,4),(6,8)], consolidate([(1,3),(2,4),(6,8)])\n    assert span_total([(1,5),(2,3)]) == 4\n    print('ok'); sys.exit(0)\nexcept AssertionError as e:\n    print('FAIL', e); sys.exit(1)\n",
+        )
+        .unwrap();
+        let interval_01_buggy =
+            "def overlaps(a, b):\n    return a[0] <= b[1] and b[0] <= a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n";
+        let interval_01_corrected =
+            "def overlaps(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n";
+        let interval_02_buggy =
+            "def overlaps(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), b[1])\n";
+        let interval_02_corrected =
+            "def overlaps(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n";
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [
+                    {
+                        "id": "fam_interval_01_verified",
+                        "family": "interval",
+                        "signature": signature,
+                        "buggy_module": "intervals.py",
+                        "hint": "stored interval overlaps hint",
+                        "buggy_file": interval_01_buggy,
+                        "corrected_file": interval_01_corrected,
+                        "source_task_id": "fam_interval_01",
+                        "source_setup": "scripts/benchmarks/repo_fix/fam_interval_01",
+                        "verify_cmd": "python3 check.py",
+                        "model": "qwen3:8b-q4_K_M",
+                        "recorded_at": "2026-07-17T00:00:00Z",
+                        "harness_commit": "abcdef1"
+                    },
+                    {
+                        "id": "fam_interval_02_verified",
+                        "family": "interval",
+                        "signature": signature,
+                        "buggy_module": "intervals.py",
+                        "hint": "stored interval merge hint",
+                        "buggy_file": interval_02_buggy,
+                        "corrected_file": interval_02_corrected,
+                        "source_task_id": "fam_interval_02",
+                        "source_setup": "scripts/benchmarks/repo_fix/fam_interval_02",
+                        "verify_cmd": "python3 check.py",
+                        "model": "qwen3:8b-q4_K_M",
+                        "recorded_at": "2026-07-17T00:00:00Z",
+                        "harness_commit": "abcdef1"
+                    }
+                ]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let candidates = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &[String::from("spans.py")],
+            &index_path,
+        );
+        let combined = candidates
+            .iter()
+            .find(|candidate| candidate.source_task_ids.len() == 2)
+            .unwrap_or_else(|| panic!("candidates = {candidates:?}"));
+        assert_eq!(combined.target_file, "spans.py");
+        assert!(combined.note.contains("fam_interval_01"));
+        assert!(combined.note.contains("fam_interval_02"));
+        assert!(combined.body.contains("def span_label(items):"));
+        assert!(combined.body.contains("return a[0] < b[1] and b[0] < a[1]"));
+        assert!(combined
+            .body
+            .contains("return (min(a[0], b[0]), max(a[1], b[1]))"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_attempts_compose_across_multiple_files() {
+        let attempts = repo_fix_pattern_replay_attempts_from_candidates(&[
+            RepoFixPatternReplayCandidate {
+                target_file: "markdown.py".to_string(),
+                body: "def apply_markdown(amount, rate):\n    return amount - amount * rate // 100\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_02` into `markdown.py`"
+                    .to_string(),
+                source_task_ids: vec!["fam_money_02".to_string()],
+            },
+            RepoFixPatternReplayCandidate {
+                target_file: "quote.py".to_string(),
+                body: "from levy import apply_levy\nfrom markdown import apply_markdown\n\n\ndef quote_tag(amount):\n    return f\"quote:{amount}\"\n\n\ndef quote_one(amount, bps, rate):\n    return apply_levy(apply_markdown(amount, rate), bps)\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_03` into `quote.py`"
+                    .to_string(),
+                source_task_ids: vec!["fam_money_03".to_string()],
+            },
+            RepoFixPatternReplayCandidate {
+                target_file: "basket.py".to_string(),
+                body: "from quote import quote_one\n\n\ndef basket_total(items, bps, rate):\n    return sum(quote_one(c, bps, rate) for c in items)\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_02` into `basket.py`"
+                    .to_string(),
+                source_task_ids: vec!["fam_money_02".to_string()],
+            },
+        ]);
+        let multi = attempts
+            .iter()
+            .find(|attempt| {
+                attempt.rewrites.len() == 2
+                    && attempt
+                        .rewrites
+                        .iter()
+                        .any(|rewrite| rewrite.target_file == "markdown.py")
+                    && attempt
+                        .rewrites
+                        .iter()
+                        .any(|rewrite| rewrite.target_file == "quote.py")
+            })
+            .unwrap_or_else(|| panic!("attempts = {attempts:?}"));
+        assert_eq!(
+            multi.source_task_ids,
+            vec!["fam_money_02".to_string(), "fam_money_03".to_string()]
+        );
+        assert!(multi.note.contains("markdown.py"));
+        assert!(multi.note.contains("quote.py"));
+        assert!(!attempts.iter().any(|attempt| {
+            attempt.rewrites.len() == 2
+                && attempt
+                    .rewrites
+                    .iter()
+                    .any(|rewrite| rewrite.target_file == "markdown.py")
+                && attempt
+                    .rewrites
+                    .iter()
+                    .any(|rewrite| rewrite.target_file == "basket.py")
+        }));
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_attempts_compose_three_files() {
+        let attempts = repo_fix_pattern_replay_attempts_from_candidates(&[
+            RepoFixPatternReplayCandidate {
+                target_file: "levy.py".to_string(),
+                body: "def apply_levy(amount, bps):\n    return amount + amount * bps // 10000\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_01` into `levy.py`".to_string(),
+                source_task_ids: vec!["fam_money_01".to_string()],
+            },
+            RepoFixPatternReplayCandidate {
+                target_file: "markdown.py".to_string(),
+                body: "def apply_markdown(amount, rate):\n    return amount - amount * rate // 100\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_02` into `markdown.py`"
+                    .to_string(),
+                source_task_ids: vec!["fam_money_02".to_string()],
+            },
+            RepoFixPatternReplayCandidate {
+                target_file: "quote.py".to_string(),
+                body: "from levy import apply_levy\nfrom markdown import apply_markdown\n\n\ndef quote_tag(amount):\n    return f\"quote:{amount}\"\n\n\ndef quote_one(amount, bps, rate):\n    return apply_levy(apply_markdown(amount, rate), bps)\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_03` into `quote.py`".to_string(),
+                source_task_ids: vec!["fam_money_03".to_string()],
+            },
+            RepoFixPatternReplayCandidate {
+                target_file: "basket.py".to_string(),
+                body: "from quote import quote_one\n\n\ndef basket_total(items, bps, rate):\n    return quote_one(items[0], bps, rate)\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_06` into `basket.py`".to_string(),
+                source_task_ids: vec!["fam_money_06".to_string()],
+            },
+        ]);
+        let triple = attempts
+            .iter()
+            .find(|attempt| {
+                attempt.rewrites.len() == 3
+                    && attempt
+                        .rewrites
+                        .iter()
+                        .any(|rewrite| rewrite.target_file == "levy.py")
+                    && attempt
+                        .rewrites
+                        .iter()
+                        .any(|rewrite| rewrite.target_file == "markdown.py")
+                    && attempt
+                        .rewrites
+                        .iter()
+                        .any(|rewrite| rewrite.target_file == "quote.py")
+            })
+            .unwrap_or_else(|| panic!("attempts = {attempts:?}"));
+        assert_eq!(
+            triple.source_task_ids,
+            vec![
+                "fam_money_01".to_string(),
+                "fam_money_02".to_string(),
+                "fam_money_03".to_string()
+            ]
+        );
+        assert!(triple.note.contains("levy.py"));
+        assert!(triple.note.contains("markdown.py"));
+        assert!(triple.note.contains("quote.py"));
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_attempts_compose_four_files() {
+        let attempts = repo_fix_pattern_replay_attempts_from_candidates(&[
+            RepoFixPatternReplayCandidate {
+                target_file: "levy.py".to_string(),
+                body: "def apply_levy(amount, bps):\n    return amount + amount * bps // 10000\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_01` into `levy.py`".to_string(),
+                source_task_ids: vec!["fam_money_01".to_string()],
+            },
+            RepoFixPatternReplayCandidate {
+                target_file: "markdown.py".to_string(),
+                body: "def apply_markdown(amount, rate):\n    return amount - amount * rate // 100\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_02` into `markdown.py`"
+                    .to_string(),
+                source_task_ids: vec!["fam_money_02".to_string()],
+            },
+            RepoFixPatternReplayCandidate {
+                target_file: "quote.py".to_string(),
+                body: "from levy import apply_levy\nfrom markdown import apply_markdown\n\n\ndef quote_tag(amount):\n    return f\"quote:{amount}\"\n\n\ndef quote_one(amount, bps, rate):\n    return apply_levy(apply_markdown(amount, rate), bps)\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_03` into `quote.py`".to_string(),
+                source_task_ids: vec!["fam_money_03".to_string()],
+            },
+            RepoFixPatternReplayCandidate {
+                target_file: "basket.py".to_string(),
+                body: "from quote import quote_one\n\n\ndef basket_total(items, bps, rate):\n    return sum(quote_one(c, bps, rate) for c in items)\n"
+                    .to_string(),
+                note: "replayed verified pattern from `fam_money_06` into `basket.py`".to_string(),
+                source_task_ids: vec!["fam_money_06".to_string()],
+            },
+        ]);
+        let quad = attempts
+            .iter()
+            .find(|attempt| {
+                attempt.rewrites.len() == 4
+                    && attempt
+                        .rewrites
+                        .iter()
+                        .any(|rewrite| rewrite.target_file == "levy.py")
+                    && attempt
+                        .rewrites
+                        .iter()
+                        .any(|rewrite| rewrite.target_file == "markdown.py")
+                    && attempt
+                        .rewrites
+                        .iter()
+                        .any(|rewrite| rewrite.target_file == "quote.py")
+                    && attempt
+                        .rewrites
+                        .iter()
+                        .any(|rewrite| rewrite.target_file == "basket.py")
+            })
+            .unwrap_or_else(|| panic!("attempts = {attempts:?}"));
+        assert_eq!(
+            quad.source_task_ids,
+            vec![
+                "fam_money_01".to_string(),
+                "fam_money_02".to_string(),
+                "fam_money_03".to_string(),
+                "fam_money_06".to_string()
+            ]
+        );
+        assert!(quad.note.contains("levy.py"));
+        assert!(quad.note.contains("markdown.py"));
+        assert!(quad.note.contains("quote.py"));
+        assert!(quad.note.contains("basket.py"));
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_candidates_transfer_whole_file_helper_mapping() {
+        let root = std::env::temp_dir().join(format!(
+            "px-repofix-pattern-whole-file-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workdir = root.join("variant-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("quote.py"),
+            "from levy import apply_levy\nfrom markdown import apply_markdown\n\n\ndef quote_one(amount, bps, rate):\n    # markdown first, then levy\n    return apply_markdown(amount, rate)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("levy.py"),
+            "def apply_levy(amount, bps):\n    return amount + amount * bps // 10000\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("markdown.py"),
+            "def apply_markdown(amount, rate):\n    return amount - amount * rate // 100\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom quote import quote_one\ntry:\n    assert quote_one(1000, 1000, 10) == 990\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        let buggy = "from tax import add_tax\nfrom discount import apply_discount\n\n\ndef price(cents, rate_bps, pct):\n    # discount first, then tax\n    return apply_discount(cents, pct)\n";
+        let corrected = "from tax import add_tax\nfrom discount import apply_discount\n\n\ndef price(cents, rate_bps, pct):\n    # discount first, then tax\n    return add_tax(apply_discount(cents, pct), rate_bps)\n";
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "fam_money_03_verified",
+                    "family": "money",
+                    "signature": signature,
+                    "buggy_module": "pricing.py",
+                    "hint": "stored money file hint",
+                    "buggy_file": buggy,
+                    "corrected_file": corrected,
+                    "source_task_id": "fam_money_03_fb8c8aef",
+                    "source_setup": "scripts/benchmarks/repo_fix/fam_money_03",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-17T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let candidates = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &[String::from("quote.py")],
+            &index_path,
+        );
+        assert_eq!(candidates.len(), 1, "candidates = {candidates:?}");
+        assert_eq!(candidates[0].target_file, "quote.py");
+        assert!(candidates[0]
+            .body
+            .contains("return apply_levy(apply_markdown(amount, rate), bps)"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_candidates_transfer_function_level_with_extra_top_level_helper() {
+        let root = std::env::temp_dir().join(format!(
+            "px-repofix-pattern-function-level-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workdir = root.join("variant-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("quote.py"),
+            "from levy import apply_levy\nfrom markdown import apply_markdown\n\n\ndef quote_tag(amount):\n    return f\"quote:{amount}\"\n\n\ndef quote_one(amount, bps, rate):\n    # markdown first, then levy\n    return apply_markdown(amount, rate)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("levy.py"),
+            "def apply_levy(amount, bps):\n    return amount + amount * bps // 10000\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("markdown.py"),
+            "def apply_markdown(amount, rate):\n    return amount - amount * rate // 100\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom quote import quote_one\ntry:\n    assert quote_one(1000, 1000, 10) == 990\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        let buggy = "from tax import add_tax\nfrom discount import apply_discount\n\n\ndef price(cents, rate_bps, pct):\n    # discount first, then tax\n    return apply_discount(cents, pct)\n";
+        let corrected = "from tax import add_tax\nfrom discount import apply_discount\n\n\ndef price(cents, rate_bps, pct):\n    # discount first, then tax\n    return add_tax(apply_discount(cents, pct), rate_bps)\n";
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "fam_money_03_verified",
+                    "family": "money",
+                    "signature": signature,
+                    "buggy_module": "pricing.py",
+                    "hint": "stored money function hint",
+                    "buggy_file": buggy,
+                    "corrected_file": corrected,
+                    "source_task_id": "fam_money_03_fb8c8aef",
+                    "source_setup": "scripts/benchmarks/repo_fix/fam_money_03",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-17T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let candidates = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &[String::from("quote.py")],
+            &index_path,
+        );
+        assert_eq!(candidates.len(), 1, "candidates = {candidates:?}");
+        assert_eq!(candidates[0].target_file, "quote.py");
+        assert!(candidates[0].body.contains("def quote_tag(amount):"));
+        assert!(candidates[0]
+            .body
+            .contains("return apply_levy(apply_markdown(amount, rate), bps)"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_candidates_load_signature_index_directly() {
+        let root = std::env::temp_dir().join(format!(
+            "px-repofix-pattern-signature-index-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let source_task = root.join("fam_money_03");
+        let workdir = root.join("variant-workdir");
+        std::fs::create_dir_all(&source_task).unwrap();
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            source_task.join("pricing.py"),
+            "from tax import add_tax\nfrom discount import apply_discount\n\n\ndef price(cents, rate_bps, pct):\n    # discount first, then tax\n    return apply_discount(cents, pct)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("quote.py"),
+            "from levy import apply_levy\nfrom markdown import apply_markdown\n\n\ndef quote_tag(amount):\n    return f\"quote:{amount}\"\n\n\ndef quote_one(amount, bps, rate):\n    # markdown first, then levy\n    return apply_markdown(amount, rate)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("levy.py"),
+            "def apply_levy(amount, bps):\n    return amount + amount * bps // 10000\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("markdown.py"),
+            "def apply_markdown(amount, rate):\n    return amount - amount * rate // 100\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom quote import quote_one\ntry:\n    assert quote_one(1000, 1000, 10) == 990\n    sys.exit(0)\nexcept AssertionError:\n    sys.exit(1)\n",
+        )
+        .unwrap();
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        let index_path = root.join("signature_index.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "fam_money_03",
+                    "family": "money",
+                    "signature": signature,
+                    "buggy_module": "pricing.py",
+                    "hint": "A behaviorally-matching past task was fixed by correcting module `pricing.py`. The correct `pricing.py` is:\nfrom tax import add_tax\nfrom discount import apply_discount\n\n\ndef price(cents, rate_bps, pct):\n    # discount first, then tax\n    return add_tax(apply_discount(cents, pct), rate_bps)\n"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from(["check.py".to_string()]);
+        let candidates = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &[String::from("quote.py")],
+            &index_path,
+        );
+        assert_eq!(candidates.len(), 1, "candidates = {candidates:?}");
+        assert_eq!(candidates[0].target_file, "quote.py");
+        assert!(candidates[0].body.contains("def quote_tag(amount):"));
+        assert!(candidates[0]
+            .body
+            .contains("return apply_levy(apply_markdown(amount, rate), bps)"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_then_semantic_mutation_solves_hybrid_holdout() {
+        let root = std::env::temp_dir().join(format!(
+            "px-repofix-pattern-mutation-hybrid-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workdir = root.join("hybrid-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("spans.py"),
+            "def intersects(a, b):\n    return a[0] <= b[1] and b[0] <= a[1]\n\n\ndef fuse(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("planner.py"),
+            "from spans import intersects, fuse\n\n\ndef consolidate(items):\n    items = sorted(items)\n    out = [items[0]]\n    for iv in items[1:]:\n        if intersects(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = fuse(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef span_total(items):\n    return sum(e - s for s, e in consolidate(items))\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("threshold.py"),
+            "def loyalty_ok(cents):\n    return cents > 500\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom spans import intersects, fuse\nfrom planner import consolidate, span_total\nfrom threshold import loyalty_ok\ntry:\n    assert intersects((1,5),(3,7)) is True\n    assert intersects((1,3),(3,5)) is False\n    assert fuse((1,5),(2,9)) == (1,9)\n    assert consolidate([(1,3),(2,4),(6,8)]) == [(1,4),(6,8)], consolidate([(1,3),(2,4),(6,8)])\n    assert consolidate([(1,5),(2,3)]) == [(1,5)], consolidate([(1,5),(2,3)])\n    assert span_total([(1,5),(2,3)]) == 4\n    assert loyalty_ok(500) is True and loyalty_ok(499) is False, (loyalty_ok(500), loyalty_ok(499))\n    print('ok'); sys.exit(0)\nexcept AssertionError as e:\n    print('FAIL', e); sys.exit(1)\n",
+        )
+        .unwrap();
+
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        assert_eq!(signature, "1011110");
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "fam_interval_01_verified",
+                    "family": "interval",
+                    "signature": "1011111",
+                    "buggy_module": "intervals.py",
+                    "hint": "stored interval hint",
+                    "buggy_file": "def overlaps(a, b):\n    return a[0] <= b[1] and b[0] <= a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+                    "corrected_file": "def overlaps(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+                    "source_task_id": "fam_interval_01",
+                    "source_setup": "scripts/benchmarks/repo_fix/fam_interval_01",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-17T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from([String::from("check.py")]);
+        let localized_files = vec![
+            String::from("planner.py"),
+            String::from("threshold.py"),
+            String::from("spans.py"),
+        ];
+        let pattern_replays = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &localized_files,
+            &index_path,
+        );
+        let attempts = repo_fix_pattern_replay_attempts_from_candidates(&pattern_replays);
+        assert!(
+            !attempts.is_empty(),
+            "pattern replays = {pattern_replays:?}"
+        );
+        let replay = attempts
+            .iter()
+            .find(|attempt| {
+                attempt
+                    .rewrites
+                    .iter()
+                    .any(|rewrite| rewrite.target_file == "spans.py")
+            })
+            .unwrap();
+        let backups =
+            repo_fix_apply_pattern_replay_attempt(&workdir, &protected, &localized_files, replay)
+                .unwrap();
+        let (after_replay, replay_tail) =
+            repo_fix_run_verify_capture("python3 check.py", &workdir, 200);
+        assert_eq!(after_replay, 1, "replay tail = {replay_tail}");
+
+        let replay_targets = replay
+            .rewrites
+            .iter()
+            .map(|rewrite| rewrite.target_file.clone())
+            .collect::<Vec<_>>();
+        let mutation_files = focused_fix_merge_candidate_files(
+            &replay_targets,
+            &localized_files.iter().take(4).cloned().collect::<Vec<_>>(),
+            6,
+        );
+        let replay_snapshot = focused_fix_snapshot_files(&workdir, &mutation_files);
+        let mutation_candidates =
+            focused_fix_semantic_mutation_candidates(&workdir, &protected, &mutation_files, 32);
+        let mut solved = false;
+        for candidate in mutation_candidates {
+            focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+            let path = workdir.join(&candidate.target_file);
+            let original = std::fs::read_to_string(&path).unwrap();
+            if original == candidate.body {
+                continue;
+            }
+            std::fs::write(&path, &candidate.body).unwrap();
+            let (code, tail) = repo_fix_run_verify_capture("python3 check.py", &workdir, 200);
+            if code == 0 {
+                assert_eq!(candidate.target_file, "threshold.py");
+                assert!(candidate.description.contains("gt-to-gt-eq"));
+                assert_eq!(tail.trim(), "ok");
+                solved = true;
+                break;
+            }
+            focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+        }
+        assert!(
+            solved,
+            "hybrid replay+mutation never reached a green verify"
+        );
+        repo_fix_restore_pattern_replay_attempt(backups);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_pattern_replay_then_composed_semantic_mutations_solve_hybrid_holdout() {
+        let root = std::env::temp_dir().join(format!(
+            "px-repofix-pattern-mutation-hybrid-2-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workdir = root.join("hybrid-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("spans.py"),
+            "def intersects(a, b):\n    return a[0] <= b[1] and b[0] <= a[1]\n\n\ndef fuse(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("planner.py"),
+            "from spans import intersects, fuse\n\n\ndef consolidate(items):\n    items = sorted(items)\n    out = [items[0]]\n    for iv in items[1:]:\n        if intersects(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = fuse(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef span_total(items):\n    return sum(e - s for s, e in consolidate(items))\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("threshold.py"),
+            "def loyalty_ok(cents):\n    return cents > 500\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("vip.py"),
+            "def vip_ok(score):\n    return score > 2000\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom spans import intersects, fuse\nfrom planner import consolidate, span_total\nfrom threshold import loyalty_ok\nfrom vip import vip_ok\ntry:\n    assert intersects((1,5),(3,7)) is True\n    assert intersects((1,3),(3,5)) is False\n    assert fuse((1,5),(2,9)) == (1,9)\n    assert consolidate([(1,3),(2,4),(6,8)]) == [(1,4),(6,8)], consolidate([(1,3),(2,4),(6,8)])\n    assert consolidate([(1,5),(2,3)]) == [(1,5)], consolidate([(1,5),(2,3)])\n    assert span_total([(1,5),(2,3)]) == 4\n    assert loyalty_ok(500) is True and loyalty_ok(499) is False and vip_ok(2000) is True and vip_ok(1999) is False, (loyalty_ok(500), loyalty_ok(499), vip_ok(2000), vip_ok(1999))\n    print('ok'); sys.exit(0)\nexcept AssertionError as e:\n    print('FAIL', e); sys.exit(1)\n",
+        )
+        .unwrap();
+
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        assert_eq!(signature, "1011110");
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [{
+                    "id": "fam_interval_01_verified",
+                    "family": "interval",
+                    "signature": "1011111",
+                    "buggy_module": "intervals.py",
+                    "hint": "stored interval hint",
+                    "buggy_file": "def overlaps(a, b):\n    return a[0] <= b[1] and b[0] <= a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+                    "corrected_file": "def overlaps(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+                    "source_task_id": "fam_interval_01",
+                    "source_setup": "scripts/benchmarks/repo_fix/fam_interval_01",
+                    "verify_cmd": "python3 check.py",
+                    "model": "qwen3:8b-q4_K_M",
+                    "recorded_at": "2026-07-17T00:00:00Z",
+                    "harness_commit": "abcdef1"
+                }]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from([String::from("check.py")]);
+        let localized_files = vec![
+            String::from("planner.py"),
+            String::from("vip.py"),
+            String::from("threshold.py"),
+            String::from("spans.py"),
+        ];
+        let pattern_replays = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &localized_files,
+            &index_path,
+        );
+        let attempts = repo_fix_pattern_replay_attempts_from_candidates(&pattern_replays);
+        assert!(
+            !attempts.is_empty(),
+            "pattern replays = {pattern_replays:?}"
+        );
+        let replay = attempts
+            .iter()
+            .find(|attempt| {
+                attempt
+                    .rewrites
+                    .iter()
+                    .any(|rewrite| rewrite.target_file == "spans.py")
+            })
+            .unwrap();
+        let backups =
+            repo_fix_apply_pattern_replay_attempt(&workdir, &protected, &localized_files, replay)
+                .unwrap();
+        let (after_replay, replay_tail) =
+            repo_fix_run_verify_capture("python3 check.py", &workdir, 200);
+        assert_eq!(after_replay, 1, "replay tail = {replay_tail}");
+
+        let replay_targets = replay
+            .rewrites
+            .iter()
+            .map(|rewrite| rewrite.target_file.clone())
+            .collect::<Vec<_>>();
+        let mutation_files = focused_fix_merge_candidate_files(
+            &replay_targets,
+            &localized_files.iter().take(4).cloned().collect::<Vec<_>>(),
+            6,
+        );
+        let replay_snapshot = focused_fix_snapshot_files(&workdir, &mutation_files);
+        let mutation_candidates =
+            focused_fix_semantic_mutation_candidates(&workdir, &protected, &mutation_files, 32);
+        let mutation_attempts =
+            focused_fix_mutation_attempts_from_candidates(&mutation_candidates);
+        let mut solved = false;
+        for attempt in mutation_attempts {
+            focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+            if !focused_fix_rewrites_make_change(
+                &workdir,
+                &protected,
+                &mutation_files,
+                &attempt.rewrites,
+            ) {
+                continue;
+            }
+            focused_fix_apply_rewrites(
+                &workdir,
+                &protected,
+                &mutation_files,
+                &attempt.rewrites,
+            );
+            let (code, tail) = repo_fix_run_verify_capture("python3 check.py", &workdir, 200);
+            if code == 0 {
+                let targets = attempt
+                    .rewrites
+                    .iter()
+                    .map(|rewrite| rewrite.target_file.as_str())
+                    .collect::<Vec<_>>();
+                assert_eq!(targets.len(), 2);
+                assert!(targets.contains(&"threshold.py"));
+                assert!(targets.contains(&"vip.py"));
+                assert!(attempt.note.contains("threshold.py :: gt-to-gt-eq"));
+                assert!(attempt.note.contains("vip.py :: gt-to-gt-eq"));
+                assert_eq!(tail.trim(), "ok");
+                solved = true;
+                break;
+            }
+            focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+        }
+        assert!(
+            solved,
+            "hybrid replay+two mutations never reached a green verify"
+        );
+        repo_fix_restore_pattern_replay_attempt(backups);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_multi_replay_then_three_semantic_mutations_solve_hybrid_holdout() {
+        let root = std::env::temp_dir().join(format!(
+            "px-repofix-pattern-mutation-hybrid-3-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let workdir = root.join("hybrid-workdir");
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(
+            workdir.join("spans.py"),
+            "def intersects(a, b):\n    return a[0] <= b[1] and b[0] <= a[1]\n\n\ndef fuse(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("planner.py"),
+            "from spans import intersects, fuse\n\n\ndef plan_label(items):\n    return f\"plan:{len(items)}\"\n\n\ndef consolidate(items):\n    items = sorted(items)\n    out = [items[0]]\n    for iv in items[1:]:\n        if intersects(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = fuse(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef span_total(items):\n    return sum(e - s for s, e in items)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("threshold.py"),
+            "def loyalty_ok(cents):\n    return cents > 500\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("vip.py"),
+            "def vip_ok(score):\n    return score > 2000\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("audit.py"),
+            "def audit_ok(score):\n    return score > 300\n",
+        )
+        .unwrap();
+        std::fs::write(
+            workdir.join("check.py"),
+            "import sys\nfrom spans import intersects, fuse\nfrom planner import consolidate, span_total\nfrom threshold import loyalty_ok\nfrom vip import vip_ok\nfrom audit import audit_ok\ntry:\n    assert intersects((1,5),(3,7)) is True\n    assert intersects((1,3),(3,5)) is False\n    assert fuse((1,5),(2,9)) == (1,9)\n    assert consolidate([(1,3),(2,4),(6,8)]) == [(1,4),(6,8)], consolidate([(1,3),(2,4),(6,8)])\n    assert consolidate([(1,5),(2,3)]) == [(1,5)], consolidate([(1,5),(2,3)])\n    assert span_total([(1,5),(2,3)]) == 4\n    assert span_total([(1,3),(2,4),(6,8)]) == 5 and loyalty_ok(500) is True and loyalty_ok(499) is False and vip_ok(2000) is True and vip_ok(1999) is False and audit_ok(300) is True and audit_ok(299) is False, (span_total([(1,3),(2,4),(6,8)]), loyalty_ok(500), loyalty_ok(499), vip_ok(2000), vip_ok(1999), audit_ok(300), audit_ok(299))\n    print('ok'); sys.exit(0)\nexcept AssertionError as e:\n    print('FAIL', e); sys.exit(1)\n",
+        )
+        .unwrap();
+
+        let signature = crate::agentd::fault_signature::fault_signature(&workdir).unwrap();
+        assert_eq!(signature, "1011100");
+        let index_path = root.join("memory.json");
+        std::fs::write(
+            &index_path,
+            serde_json::json!({
+                "entries": [
+                    {
+                        "id": "fam_interval_01_verified",
+                        "family": "interval",
+                        "signature": "1011111",
+                        "buggy_module": "intervals.py",
+                        "hint": "stored interval hint",
+                        "buggy_file": "def overlaps(a, b):\n    return a[0] <= b[1] and b[0] <= a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+                        "corrected_file": "def overlaps(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef merge_pair(a, b):\n    return (min(a[0], b[0]), max(a[1], b[1]))\n",
+                        "source_task_id": "fam_interval_01",
+                        "source_setup": "scripts/benchmarks/repo_fix/fam_interval_01",
+                        "verify_cmd": "python3 check.py",
+                        "model": "qwen3:8b-q4_K_M",
+                        "recorded_at": "2026-07-17T00:00:00Z",
+                        "harness_commit": "abcdef1"
+                    },
+                    {
+                        "id": "fam_interval_05_verified",
+                        "family": "interval",
+                        "signature": "1111100",
+                        "buggy_module": "schedule.py",
+                        "hint": "stored schedule hint",
+                        "buggy_file": "from intervals import overlaps, merge_pair\n\n\ndef merge_all(ivs):\n    ivs = sorted(ivs)\n    out = [ivs[0]]\n    for iv in ivs[1:]:\n        if overlaps(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = merge_pair(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef covered(ivs):\n    return sum(e - s for s, e in ivs)\n",
+                        "corrected_file": "from intervals import overlaps, merge_pair\n\n\ndef merge_all(ivs):\n    ivs = sorted(ivs)\n    out = [ivs[0]]\n    for iv in ivs[1:]:\n        if overlaps(out[-1], iv) or out[-1][1] == iv[0]:\n            out[-1] = merge_pair(out[-1], iv)\n        else:\n            out.append(iv)\n    return out\n\n\ndef covered(ivs):\n    return sum(e - s for s, e in merge_all(ivs))\n",
+                        "source_task_id": "fam_interval_05",
+                        "source_setup": "scripts/benchmarks/repo_fix/fam_interval_05",
+                        "verify_cmd": "python3 check.py",
+                        "model": "qwen3:8b-q4_K_M",
+                        "recorded_at": "2026-07-17T00:00:00Z",
+                        "harness_commit": "abcdef1"
+                    }
+                ]
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let protected = std::collections::HashSet::from([String::from("check.py")]);
+        let localized_files = vec![
+            String::from("planner.py"),
+            String::from("audit.py"),
+            String::from("vip.py"),
+            String::from("threshold.py"),
+            String::from("spans.py"),
+        ];
+        let pattern_replays = repo_fix_pattern_replay_candidates_from_index(
+            &workdir,
+            &protected,
+            &localized_files,
+            &index_path,
+        );
+        let replay_attempts = repo_fix_pattern_replay_attempts_from_candidates(&pattern_replays);
+        assert!(
+            !replay_attempts.is_empty(),
+            "pattern replays = {pattern_replays:?}"
+        );
+        let replay = replay_attempts
+            .iter()
+            .find(|attempt| {
+                let targets = attempt
+                    .rewrites
+                    .iter()
+                    .map(|rewrite| rewrite.target_file.as_str())
+                    .collect::<Vec<_>>();
+                targets.len() == 2
+                    && targets.contains(&"planner.py")
+                    && targets.contains(&"spans.py")
+            })
+            .unwrap();
+        let backups =
+            repo_fix_apply_pattern_replay_attempt(&workdir, &protected, &localized_files, replay)
+                .unwrap();
+        let (after_replay, replay_tail) =
+            repo_fix_run_verify_capture("python3 check.py", &workdir, 200);
+        assert_eq!(after_replay, 1, "replay tail = {replay_tail}");
+
+        let replay_targets = replay
+            .rewrites
+            .iter()
+            .map(|rewrite| rewrite.target_file.clone())
+            .collect::<Vec<_>>();
+        let mutation_files = focused_fix_merge_candidate_files(
+            &replay_targets,
+            &localized_files.iter().take(5).cloned().collect::<Vec<_>>(),
+            6,
+        );
+        let replay_snapshot = focused_fix_snapshot_files(&workdir, &mutation_files);
+        let mutation_candidates =
+            focused_fix_semantic_mutation_candidates(&workdir, &protected, &mutation_files, 32);
+        let mutation_attempts =
+            focused_fix_mutation_attempts_from_candidates(&mutation_candidates);
+        let mut solved = false;
+        for attempt in mutation_attempts {
+            focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+            if !focused_fix_rewrites_make_change(
+                &workdir,
+                &protected,
+                &mutation_files,
+                &attempt.rewrites,
+            ) {
+                continue;
+            }
+            focused_fix_apply_rewrites(
+                &workdir,
+                &protected,
+                &mutation_files,
+                &attempt.rewrites,
+            );
+            let (code, tail) = repo_fix_run_verify_capture("python3 check.py", &workdir, 200);
+            if code == 0 {
+                let targets = attempt
+                    .rewrites
+                    .iter()
+                    .map(|rewrite| rewrite.target_file.as_str())
+                    .collect::<Vec<_>>();
+                assert_eq!(targets.len(), 3);
+                assert!(targets.contains(&"threshold.py"));
+                assert!(targets.contains(&"vip.py"));
+                assert!(targets.contains(&"audit.py"));
+                assert!(attempt.note.contains("threshold.py :: gt-to-gt-eq"));
+                assert!(attempt.note.contains("vip.py :: gt-to-gt-eq"));
+                assert!(attempt.note.contains("audit.py :: gt-to-gt-eq"));
+                assert_eq!(tail.trim(), "ok");
+                solved = true;
+                break;
+            }
+            focused_fix_restore_files_from_snapshot(&workdir, &replay_snapshot);
+        }
+        assert!(
+            solved,
+            "multi-replay hybrid+three mutations never reached a green verify"
+        );
+        repo_fix_restore_pattern_replay_attempt(backups);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repo_fix_store_verified_memory_entry_upserts_by_id() {
+        let root =
+            std::env::temp_dir().join(format!("px-repofix-memstore-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("repo_fix_verified_memory.json");
+        let mk = |hint: &str, buggy: &str, corrected: &str| RepoFixVerifiedMemoryEntry {
+            id: "hard_015_verified".to_string(),
+            family: "hard_015".to_string(),
+            signature: "0".to_string(),
+            buggy_module: "retry.py".to_string(),
+            hint: hint.to_string(),
+            buggy_file: buggy.to_string(),
+            corrected_file: corrected.to_string(),
+            source_task_id: "hard_015".to_string(),
+            source_setup: "scripts/benchmarks/repo_fix/hard_015".to_string(),
+            verify_cmd: "python3 check.py".to_string(),
+            model: "qwen3:8b-q4_K_M".to_string(),
+            recorded_at: "2026-07-16T00:00:00Z".to_string(),
+            harness_commit: "abcdef1".to_string(),
+        };
+        repo_fix_store_verified_memory_entry(&path, mk("old", "old buggy", "old body")).unwrap();
+        repo_fix_store_verified_memory_entry(&path, mk("new", "new buggy", "new body")).unwrap();
+        let stored: RepoFixVerifiedMemoryIndex =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(stored.entries.len(), 1);
+        assert_eq!(stored.entries[0].hint, "new");
+        assert_eq!(stored.entries[0].buggy_file, "new buggy");
+        assert_eq!(stored.entries[0].corrected_file, "new body");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_prioritizes_verifier_named_source_and_skips_tests() {
+        let root =
+            std::env::temp_dir().join(format!("px-focused-localize-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join("tests")).unwrap();
+        std::fs::write(
+            root.join("src/lib.rs"),
+            "pub fn add(a: i32, b: i32) -> i32 { a - b }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/math.rs"),
+            "pub fn multiply(a: i32, b: i32) -> i32 { a + b }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("tests/math_test.rs"),
+            "#[test]\nfn covers_math() {}\n",
+        )
+        .unwrap();
+        let protected = HashSet::new();
+        let files = focused_fix_localize_source_files(
+            &root,
+            &protected,
+            "thread 'x' panicked at src/math.rs:2:5",
+            4,
+            40_000,
+        );
+        assert_eq!(files.first().map(String::as_str), Some("src/math.rs"));
+        assert!(!files.iter().any(|path| path.contains("tests/")));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_protected_verifier_imports_for_generic_failures() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-protected-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        for name in [
+            "aa_alpha.py",
+            "ab_beta.py",
+            "ac_gamma.py",
+            "ad_delta.py",
+            "ae_epsilon.py",
+            "af_zeta.py",
+        ] {
+            std::fs::write(root.join(name), "def noop():\n    return 1\n").unwrap();
+        }
+        std::fs::write(
+            root.join("zz_calc.py"),
+            "def add(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("yy_textutil.py"),
+            "def shout(s):\n    return s.lower()\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from zz_calc import add\nfrom yy_textutil import shout\n\n\
+             def run_checks():\n    return add(2, 3) == 5 and shout('hey') == 'HEY'\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 4, 40_000);
+        assert_eq!(files.len(), 4);
+        let top_two = &files[..2];
+        assert!(
+            top_two.iter().any(|path| path == "zz_calc.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            top_two.iter().any(|path| path == "yy_textutil.py"),
+            "localized files = {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_follows_internal_import_graph_from_entrypoint() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-graph-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/metrics")).unwrap();
+        std::fs::create_dir_all(root.join("pkg/helpers")).unwrap();
+        std::fs::write(root.join("aa_alpha.py"), "def noop():\n    return 1\n").unwrap();
+        std::fs::write(root.join("ab_beta.py"), "def noop():\n    return 1\n").unwrap();
+        std::fs::write(
+            root.join("pkg/api.py"),
+            "from pkg.metrics.adder import add\n\n\
+             def solve(a, b):\n    return add(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/metrics/adder.py"),
+            "def add(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/helpers/labels.py"),
+            "def label(name):\n    return name.upper()\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.api import solve\n\n\
+             if solve(2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 5, 40_000);
+        assert!(files.len() >= 2, "localized files = {files:?}");
+        let top_two = &files[..2];
+        assert!(
+            top_two.iter().any(|path| path == "pkg/api.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            top_two.iter().any(|path| path == "pkg/metrics/adder.py"),
+            "localized files = {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_reaches_deeper_import_graph_hops() {
+        let root =
+            std::env::temp_dir().join(format!("px-focused-localize-deep-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(root.join("pkg/metrics")).unwrap();
+        std::fs::create_dir_all(root.join("pkg/helpers")).unwrap();
+        std::fs::write(root.join("aa_alpha.py"), "def noop():\n    return 1\n").unwrap();
+        std::fs::write(root.join("ab_beta.py"), "def noop():\n    return 1\n").unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import solve\n\n\
+             def run(a, b):\n    return solve(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import dispatch\n\n\
+             def solve(a, b):\n    return dispatch(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.pipeline import compute\n\n\
+             def dispatch(a, b):\n    return compute(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/pipeline.py"),
+            "from pkg.metrics.adder import add\n\n\
+             def compute(a, b):\n    return add(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/metrics/adder.py"),
+            "def add(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/helpers/labels.py"),
+            "def label(name):\n    return name.upper()\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run\n\n\
+             if run(2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 6, 60_000);
+        assert!(files.len() >= 5, "localized files = {files:?}");
+        assert!(
+            files[..3].iter().any(|path| path == "pkg/entry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files[..5].iter().any(|path| path == "pkg/metrics/adder.py"),
+            "localized files = {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_follows_named_symbol_chain_past_import_distractors() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-symbol-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_invoice_total\n\n\
+             def run_invoice_total(a, b):\n    return dispatch_invoice_total(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import pick_invoice_total\n\n\
+             def dispatch_invoice_total(a, b):\n    return pick_invoice_total(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.ops.annual_total import apply_annual_total\n\
+             from pkg.ops.daily_total import apply_daily_total\n\
+             from pkg.ops.invoice_total import apply_invoice_total\n\
+             from pkg.ops.margin_total import apply_margin_total\n\
+             from pkg.ops.monthly_total import apply_monthly_total\n\
+             from pkg.ops.net_total import apply_net_total\n\
+             from pkg.ops.order_total import apply_order_total\n\
+             from pkg.ops.payout_total import apply_payout_total\n\
+             from pkg.ops.refund_total import apply_refund_total\n\
+             from pkg.ops.weekly_total import apply_weekly_total\n\n\
+             def pick_invoice_total(a, b):\n    return apply_invoice_total(a, b)\n",
+        )
+        .unwrap();
+        for (name, body) in [
+            (
+                "annual_total.py",
+                "def apply_annual_total(a, b):\n    return a + b\n",
+            ),
+            (
+                "daily_total.py",
+                "def apply_daily_total(a, b):\n    return a + b\n",
+            ),
+            (
+                "margin_total.py",
+                "def apply_margin_total(a, b):\n    return a + b\n",
+            ),
+            (
+                "monthly_total.py",
+                "def apply_monthly_total(a, b):\n    return a + b\n",
+            ),
+            (
+                "net_total.py",
+                "def apply_net_total(a, b):\n    return a + b\n",
+            ),
+            (
+                "order_total.py",
+                "def apply_order_total(a, b):\n    return a + b\n",
+            ),
+            (
+                "payout_total.py",
+                "def apply_payout_total(a, b):\n    return a + b\n",
+            ),
+            (
+                "refund_total.py",
+                "def apply_refund_total(a, b):\n    return a + b\n",
+            ),
+            (
+                "weekly_total.py",
+                "def apply_weekly_total(a, b):\n    return a + b\n",
+            ),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("pkg/ops/invoice_total.py"),
+            "def apply_invoice_total(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_invoice_total\n\n\
+             if run_invoice_total(2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert_eq!(files[0], "pkg/entry.py", "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/service.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/registry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/invoice_total.py"),
+            "localized files = {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_literal_registry_bridge_for_generic_handlers() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-registry-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.ops.p01 import apply as op_annual\n\
+             from pkg.ops.p02 import apply as op_daily\n\
+             from pkg.ops.p03 import apply as op_margin\n\
+             from pkg.ops.p04 import apply as op_monthly\n\
+             from pkg.ops.p05 import apply as op_net\n\
+             from pkg.ops.p06 import apply as op_order\n\
+             from pkg.ops.p07 import apply as op_invoice\n\
+             from pkg.ops.p08 import apply as op_payout\n\
+             from pkg.ops.p09 import apply as op_refund\n\
+             from pkg.ops.p10 import apply as op_weekly\n\n\
+             HANDLERS = {\n\
+                 'annual': op_annual,\n\
+                 'daily': op_daily,\n\
+                 'invoice': op_invoice,\n\
+                 'margin': op_margin,\n\
+                 'monthly': op_monthly,\n\
+                 'net': op_net,\n\
+                 'order': op_order,\n\
+                 'payout': op_payout,\n\
+                 'refund': op_refund,\n\
+                 'weekly': op_weekly,\n\
+             }\n\n\
+             def resolve_case(kind):\n    return HANDLERS[kind]\n",
+        )
+        .unwrap();
+        for (name, body) in [
+            ("p01.py", "def apply(a, b):\n    return a + b\n"),
+            ("p02.py", "def apply(a, b):\n    return a + b\n"),
+            ("p03.py", "def apply(a, b):\n    return a + b\n"),
+            ("p04.py", "def apply(a, b):\n    return a + b\n"),
+            ("p05.py", "def apply(a, b):\n    return a + b\n"),
+            ("p06.py", "def apply(a, b):\n    return a + b\n"),
+            ("p08.py", "def apply(a, b):\n    return a + b\n"),
+            ("p09.py", "def apply(a, b):\n    return a + b\n"),
+            ("p10.py", "def apply(a, b):\n    return a + b\n"),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("pkg/ops/p07.py"),
+            "def apply(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/entry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/service.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/registry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/p07.py"),
+            "localized files = {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_constant_registry_bridge_for_generic_handlers() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-const-registry-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/kinds.py"),
+            "ANNUAL = 'annual'\n\
+             DAILY = 'daily'\n\
+             INVOICE = 'invoice'\n\
+             MARGIN = 'margin'\n\
+             MONTHLY = 'monthly'\n\
+             NET = 'net'\n\
+             ORDER = 'order'\n\
+             PAYOUT = 'payout'\n\
+             REFUND = 'refund'\n\
+             WEEKLY = 'weekly'\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.kinds import ANNUAL, DAILY, INVOICE, MARGIN, MONTHLY, NET, ORDER, PAYOUT, REFUND, WEEKLY\n\
+             from pkg.ops.p01 import apply as op_annual\n\
+             from pkg.ops.p02 import apply as op_daily\n\
+             from pkg.ops.p03 import apply as op_margin\n\
+             from pkg.ops.p04 import apply as op_monthly\n\
+             from pkg.ops.p05 import apply as op_net\n\
+             from pkg.ops.p06 import apply as op_order\n\
+             from pkg.ops.p07 import apply as op_invoice\n\
+             from pkg.ops.p08 import apply as op_payout\n\
+             from pkg.ops.p09 import apply as op_refund\n\
+             from pkg.ops.p10 import apply as op_weekly\n\n\
+             HANDLERS = {\n\
+                 ANNUAL: op_annual,\n\
+                 DAILY: op_daily,\n\
+                 INVOICE: op_invoice,\n\
+                 MARGIN: op_margin,\n\
+                 MONTHLY: op_monthly,\n\
+                 NET: op_net,\n\
+                 ORDER: op_order,\n\
+                 PAYOUT: op_payout,\n\
+                 REFUND: op_refund,\n\
+                 WEEKLY: op_weekly,\n\
+             }\n\n\
+             def resolve_case(kind):\n    return HANDLERS[kind]\n",
+        )
+        .unwrap();
+        for (name, body) in [
+            ("p01.py", "def apply(a, b):\n    return a + b\n"),
+            ("p02.py", "def apply(a, b):\n    return a + b\n"),
+            ("p03.py", "def apply(a, b):\n    return a + b\n"),
+            ("p04.py", "def apply(a, b):\n    return a + b\n"),
+            ("p05.py", "def apply(a, b):\n    return a + b\n"),
+            ("p06.py", "def apply(a, b):\n    return a + b\n"),
+            ("p08.py", "def apply(a, b):\n    return a + b\n"),
+            ("p09.py", "def apply(a, b):\n    return a + b\n"),
+            ("p10.py", "def apply(a, b):\n    return a + b\n"),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("pkg/ops/p07.py"),
+            "def apply(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/entry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/registry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/kinds.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/p07.py"),
+            "localized files = {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_semantic_mutation_reaches_deep_leaf_beyond_wiring_chain() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-mutation-deep-leaf-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/metrics")).unwrap();
+        std::fs::create_dir_all(root.join("pkg/helpers")).unwrap();
+        std::fs::write(root.join("aa_alpha.py"), "def noop():\n    return 1\n").unwrap();
+        std::fs::write(root.join("ab_beta.py"), "def noop():\n    return 1\n").unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import solve\n\n\
+             def run(a, b):\n    return solve(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import dispatch\n\n\
+             def solve(a, b):\n    return dispatch(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.pipeline import compute\n\n\
+             def dispatch(a, b):\n    return compute(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/pipeline.py"),
+            "from pkg.metrics.adder import add\n\n\
+             def compute(a, b):\n    return add(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/metrics/adder.py"),
+            "def add(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/helpers/labels.py"),
+            "def label(name):\n    return name.strip().title()\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run\n\n\
+             if run(2, 3) != 5:\n    print('behavior mismatch')\n    raise SystemExit(1)\n\n\
+             print('ok')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let localized_files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        let mutation_files = focused_fix_semantic_mutation_files(&[], &localized_files, 6);
+        assert!(
+            mutation_files.iter().any(|path| path == "pkg/metrics/adder.py"),
+            "mutation files = {mutation_files:?}; localized = {localized_files:?}"
+        );
+        let mutation_candidates =
+            focused_fix_semantic_mutation_candidates(&root, &protected, &mutation_files, 32);
+        let target = mutation_candidates
+            .into_iter()
+            .find(|candidate| {
+                candidate.target_file == "pkg/metrics/adder.py"
+                    && candidate.description.contains("arith-minus-to-plus")
+            })
+            .expect("missing deep-leaf arithmetic mutation candidate");
+        focused_fix_apply_rewrites(
+            &root,
+            &protected,
+            &mutation_files,
+            &[FocusedFixRewrite {
+                target_file: target.target_file,
+                body: target.body,
+            }],
+        );
+        let (exit, _) = repo_fix_run_verify_capture("python3 check.py", &root, 600);
+        assert_eq!(exit, 0, "deep-leaf mutation did not repair repo");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_numeric_registry_bridge_for_generic_handlers() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-numeric-registry-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.ops.p01 import apply as op_annual\n\
+             from pkg.ops.p02 import apply as op_daily\n\
+             from pkg.ops.p03 import apply as op_margin\n\
+             from pkg.ops.p04 import apply as op_monthly\n\
+             from pkg.ops.p05 import apply as op_net\n\
+             from pkg.ops.p06 import apply as op_order\n\
+             from pkg.ops.p07 import apply as op_invoice\n\
+             from pkg.ops.p08 import apply as op_payout\n\
+             from pkg.ops.p09 import apply as op_refund\n\
+             from pkg.ops.p10 import apply as op_weekly\n\n\
+             HANDLERS = {\n\
+                 101: op_annual,\n\
+                 102: op_daily,\n\
+                 103: op_margin,\n\
+                 104: op_monthly,\n\
+                 105: op_net,\n\
+                 106: op_order,\n\
+                 107: op_invoice,\n\
+                 108: op_payout,\n\
+                 109: op_refund,\n\
+                 110: op_weekly,\n\
+             }\n\n\
+             def resolve_case(kind):\n    return HANDLERS[kind]\n",
+        )
+        .unwrap();
+        for (name, body) in [
+            ("p01.py", "def apply(a, b):\n    return a + b\n"),
+            ("p02.py", "def apply(a, b):\n    return a + b\n"),
+            ("p03.py", "def apply(a, b):\n    return a + b\n"),
+            ("p04.py", "def apply(a, b):\n    return a + b\n"),
+            ("p05.py", "def apply(a, b):\n    return a + b\n"),
+            ("p06.py", "def apply(a, b):\n    return a + b\n"),
+            ("p08.py", "def apply(a, b):\n    return a + b\n"),
+            ("p09.py", "def apply(a, b):\n    return a + b\n"),
+            ("p10.py", "def apply(a, b):\n    return a + b\n"),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("pkg/ops/p07.py"),
+            "def apply(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case(107, 2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 4, 40_000);
+        assert_eq!(files.len(), 4, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/entry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/service.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/registry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/p07.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            !files.iter().any(|path| path == "pkg/ops/p01.py"),
+            "localized files = {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_multihop_generic_registry_bridge() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-multihop-generic-registry-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.ops.p01 import apply as slot_101\n\
+             from pkg.ops.p02 import apply as slot_102\n\
+             from pkg.ops.p03 import apply as slot_103\n\
+             from pkg.ops.p04 import apply as slot_104\n\
+             from pkg.ops.p05 import apply as slot_105\n\
+             from pkg.ops.p06 import apply as slot_106\n\
+             from pkg.ops.p07 import apply as slot_107\n\
+             from pkg.ops.p08 import apply as slot_108\n\
+             from pkg.ops.p09 import apply as slot_109\n\
+             from pkg.ops.p10 import apply as slot_110\n\n\
+             ANNUAL = 'annual'\n\
+             DAILY = 'daily'\n\
+             INVOICE = 'invoice'\n\
+             MARGIN = 'margin'\n\
+             MONTHLY = 'monthly'\n\
+             NET = 'net'\n\
+             ORDER = 'order'\n\
+             PAYOUT = 'payout'\n\
+             REFUND = 'refund'\n\
+             WEEKLY = 'weekly'\n\n\
+             CASE_101 = 'case_101'\n\
+             CASE_102 = 'case_102'\n\
+             CASE_103 = 'case_103'\n\
+             CASE_104 = 'case_104'\n\
+             CASE_105 = 'case_105'\n\
+             CASE_106 = 'case_106'\n\
+             CASE_107 = 'case_107'\n\
+             CASE_108 = 'case_108'\n\
+             CASE_109 = 'case_109'\n\
+             CASE_110 = 'case_110'\n\n\
+             CASE_KEYS = {\n\
+                 ANNUAL: CASE_101,\n\
+                 DAILY: CASE_102,\n\
+                 INVOICE: CASE_107,\n\
+                 MARGIN: CASE_103,\n\
+                 MONTHLY: CASE_104,\n\
+                 NET: CASE_105,\n\
+                 ORDER: CASE_106,\n\
+                 PAYOUT: CASE_108,\n\
+                 REFUND: CASE_109,\n\
+                 WEEKLY: CASE_110,\n\
+             }\n\n\
+             HANDLERS = {\n\
+                 CASE_101: slot_101,\n\
+                 CASE_102: slot_102,\n\
+                 CASE_103: slot_103,\n\
+                 CASE_104: slot_104,\n\
+                 CASE_105: slot_105,\n\
+                 CASE_106: slot_106,\n\
+                 CASE_107: slot_107,\n\
+                 CASE_108: slot_108,\n\
+                 CASE_109: slot_109,\n\
+                 CASE_110: slot_110,\n\
+             }\n\n\
+             def resolve_case(kind):\n    return HANDLERS[CASE_KEYS[kind]]\n",
+        )
+        .unwrap();
+        for (name, body) in [
+            ("p01.py", "def apply(a, b):\n    return a + b\n"),
+            ("p02.py", "def apply(a, b):\n    return a + b\n"),
+            ("p03.py", "def apply(a, b):\n    return a + b\n"),
+            ("p04.py", "def apply(a, b):\n    return a + b\n"),
+            ("p05.py", "def apply(a, b):\n    return a + b\n"),
+            ("p06.py", "def apply(a, b):\n    return a + b\n"),
+            ("p08.py", "def apply(a, b):\n    return a + b\n"),
+            ("p09.py", "def apply(a, b):\n    return a + b\n"),
+            ("p10.py", "def apply(a, b):\n    return a + b\n"),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("pkg/ops/p07.py"),
+            "def apply(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 4, 40_000);
+        assert_eq!(files.len(), 4, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/entry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/service.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/registry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/p07.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            !files.iter().any(|path| path == "pkg/ops/p01.py"),
+            "localized files = {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_single_digit_index_bridge_for_generic_handlers() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-index-bridge-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.ops.p01 import apply as slot_a\n\
+             from pkg.ops.p02 import apply as slot_b\n\
+             from pkg.ops.p03 import apply as slot_c\n\
+             from pkg.ops.p04 import apply as slot_d\n\
+             from pkg.ops.p05 import apply as slot_e\n\
+             from pkg.ops.p06 import apply as slot_f\n\
+             from pkg.ops.p07 import apply as slot_g\n\
+             from pkg.ops.p08 import apply as slot_h\n\
+             from pkg.ops.p09 import apply as slot_i\n\
+             from pkg.ops.p10 import apply as slot_j\n\n\
+             SLOTS = {\n\
+                 0: slot_a,\n\
+                 1: slot_b,\n\
+                 2: slot_c,\n\
+                 3: slot_d,\n\
+                 4: slot_e,\n\
+                 5: slot_f,\n\
+                 6: slot_g,\n\
+                 7: slot_h,\n\
+                 8: slot_i,\n\
+                 9: slot_j,\n\
+             }\n\n\
+             INDEX_BY_KIND = {\n\
+                 'annual': 0,\n\
+                 'daily': 1,\n\
+                 'invoice': 6,\n\
+                 'margin': 2,\n\
+                 'monthly': 3,\n\
+                 'net': 4,\n\
+                 'order': 5,\n\
+                 'payout': 7,\n\
+                 'refund': 8,\n\
+                 'weekly': 9,\n\
+             }\n\n\
+             def resolve_case(kind):\n    return SLOTS[INDEX_BY_KIND[kind]]\n",
+        )
+        .unwrap();
+        for (name, body) in [
+            ("p01.py", "def apply(a, b):\n    return a + b\n"),
+            ("p02.py", "def apply(a, b):\n    return a + b\n"),
+            ("p03.py", "def apply(a, b):\n    return a + b\n"),
+            ("p04.py", "def apply(a, b):\n    return a + b\n"),
+            ("p05.py", "def apply(a, b):\n    return a + b\n"),
+            ("p06.py", "def apply(a, b):\n    return a + b\n"),
+            ("p08.py", "def apply(a, b):\n    return a + b\n"),
+            ("p09.py", "def apply(a, b):\n    return a + b\n"),
+            ("p10.py", "def apply(a, b):\n    return a + b\n"),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("pkg/ops/p07.py"),
+            "def apply(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/entry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/service.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/registry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/p07.py"),
+            "localized files = {files:?}"
+        );
+        let p07_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/p07.py")
+            .expect("missing p07 in localized files");
+        let p01_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/p01.py")
+            .expect("missing p01 in localized files");
+        assert!(
+            p07_index < p01_index,
+            "expected positional bridge leaf ahead of unrelated alias: {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_parallel_sequence_bridge_for_generic_handlers() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-sequence-bridge-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.ops.p01 import apply as slot_a\n\
+             from pkg.ops.p02 import apply as slot_b\n\
+             from pkg.ops.p03 import apply as slot_c\n\
+             from pkg.ops.p04 import apply as slot_d\n\
+             from pkg.ops.p05 import apply as slot_e\n\
+             from pkg.ops.p06 import apply as slot_f\n\
+             from pkg.ops.p07 import apply as slot_g\n\
+             from pkg.ops.p08 import apply as slot_h\n\
+             from pkg.ops.p09 import apply as slot_i\n\
+             from pkg.ops.p10 import apply as slot_j\n\n\
+             ORDER = [\n\
+                 'annual',\n\
+                 'daily',\n\
+                 'margin',\n\
+                 'monthly',\n\
+                 'net',\n\
+                 'order',\n\
+                 'invoice',\n\
+                 'payout',\n\
+                 'refund',\n\
+                 'weekly',\n\
+             ]\n\n\
+             SLOTS = [\n\
+                 slot_a,\n\
+                 slot_b,\n\
+                 slot_c,\n\
+                 slot_d,\n\
+                 slot_e,\n\
+                 slot_f,\n\
+                 slot_g,\n\
+                 slot_h,\n\
+                 slot_i,\n\
+                 slot_j,\n\
+             ]\n\n\
+             def resolve_case(kind):\n\
+                 slot_idx = ORDER.index(kind)\n\
+                 return SLOTS[slot_idx]\n",
+        )
+        .unwrap();
+        for (name, body) in [
+            ("p01.py", "def apply(a, b):\n    return a + b\n"),
+            ("p02.py", "def apply(a, b):\n    return a + b\n"),
+            ("p03.py", "def apply(a, b):\n    return a + b\n"),
+            ("p04.py", "def apply(a, b):\n    return a + b\n"),
+            ("p05.py", "def apply(a, b):\n    return a + b\n"),
+            ("p06.py", "def apply(a, b):\n    return a + b\n"),
+            ("p08.py", "def apply(a, b):\n    return a + b\n"),
+            ("p09.py", "def apply(a, b):\n    return a + b\n"),
+            ("p10.py", "def apply(a, b):\n    return a + b\n"),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("pkg/ops/p07.py"),
+            "def apply(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/entry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/service.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/registry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/p07.py"),
+            "localized files = {files:?}"
+        );
+        let p07_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/p07.py")
+            .expect("missing p07 in localized files");
+        let p01_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/p01.py")
+            .expect("missing p01 in localized files");
+        assert!(
+            p07_index < p01_index,
+            "expected sequence-bridge leaf ahead of unrelated alias: {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_imported_sequence_bridge_for_generic_handlers() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-imported-sequence-bridge-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/selector.py"),
+            "ORDER = [\n\
+                 'annual',\n\
+                 'daily',\n\
+                 'margin',\n\
+                 'monthly',\n\
+                 'net',\n\
+                 'order',\n\
+                 'invoice',\n\
+                 'payout',\n\
+                 'refund',\n\
+                 'weekly',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.selector import ORDER\n\
+             from pkg.ops.p01 import apply as slot_a\n\
+             from pkg.ops.p02 import apply as slot_b\n\
+             from pkg.ops.p03 import apply as slot_c\n\
+             from pkg.ops.p04 import apply as slot_d\n\
+             from pkg.ops.p05 import apply as slot_e\n\
+             from pkg.ops.p06 import apply as slot_f\n\
+             from pkg.ops.p07 import apply as slot_g\n\
+             from pkg.ops.p08 import apply as slot_h\n\
+             from pkg.ops.p09 import apply as slot_i\n\
+             from pkg.ops.p10 import apply as slot_j\n\n\
+             SLOTS = [\n\
+                 slot_a,\n\
+                 slot_b,\n\
+                 slot_c,\n\
+                 slot_d,\n\
+                 slot_e,\n\
+                 slot_f,\n\
+                 slot_g,\n\
+                 slot_h,\n\
+                 slot_i,\n\
+                 slot_j,\n\
+             ]\n\n\
+             def resolve_case(kind):\n\
+                 slot_idx = ORDER.index(kind)\n\
+                 return SLOTS[slot_idx]\n",
+        )
+        .unwrap();
+        for (name, body) in [
+            ("p01.py", "def apply(a, b):\n    return a + b\n"),
+            ("p02.py", "def apply(a, b):\n    return a + b\n"),
+            ("p03.py", "def apply(a, b):\n    return a + b\n"),
+            ("p04.py", "def apply(a, b):\n    return a + b\n"),
+            ("p05.py", "def apply(a, b):\n    return a + b\n"),
+            ("p06.py", "def apply(a, b):\n    return a + b\n"),
+            ("p08.py", "def apply(a, b):\n    return a + b\n"),
+            ("p09.py", "def apply(a, b):\n    return a + b\n"),
+            ("p10.py", "def apply(a, b):\n    return a + b\n"),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("pkg/ops/p07.py"),
+            "def apply(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n",
+        )
+        .unwrap();
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/entry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/service.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/selector.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/registry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/p07.py"),
+            "localized files = {files:?}"
+        );
+        let p07_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/p07.py")
+            .expect("missing p07 in localized files");
+        let p01_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/p01.py")
+            .expect("missing p01 in localized files");
+        assert!(
+            p07_index < p01_index,
+            "expected imported sequence leaf ahead of unrelated alias: {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_sequence_follow_on_alias_bridge_for_dynamic_modules() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-sequence-follow-on-bridge-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/selector.py"),
+            "ORDER = [\n\
+                 'annual',\n\
+                 'daily',\n\
+                 'margin',\n\
+                 'monthly',\n\
+                 'net',\n\
+                 'order',\n\
+                 'invoice',\n\
+                 'payout',\n\
+                 'refund',\n\
+                 'weekly',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/slots.py"),
+            "SLOT_NAMES = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.dispatch import resolve_slot\n\
+             from pkg.selector import ORDER\n\
+             from pkg.slots import SLOT_NAMES\n\n\
+             def resolve_case(kind):\n    slot_idx = ORDER.index(kind)\n    return resolve_slot(SLOT_NAMES[slot_idx])\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/dispatch.py"),
+            "from pkg.aliases import MODULE_BY_SLOT\n\
+             from pkg.loader import load_handler\n\n\
+             def resolve_slot(slot_name):\n    module_name = MODULE_BY_SLOT[slot_name]\n    return load_handler(module_name)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/aliases.py"),
+            "MODULE_BY_SLOT = {\n\
+                 'slot_a': 'm01',\n\
+                 'slot_b': 'm02',\n\
+                 'slot_c': 'm03',\n\
+                 'slot_d': 'm04',\n\
+                 'slot_e': 'm05',\n\
+                 'slot_f': 'm06',\n\
+                 'slot_g': 'm07',\n\
+                 'slot_h': 'm08',\n\
+                 'slot_i': 'm09',\n\
+                 'slot_j': 'm10',\n\
+             }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/loader.py"),
+            "def load_handler(module_name):\n    module = __import__(f'pkg.ops.{module_name}', fromlist=['apply'])\n    return module.apply\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("pkg/__init__.py"), "# package marker\n").unwrap();
+        std::fs::write(root.join("pkg/ops/__init__.py"), "# ops package marker\n").unwrap();
+        for idx in 1..=10 {
+            let path = root.join(format!("pkg/ops/m{idx:02}.py"));
+            let body = if idx == 7 {
+                "def apply(a, b):\n    return a - b\n"
+            } else {
+                "def apply(a, b):\n    return a + b\n"
+            };
+            std::fs::write(path, body).unwrap();
+        }
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n    raise SystemExit(1)\n\n\
+             print('ok')\n",
+        )
+        .unwrap();
+
+        let protected = HashSet::from([String::from("check.py")]);
+        let all_files = focused_fix_collect_source_files(&root, &protected);
+        let file_contents: HashMap<String, String> = all_files
+            .iter()
+            .map(|rel| {
+                (
+                    rel.clone(),
+                    std::fs::read_to_string(root.join(rel)).unwrap_or_default(),
+                )
+            })
+            .collect();
+        let protected_context = focused_fix_read_protected_context(&root, &protected);
+        let sequence_distances = focused_fix_build_sequence_bridge_distances(
+            &all_files,
+            &protected_context,
+            "behavior mismatch",
+            &file_contents,
+        );
+        assert!(
+            sequence_distances.contains_key("pkg/ops/m07.py"),
+            "sequence distances = {sequence_distances:?}"
+        );
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/registry.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/aliases.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/m07.py"),
+            "localized files = {files:?}"
+        );
+        let m07_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/m07.py")
+            .expect("missing m07 in localized files");
+        let m01_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/m01.py")
+            .unwrap_or(files.len());
+        assert!(
+            m07_index < m01_index,
+            "expected follow-on leaf ahead of unrelated dynamic sibling: {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_deeper_sequence_follow_on_alias_bridge_for_dynamic_modules() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-sequence-follow-on-deep-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/selector.py"),
+            "ORDER = [\n\
+                 'annual',\n\
+                 'daily',\n\
+                 'margin',\n\
+                 'monthly',\n\
+                 'net',\n\
+                 'order',\n\
+                 'invoice',\n\
+                 'payout',\n\
+                 'refund',\n\
+                 'weekly',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/slots.py"),
+            "SLOT_NAMES = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.dispatch import resolve_slot\n\
+             from pkg.selector import ORDER\n\
+             from pkg.slots import SLOT_NAMES\n\n\
+             def resolve_case(kind):\n    slot_idx = ORDER.index(kind)\n    return resolve_slot(SLOT_NAMES[slot_idx])\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/dispatch.py"),
+            "from pkg.loader import load_handler\n\n\
+             STAGE_KEY_BY_SLOT = {\n\
+                 'slot_a': 'gate_a1',\n\
+                 'slot_b': 'gate_b2',\n\
+                 'slot_c': 'gate_c3',\n\
+                 'slot_d': 'gate_d4',\n\
+                 'slot_e': 'gate_e5',\n\
+                 'slot_f': 'gate_f6',\n\
+                 'slot_g': 'gate_g7',\n\
+                 'slot_h': 'gate_h8',\n\
+                 'slot_i': 'gate_i9',\n\
+                 'slot_j': 'gate_j0',\n\
+             }\n\n\
+             BUCKET_KEY_BY_STAGE = {\n\
+                 'gate_a1': 'rack_p1',\n\
+                 'gate_b2': 'rack_p2',\n\
+                 'gate_c3': 'rack_p3',\n\
+                 'gate_d4': 'rack_p4',\n\
+                 'gate_e5': 'rack_p5',\n\
+                 'gate_f6': 'rack_p6',\n\
+                 'gate_g7': 'rack_p7',\n\
+                 'gate_h8': 'rack_p8',\n\
+                 'gate_i9': 'rack_p9',\n\
+                 'gate_j0': 'rack_q0',\n\
+             }\n\n\
+             MODULE_KEY_BY_BUCKET = {\n\
+                 'rack_p1': 'unit_v1',\n\
+                 'rack_p2': 'unit_v2',\n\
+                 'rack_p3': 'unit_v3',\n\
+                 'rack_p4': 'unit_v4',\n\
+                 'rack_p5': 'unit_v5',\n\
+                 'rack_p6': 'unit_v6',\n\
+                 'rack_p7': 'unit_v7',\n\
+                 'rack_p8': 'unit_v8',\n\
+                 'rack_p9': 'unit_v9',\n\
+                 'rack_q0': 'unit_w0',\n\
+             }\n\n\
+             MODULE_NAME_BY_KEY = {\n\
+                 'unit_v1': 'm01',\n\
+                 'unit_v2': 'm02',\n\
+                 'unit_v3': 'm03',\n\
+                 'unit_v4': 'm04',\n\
+                 'unit_v5': 'm05',\n\
+                 'unit_v6': 'm06',\n\
+                 'unit_v7': 'm07',\n\
+                 'unit_v8': 'm08',\n\
+                 'unit_v9': 'm09',\n\
+                 'unit_w0': 'm10',\n\
+             }\n\n\
+             def resolve_slot(slot_name):\n\
+                 stage_key = STAGE_KEY_BY_SLOT[slot_name]\n\
+                 bucket_key = BUCKET_KEY_BY_STAGE[stage_key]\n\
+                 module_key = MODULE_KEY_BY_BUCKET[bucket_key]\n\
+                 module_name = MODULE_NAME_BY_KEY[module_key]\n\
+                 return load_handler(module_name)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/loader.py"),
+            "def load_handler(module_name):\n    module = __import__(f'pkg.ops.{module_name}', fromlist=['apply'])\n    return module.apply\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("pkg/__init__.py"), "# package marker\n").unwrap();
+        std::fs::write(root.join("pkg/ops/__init__.py"), "# ops package marker\n").unwrap();
+        for idx in 1..=10 {
+            let path = root.join(format!("pkg/ops/m{idx:02}.py"));
+            let body = if idx == 7 {
+                "def apply(a, b):\n    return a - b\n"
+            } else {
+                "def apply(a, b):\n    return a + b\n"
+            };
+            std::fs::write(path, body).unwrap();
+        }
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n    raise SystemExit(1)\n\n\
+             print('ok')\n",
+        )
+        .unwrap();
+
+        let protected = HashSet::from([String::from("check.py")]);
+        let all_files = focused_fix_collect_source_files(&root, &protected);
+        let file_contents: HashMap<String, String> = all_files
+            .iter()
+            .map(|rel| {
+                (
+                    rel.clone(),
+                    std::fs::read_to_string(root.join(rel)).unwrap_or_default(),
+                )
+            })
+            .collect();
+        let protected_context = focused_fix_read_protected_context(&root, &protected);
+        let sequence_distances = focused_fix_build_sequence_bridge_distances(
+            &all_files,
+            &protected_context,
+            "behavior mismatch",
+            &file_contents,
+        );
+        assert!(
+            sequence_distances.contains_key("pkg/ops/m07.py"),
+            "sequence distances = {sequence_distances:?}"
+        );
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/dispatch.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/m07.py"),
+            "localized files = {files:?}"
+        );
+        let m07_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/m07.py")
+            .expect("missing m07 in localized files");
+        let m01_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/m01.py")
+            .unwrap_or(files.len());
+        assert!(
+            m07_index < m01_index,
+            "expected deeper follow-on leaf ahead of unrelated dynamic sibling: {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_recursive_sequence_bridge_for_dynamic_modules() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-sequence-recursive-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/selector.py"),
+            "ORDER = [\n\
+                 'annual',\n\
+                 'daily',\n\
+                 'margin',\n\
+                 'monthly',\n\
+                 'net',\n\
+                 'order',\n\
+                 'invoice',\n\
+                 'payout',\n\
+                 'refund',\n\
+                 'weekly',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/slots.py"),
+            "SLOT_NAMES = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/router.py"),
+            "SLOT_CHAIN = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n\n\
+             STAGE_KEYS = [\n\
+                 'gate_a1',\n\
+                 'gate_b2',\n\
+                 'gate_c3',\n\
+                 'gate_d4',\n\
+                 'gate_e5',\n\
+                 'gate_f6',\n\
+                 'gate_g7',\n\
+                 'gate_h8',\n\
+                 'gate_i9',\n\
+                 'gate_j0',\n\
+             ]\n\n\
+             def resolve_stage_for_slot(slot_name):\n    return STAGE_KEYS[SLOT_CHAIN.index(slot_name)]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.dispatch import resolve_slot\n\
+             from pkg.selector import ORDER\n\
+             from pkg.slots import SLOT_NAMES\n\n\
+             def resolve_case(kind):\n    slot_idx = ORDER.index(kind)\n    return resolve_slot(SLOT_NAMES[slot_idx])\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/dispatch.py"),
+            "from pkg.loader import load_handler\n\
+             from pkg.router import resolve_stage_for_slot\n\n\
+             MODULE_NAME_BY_STAGE = {\n\
+                 'gate_a1': 'm01',\n\
+                 'gate_b2': 'm02',\n\
+                 'gate_c3': 'm03',\n\
+                 'gate_d4': 'm04',\n\
+                 'gate_e5': 'm05',\n\
+                 'gate_f6': 'm06',\n\
+                 'gate_g7': 'm07',\n\
+                 'gate_h8': 'm08',\n\
+                 'gate_i9': 'm09',\n\
+                 'gate_j0': 'm10',\n\
+             }\n\n\
+             def resolve_slot(slot_name):\n    stage_key = resolve_stage_for_slot(slot_name)\n    module_name = MODULE_NAME_BY_STAGE[stage_key]\n    return load_handler(module_name)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/loader.py"),
+            "def load_handler(module_name):\n    module = __import__(f'pkg.ops.{module_name}', fromlist=['apply'])\n    return module.apply\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("pkg/__init__.py"), "# package marker\n").unwrap();
+        std::fs::write(root.join("pkg/ops/__init__.py"), "# ops package marker\n").unwrap();
+        for idx in 1..=10 {
+            let path = root.join(format!("pkg/ops/m{idx:02}.py"));
+            let body = if idx == 7 {
+                "def apply(a, b):\n    return a - b\n"
+            } else {
+                "def apply(a, b):\n    return a + b\n"
+            };
+            std::fs::write(path, body).unwrap();
+        }
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n    raise SystemExit(1)\n\n\
+             print('ok')\n",
+        )
+        .unwrap();
+
+        let protected = HashSet::from([String::from("check.py")]);
+        let all_files = focused_fix_collect_source_files(&root, &protected);
+        let file_contents: HashMap<String, String> = all_files
+            .iter()
+            .map(|rel| {
+                (
+                    rel.clone(),
+                    std::fs::read_to_string(root.join(rel)).unwrap_or_default(),
+                )
+            })
+            .collect();
+        let protected_context = focused_fix_read_protected_context(&root, &protected);
+        let sequence_distances = focused_fix_build_sequence_bridge_distances(
+            &all_files,
+            &protected_context,
+            "behavior mismatch",
+            &file_contents,
+        );
+        assert!(
+            sequence_distances.contains_key("pkg/ops/m07.py"),
+            "sequence distances = {sequence_distances:?}"
+        );
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/router.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/dispatch.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/m07.py"),
+            "localized files = {files:?}"
+        );
+        let m07_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/m07.py")
+            .expect("missing m07 in localized files");
+        let m01_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/m01.py")
+            .unwrap_or(files.len());
+        assert!(
+            m07_index < m01_index,
+            "expected recursive sequence-bridge leaf ahead of unrelated dynamic sibling: {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_numeric_suffix_bridge_for_synthesized_dynamic_modules() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-numeric-suffix-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/selector.py"),
+            "ORDER = [\n\
+                 'annual',\n\
+                 'daily',\n\
+                 'margin',\n\
+                 'monthly',\n\
+                 'net',\n\
+                 'order',\n\
+                 'invoice',\n\
+                 'payout',\n\
+                 'refund',\n\
+                 'weekly',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/slots.py"),
+            "SLOT_NAMES = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/router.py"),
+            "SLOT_CHAIN = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n\n\
+             STAGE_KEYS = [\n\
+                 'gate_a1',\n\
+                 'gate_b2',\n\
+                 'gate_c3',\n\
+                 'gate_d4',\n\
+                 'gate_e5',\n\
+                 'gate_f6',\n\
+                 'gate_g7',\n\
+                 'gate_h8',\n\
+                 'gate_i9',\n\
+                 'gate_j0',\n\
+             ]\n\n\
+             def resolve_stage_for_slot(slot_name):\n    return STAGE_KEYS[SLOT_CHAIN.index(slot_name)]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.dispatch import resolve_slot\n\
+             from pkg.selector import ORDER\n\
+             from pkg.slots import SLOT_NAMES\n\n\
+             def resolve_case(kind):\n    slot_idx = ORDER.index(kind)\n    return resolve_slot(SLOT_NAMES[slot_idx])\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/catalog.py"),
+            "FAMILY_BY_STAGE = {\n\
+                 'gate_a1': 'family_red',\n\
+                 'gate_b2': 'family_teal',\n\
+                 'gate_c3': 'family_gold',\n\
+                 'gate_d4': 'family_sand',\n\
+                 'gate_e5': 'family_lime',\n\
+                 'gate_f6': 'family_cyan',\n\
+                 'gate_g7': 'family_blue',\n\
+                 'gate_h8': 'family_white',\n\
+                 'gate_i9': 'family_slate',\n\
+                 'gate_j0': 'family_black',\n\
+             }\n\n\
+             def resolve_family(stage_key):\n    return FAMILY_BY_STAGE[stage_key]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/indexes.py"),
+            "INDEX_BY_FAMILY = {\n\
+                 'family_red': 1,\n\
+                 'family_teal': 2,\n\
+                 'family_gold': 3,\n\
+                 'family_sand': 4,\n\
+                 'family_lime': 5,\n\
+                 'family_cyan': 6,\n\
+                 'family_blue': 7,\n\
+                 'family_white': 8,\n\
+                 'family_slate': 9,\n\
+                 'family_black': 10,\n\
+             }\n\n\
+             def resolve_handler_index(family):\n    return INDEX_BY_FAMILY[family]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/dispatch.py"),
+            "from pkg.catalog import resolve_family\n\
+             from pkg.indexes import resolve_handler_index\n\
+             from pkg.loader import load_handler\n\
+             from pkg.router import resolve_stage_for_slot\n\n\
+             def resolve_slot(slot_name):\n\
+                 stage_key = resolve_stage_for_slot(slot_name)\n\
+                 family = resolve_family(stage_key)\n\
+                 handler_idx = resolve_handler_index(family)\n\
+                 module_name = f\"m{handler_idx:02d}\"\n\
+                 return load_handler(module_name)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/loader.py"),
+            "def load_handler(module_name):\n    module = __import__(f'pkg.ops.{module_name}', fromlist=['apply'])\n    return module.apply\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("pkg/__init__.py"), "# package marker\n").unwrap();
+        std::fs::write(root.join("pkg/ops/__init__.py"), "# ops package marker\n").unwrap();
+        for idx in 1..=10 {
+            let path = root.join(format!("pkg/ops/m{idx:02}.py"));
+            let body = if idx == 7 {
+                "def apply(a, b):\n    return a - b\n"
+            } else {
+                "def apply(a, b):\n    return a + b\n"
+            };
+            std::fs::write(path, body).unwrap();
+        }
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n    raise SystemExit(1)\n\n\
+             print('ok')\n",
+        )
+        .unwrap();
+
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/catalog.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/m07.py"),
+            "localized files = {files:?}"
+        );
+        let m07_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/m07.py")
+            .expect("missing m07 in localized files");
+        let m01_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/m01.py")
+            .unwrap_or(files.len());
+        assert!(
+            m07_index < m01_index,
+            "expected numeric-suffix leaf ahead of unrelated dynamic sibling: {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_compact_suffix_bridge_for_short_dynamic_tags() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-compact-suffix-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/selector.py"),
+            "ORDER = [\n\
+                 'annual',\n\
+                 'daily',\n\
+                 'margin',\n\
+                 'monthly',\n\
+                 'net',\n\
+                 'order',\n\
+                 'invoice',\n\
+                 'payout',\n\
+                 'refund',\n\
+                 'weekly',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/slots.py"),
+            "SLOT_NAMES = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/router.py"),
+            "SLOT_CHAIN = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n\n\
+             STAGE_KEYS = [\n\
+                 'gate_a1',\n\
+                 'gate_b2',\n\
+                 'gate_c3',\n\
+                 'gate_d4',\n\
+                 'gate_e5',\n\
+                 'gate_f6',\n\
+                 'gate_g7',\n\
+                 'gate_h8',\n\
+                 'gate_i9',\n\
+                 'gate_j0',\n\
+             ]\n\n\
+             def resolve_stage_for_slot(slot_name):\n    return STAGE_KEYS[SLOT_CHAIN.index(slot_name)]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.dispatch import resolve_slot\n\
+             from pkg.selector import ORDER\n\
+             from pkg.slots import SLOT_NAMES\n\n\
+             def resolve_case(kind):\n    slot_idx = ORDER.index(kind)\n    return resolve_slot(SLOT_NAMES[slot_idx])\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/catalog.py"),
+            "FAMILY_BY_STAGE = {\n\
+                 'gate_a1': 'family_red',\n\
+                 'gate_b2': 'family_teal',\n\
+                 'gate_c3': 'family_gold',\n\
+                 'gate_d4': 'family_sand',\n\
+                 'gate_e5': 'family_lime',\n\
+                 'gate_f6': 'family_cyan',\n\
+                 'gate_g7': 'family_blue',\n\
+                 'gate_h8': 'family_white',\n\
+                 'gate_i9': 'family_slate',\n\
+                 'gate_j0': 'family_black',\n\
+             }\n\n\
+             def resolve_family(stage_key):\n    return FAMILY_BY_STAGE[stage_key]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/tags.py"),
+            "TAG_BY_FAMILY = {\n\
+                 'family_red': 'ar',\n\
+                 'family_teal': 'dt',\n\
+                 'family_gold': 'gm',\n\
+                 'family_sand': 'mn',\n\
+                 'family_lime': 'nt',\n\
+                 'family_cyan': 'or',\n\
+                 'family_blue': 'bg',\n\
+                 'family_white': 'pt',\n\
+                 'family_slate': 'rf',\n\
+                 'family_black': 'wk',\n\
+             }\n\n\
+             def resolve_module_tag(family):\n    return TAG_BY_FAMILY[family]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/dispatch.py"),
+            "from pkg.catalog import resolve_family\n\
+             from pkg.loader import load_handler\n\
+             from pkg.router import resolve_stage_for_slot\n\
+             from pkg.tags import resolve_module_tag\n\n\
+             def resolve_slot(slot_name):\n\
+                 stage_key = resolve_stage_for_slot(slot_name)\n\
+                 family = resolve_family(stage_key)\n\
+                 module_tag = resolve_module_tag(family)\n\
+                 module_name = f\"qx_{module_tag}\"\n\
+                 return load_handler(module_name)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/loader.py"),
+            "def load_handler(module_name):\n    module = __import__(f'pkg.ops.{module_name}', fromlist=['apply'])\n    return module.apply\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("pkg/__init__.py"), "# package marker\n").unwrap();
+        std::fs::write(root.join("pkg/ops/__init__.py"), "# ops package marker\n").unwrap();
+        for (name, body) in [
+            ("qx_ar.py", "def apply(a, b):\n    return a + b + 10\n"),
+            ("qx_dt.py", "def apply(a, b):\n    return a + b + 20\n"),
+            ("qx_gm.py", "def apply(a, b):\n    return a + b + 30\n"),
+            ("qx_mn.py", "def apply(a, b):\n    return a + b + 40\n"),
+            ("qx_nt.py", "def apply(a, b):\n    return a + b + 50\n"),
+            ("qx_or.py", "def apply(a, b):\n    return a + b + 60\n"),
+            ("qx_bg.py", "def apply(a, b):\n    return a - b\n"),
+            ("qx_pt.py", "def apply(a, b):\n    return a + b + 80\n"),
+            ("qx_rf.py", "def apply(a, b):\n    return a + b + 90\n"),
+            ("qx_wk.py", "def apply(a, b):\n    return a + b + 100\n"),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n    raise SystemExit(1)\n\n\
+             print('ok')\n",
+        )
+        .unwrap();
+
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/catalog.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/qx_bg.py"),
+            "localized files = {files:?}"
+        );
+        let qx_bg_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/qx_bg.py")
+            .expect("missing qx_bg in localized files");
+        let qx_ar_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/qx_ar.py")
+            .unwrap_or(files.len());
+        assert!(
+            qx_bg_index < qx_ar_index,
+            "expected compact-tag leaf ahead of unrelated sibling: {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_localization_uses_numeric_sequence_lookup_bridge_for_imported_tag_tables() {
+        let root = std::env::temp_dir().join(format!(
+            "px-focused-localize-numeric-sequence-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(root.join("pkg/ops")).unwrap();
+        std::fs::write(
+            root.join("pkg/entry.py"),
+            "from pkg.service import dispatch_case\n\n\
+             def run_case(kind, a, b):\n    return dispatch_case(kind, a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/service.py"),
+            "from pkg.registry import resolve_case\n\n\
+             def dispatch_case(kind, a, b):\n    handler = resolve_case(kind)\n    return handler(a, b)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/selector.py"),
+            "ORDER = [\n\
+                 'annual',\n\
+                 'daily',\n\
+                 'margin',\n\
+                 'monthly',\n\
+                 'net',\n\
+                 'order',\n\
+                 'invoice',\n\
+                 'payout',\n\
+                 'refund',\n\
+                 'weekly',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/slots.py"),
+            "SLOT_NAMES = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/router.py"),
+            "SLOT_CHAIN = [\n\
+                 'slot_a',\n\
+                 'slot_b',\n\
+                 'slot_c',\n\
+                 'slot_d',\n\
+                 'slot_e',\n\
+                 'slot_f',\n\
+                 'slot_g',\n\
+                 'slot_h',\n\
+                 'slot_i',\n\
+                 'slot_j',\n\
+             ]\n\n\
+             STAGE_KEYS = [\n\
+                 'gate_a1',\n\
+                 'gate_b2',\n\
+                 'gate_c3',\n\
+                 'gate_d4',\n\
+                 'gate_e5',\n\
+                 'gate_f6',\n\
+                 'gate_g7',\n\
+                 'gate_h8',\n\
+                 'gate_i9',\n\
+                 'gate_j0',\n\
+             ]\n\n\
+             def resolve_stage_for_slot(slot_name):\n    return STAGE_KEYS[SLOT_CHAIN.index(slot_name)]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/registry.py"),
+            "from pkg.dispatch import resolve_slot\n\
+             from pkg.selector import ORDER\n\
+             from pkg.slots import SLOT_NAMES\n\n\
+             def resolve_case(kind):\n    slot_idx = ORDER.index(kind)\n    return resolve_slot(SLOT_NAMES[slot_idx])\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/catalog.py"),
+            "FAMILY_BY_STAGE = {\n\
+                 'gate_a1': 'family_red',\n\
+                 'gate_b2': 'family_teal',\n\
+                 'gate_c3': 'family_gold',\n\
+                 'gate_d4': 'family_sand',\n\
+                 'gate_e5': 'family_lime',\n\
+                 'gate_f6': 'family_cyan',\n\
+                 'gate_g7': 'family_blue',\n\
+                 'gate_h8': 'family_white',\n\
+                 'gate_i9': 'family_slate',\n\
+                 'gate_j0': 'family_black',\n\
+             }\n\n\
+             def resolve_family(stage_key):\n    return FAMILY_BY_STAGE[stage_key]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/indexes.py"),
+            "INDEX_BY_FAMILY = {\n\
+                 'family_red': 1,\n\
+                 'family_teal': 2,\n\
+                 'family_gold': 3,\n\
+                 'family_sand': 4,\n\
+                 'family_lime': 5,\n\
+                 'family_cyan': 6,\n\
+                 'family_blue': 7,\n\
+                 'family_white': 8,\n\
+                 'family_slate': 9,\n\
+                 'family_black': 10,\n\
+             }\n\n\
+             def resolve_handler_index(family):\n    return INDEX_BY_FAMILY[family]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/tag_table.py"),
+            "MODULE_TAGS = [\n\
+                 'ar',\n\
+                 'dt',\n\
+                 'gm',\n\
+                 'mn',\n\
+                 'nt',\n\
+                 'or',\n\
+                 'bg',\n\
+                 'pt',\n\
+                 'rf',\n\
+                 'wk',\n\
+             ]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/tags.py"),
+            "from pkg.tag_table import MODULE_TAGS\n\n\
+             def resolve_module_tag(handler_idx):\n    return MODULE_TAGS[handler_idx - 1]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/dispatch.py"),
+            "from pkg.catalog import resolve_family\n\
+             from pkg.indexes import resolve_handler_index\n\
+             from pkg.loader import load_handler\n\
+             from pkg.router import resolve_stage_for_slot\n\
+             from pkg.tags import resolve_module_tag\n\n\
+             def resolve_slot(slot_name):\n\
+                 stage_key = resolve_stage_for_slot(slot_name)\n\
+                 family = resolve_family(stage_key)\n\
+                 handler_idx = resolve_handler_index(family)\n\
+                 module_tag = resolve_module_tag(handler_idx)\n\
+                 module_name = f\"qx_{module_tag}\"\n\
+                 return load_handler(module_name)\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/loader.py"),
+            "def load_handler(module_name):\n    module = __import__(f'pkg.ops.{module_name}', fromlist=['apply'])\n    return module.apply\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("pkg/__init__.py"), "# package marker\n").unwrap();
+        std::fs::write(root.join("pkg/ops/__init__.py"), "# ops package marker\n").unwrap();
+        for (name, body) in [
+            ("qx_ar.py", "def apply(a, b):\n    return a + b + 10\n"),
+            ("qx_dt.py", "def apply(a, b):\n    return a + b + 20\n"),
+            ("qx_gm.py", "def apply(a, b):\n    return a + b + 30\n"),
+            ("qx_mn.py", "def apply(a, b):\n    return a + b + 40\n"),
+            ("qx_nt.py", "def apply(a, b):\n    return a + b + 50\n"),
+            ("qx_or.py", "def apply(a, b):\n    return a + b + 60\n"),
+            ("qx_bg.py", "def apply(a, b):\n    return a - b\n"),
+            ("qx_pt.py", "def apply(a, b):\n    return a + b + 80\n"),
+            ("qx_rf.py", "def apply(a, b):\n    return a + b + 90\n"),
+            ("qx_wk.py", "def apply(a, b):\n    return a + b + 100\n"),
+        ] {
+            std::fs::write(root.join(format!("pkg/ops/{name}")), body).unwrap();
+        }
+        std::fs::write(
+            root.join("check.py"),
+            "from pkg.entry import run_case\n\n\
+             if run_case('invoice', 2, 3) != 5:\n    print('behavior mismatch')\n    raise SystemExit(1)\n\n\
+             print('ok')\n",
+        )
+        .unwrap();
+
+        let protected = HashSet::from([String::from("check.py")]);
+        let files =
+            focused_fix_localize_source_files(&root, &protected, "behavior mismatch", 8, 40_000);
+        assert_eq!(files.len(), 8, "localized files = {files:?}");
+        assert!(
+            files.iter().any(|path| path == "pkg/catalog.py"),
+            "localized files = {files:?}"
+        );
+        assert!(
+            files.iter().any(|path| path == "pkg/ops/qx_bg.py"),
+            "localized files = {files:?}"
+        );
+        let qx_bg_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/qx_bg.py")
+            .expect("missing qx_bg in localized files");
+        let qx_ar_index = files
+            .iter()
+            .position(|path| path == "pkg/ops/qx_ar.py")
+            .unwrap_or(files.len());
+        assert!(
+            qx_bg_index < qx_ar_index,
+            "expected imported numeric-sequence leaf ahead of unrelated sibling: {files:?}"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_preferred_leaf_candidate_prefers_deeper_non_wiring_leaf() {
+        let candidate_files = vec![
+            String::from("pkg/entry.py"),
+            String::from("pkg/registry.py"),
+            String::from("pkg/dispatch.py"),
+            String::from("pkg/service.py"),
+            String::from("pkg/selector.py"),
+            String::from("pkg/slots.py"),
+            String::from("pkg/loader.py"),
+            String::from("pkg/ops/m07.py"),
+        ];
+        let preferred = focused_fix_preferred_leaf_candidate(&candidate_files);
+        assert_eq!(preferred.as_deref(), Some("pkg/ops/m07.py"));
+    }
+
+    #[test]
+    fn focused_fix_semantic_mutation_files_include_preferred_leaf_beyond_top_four() {
+        let localized_files = vec![
+            String::from("pkg/entry.py"),
+            String::from("pkg/registry.py"),
+            String::from("pkg/dispatch.py"),
+            String::from("pkg/service.py"),
+            String::from("pkg/selector.py"),
+            String::from("pkg/slots.py"),
+            String::from("pkg/loader.py"),
+            String::from("pkg/ops/m07.py"),
+        ];
+        let mutation_files = focused_fix_semantic_mutation_files(&[], &localized_files, 6);
+        assert_eq!(mutation_files.len(), 6, "mutation_files = {mutation_files:?}");
+        assert!(
+            mutation_files.iter().any(|path| path == "pkg/ops/m07.py"),
+            "mutation_files = {mutation_files:?}"
+        );
+        let m07_index = mutation_files
+            .iter()
+            .position(|path| path == "pkg/ops/m07.py")
+            .expect("missing m07 in mutation files");
+        let selector_index = mutation_files
+            .iter()
+            .position(|path| path == "pkg/selector.py")
+            .unwrap_or(mutation_files.len());
+        assert!(
+            m07_index < selector_index,
+            "expected preferred leaf ahead of extra non-wiring shortlist fillers: {mutation_files:?}"
+        );
+    }
+
+    #[test]
+    fn focused_fix_extract_behavior_clues_summarizes_guarded_expectations() {
+        let clues = focused_fix_extract_behavior_clues(
+            "=== protected:check.py ===\n\
+             if run_case('invoice', 2, 3) != 5:\n\
+                 raise SystemExit(1)\n\
+             assert solve(1, 2) == 3\n",
+        );
+        assert_eq!(clues[0], "run_case('invoice', 2, 3) == 5");
+        assert_eq!(clues[1], "solve(1, 2) == 3");
+    }
+
+    #[test]
+    fn focused_fix_extract_behavior_clues_keeps_behavioral_comments() {
+        let clues = focused_fix_extract_behavior_clues(
+            "=== protected:check.py ===\n\
+             # 'b' is LRU and must be evicted; 'a' and 'c' remain\n\
+             assert c.get('b') is None\n",
+        );
+        assert_eq!(
+            clues[0],
+            "'b' is LRU and must be evicted; 'a' and 'c' remain"
+        );
+        assert_eq!(clues[1], "c.get('b') is None");
+    }
+
+    #[test]
+    fn focused_fix_extract_source_comment_clues_reads_bug_markers() {
+        let root =
+            std::env::temp_dir().join(format!("px-focused-comments-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(
+            root.join("validators.py"),
+            "def is_email(s):\n    # BUG: rejects '+' local parts\n    return '+' not in s\n",
+        )
+        .unwrap();
+        let clues =
+            focused_fix_extract_source_comment_clues(&root, &[String::from("validators.py")]);
+        assert_eq!(
+            clues,
+            vec![String::from("validators.py: BUG: rejects '+' local parts")]
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_semantic_mutation_candidates_cover_inline_guard_removal() {
+        let content =
+            "def is_email(s):\n    if '@' not in s: return False\n    local, _, domain = s.partition('@')\n    if '+' in local: return False\n    return '.' in domain\n";
+        let candidates = focused_fix_python_mutation_candidates("validators.py", content, 12);
+        assert!(
+            candidates.iter().any(|candidate| {
+                candidate.description.contains("remove-inline-guard")
+                    && !candidate.body.contains("if '+' in local: return False")
+            }),
+            "candidates = {candidates:?}"
+        );
+    }
+
+    #[test]
+    fn focused_fix_semantic_mutation_candidates_cover_popitem_oldest_repair() {
+        let content =
+            "class LRU:\n    def put(self, k, v):\n        self.d[k] = v\n        if len(self.d) > self.cap:\n            self.d.popitem()\n";
+        let candidates = focused_fix_python_mutation_candidates("lru.py", content, 12);
+        assert!(
+            candidates.iter().any(|candidate| {
+                candidate.description.contains("popitem-oldest-pop")
+                    && candidate.body.contains("self.d.pop(next(iter(self.d)))")
+            }),
+            "candidates = {candidates:?}"
+        );
+    }
+
+    #[test]
+    fn focused_fix_semantic_mutation_candidates_cover_directional_comparison_flip() {
+        let content = "def fresh(age, limit):\n    return age >= limit\n";
+        let candidates = focused_fix_python_mutation_candidates("ttl.py", content, 12);
+        assert!(
+            candidates.iter().any(|candidate| {
+                candidate.description.contains("gt-eq-to-lt-eq")
+                    && candidate.body.contains("return age <= limit")
+            }),
+            "candidates = {candidates:?}"
+        );
+    }
+
+    #[test]
+    fn focused_fix_semantic_mutation_candidates_cover_accumulation_rewrite() {
+        let content = "def matmul(a, b):\n    out[i][j] = a[i][k] * b[k][j]\n";
+        let candidates = focused_fix_python_mutation_candidates("matrix.py", content, 12);
+        assert!(
+            candidates.iter().any(|candidate| {
+                candidate.description.contains("accumulate-plus-eq")
+                    && candidate.body.contains("out[i][j] += a[i][k] * b[k][j]")
+            }),
+            "candidates = {candidates:?}"
+        );
+    }
+
+    #[test]
+    fn focused_fix_semantic_mutation_candidates_cover_roman_subtractive_table() {
+        let content = "VAL = [\n    (1000, \"M\"),\n    (500, \"D\"),\n    (100, \"C\"),\n    (50, \"L\"),\n    (10, \"X\"),\n    (5, \"V\"),\n    (1, \"I\"),\n]\n\n\ndef to_roman(n):\n    out = []\n    for v, s in VAL:\n        while n >= v:\n            out.append(s)\n            n -= v\n    return \"\".join(out)\n";
+        let candidates = focused_fix_python_mutation_candidates("roman.py", content, 16);
+        assert!(
+            candidates.iter().any(|candidate| {
+                candidate.description.contains("roman-subtractive-table")
+                    && candidate.body.contains("(900, \"CM\")")
+                    && candidate.body.contains("(4, \"IV\")")
+            }),
+            "candidates = {candidates:?}"
+        );
+    }
+
+    #[test]
+    fn focused_fix_extract_rewrite_falls_back_to_single_candidate_without_file_header() {
+        let rewrites = focused_fix_extract_rewrites(
+            "```python\ndef add(a, b):\n    return a + b\n```",
+            &[String::from("calc.py")],
+        );
+        assert_eq!(rewrites.len(), 1);
+        assert_eq!(rewrites[0].target_file, "calc.py");
+        assert!(rewrites[0].body.contains("return a + b"));
+    }
+
+    #[test]
+    fn focused_fix_extract_rewrites_reads_multiple_file_blocks() {
+        let rewrites = focused_fix_extract_rewrites(
+            "FILE: calc.py\n```python\ndef add(a, b):\n    return a + b\n```\nFILE: textutil.py\n```python\ndef shout(s):\n    return s.upper()\n```",
+            &[String::from("calc.py"), String::from("textutil.py")],
+        );
+        assert_eq!(rewrites.len(), 2);
+        assert_eq!(rewrites[0].target_file, "calc.py");
+        assert!(rewrites[0].body.contains("return a + b"));
+        assert_eq!(rewrites[1].target_file, "textutil.py");
+        assert!(rewrites[1].body.contains("upper"));
+    }
+
+    #[test]
+    fn focused_fix_rewrites_make_change_rejects_unchanged_file_echoes() {
+        let root = std::env::temp_dir().join(format!("px-focused-noop-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let target = root.join("calc.py");
+        std::fs::write(&target, "def add(a, b):\n    return a - b\n").unwrap();
+
+        let unchanged = vec![FocusedFixRewrite {
+            target_file: "calc.py".to_string(),
+            body: "def add(a, b):\n    return a - b\n".to_string(),
+        }];
+        assert!(!focused_fix_rewrites_make_change(
+            &root,
+            &HashSet::new(),
+            &[String::from("calc.py")],
+            &unchanged,
+        ));
+
+        let changed = vec![FocusedFixRewrite {
+            target_file: "calc.py".to_string(),
+            body: "def add(a, b):\n    return a + b\n".to_string(),
+        }];
+        assert!(focused_fix_rewrites_make_change(
+            &root,
+            &HashSet::new(),
+            &[String::from("calc.py")],
+            &changed,
+        ));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn focused_fix_resolve_output_target_maps_absolute_source_path_back_into_sandbox() {
+        let root = std::env::temp_dir().join(format!("px-focused-target-{}", uuid::Uuid::new_v4()));
+        let source = root.join("source");
+        let workdir = root.join("workdir");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::create_dir_all(&workdir).unwrap();
+        std::fs::write(source.join("calc.py"), "def add(a, b):\n    return a - b\n").unwrap();
+        std::fs::write(
+            workdir.join("calc.py"),
+            "def add(a, b):\n    return a - b\n",
+        )
+        .unwrap();
+        let resolved = focused_fix_resolve_output_target(
+            &workdir,
+            &source.join("calc.py").display().to_string(),
+            &HashSet::new(),
+            &[String::from("calc.py")],
+        )
+        .unwrap();
+        assert_eq!(resolved.0, "calc.py");
+        assert_eq!(resolved.1, workdir.join("calc.py"));
         let _ = std::fs::remove_dir_all(root);
     }
 

@@ -1,0 +1,54 @@
+{
+  "run_id": "2af53195-0321-4e33-b3fd-57d61fa8c98e",
+  "recorded_at": "2026-07-03T18:57:32.303509129+00:00",
+  "harness_commit": "7223454",
+  "manifest_path": "/home/abrar/professor-x-AGI/professor-x/scripts/benchmarks/repo_fix/tasks_hard_full.json",
+  "model": "qwen3:14b-q4_K_M",
+  "passed": 1,
+  "ran": 3,
+  "pass_at_1": 0.3333333333333333,
+  "tasks": [
+    {
+      "id": "hard_001",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-hard_001-16977-5b176009bfe44d1ab6354f8e71d65070",
+      "transcript_path": null,
+      "diff_summary": ""
+    },
+    {
+      "id": "hard_002",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_002",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_002/textproc.py /tmp/px-focused-hard_002-16977-11f776ce451f4da9bdd54531c1618cd0/textproc.py\n--- scripts/benchmarks/repo_fix/hard_002/textproc.py\t2026-07-03 12:39:44.990441036 -0400\n+++ /tmp/px-focused-hard_002-16977-11f776ce451f4da9bdd54531c1618cd0/textproc.py\t2026-07-03 14:57:22.149699754 -0400\n@@ -2,4 +2,4 @@\n     return s.strip()\n \n def wordcount(s):\n-    return len(s.split(' '))\n+    return len(s.split())"
+    },
+    {
+      "id": "hard_003",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_003",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-focused-hard_003-16977-d569367515b64fd8a2145f0689828018",
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_003/lru.py /tmp/px-focused-hard_003-16977-d569367515b64fd8a2145f0689828018/lru.py\n--- scripts/benchmarks/repo_fix/hard_003/lru.py\t2026-07-03 12:39:44.990574348 -0400\n+++ /tmp/px-focused-hard_003-16977-d569367515b64fd8a2145f0689828018/lru.py\t2026-07-03 14:57:32.196910218 -0400\n@@ -10,4 +10,5 @@\n         if k in self.d: self.d.pop(k)\n         self.d[k] = v\n         if len(self.d) > self.cap:\n-            self.d.popitem()\n+            # Use popitem(last=False) to remove the least recently used item\n+            self.d.popitem(False)"
+    }
+  ]
+}

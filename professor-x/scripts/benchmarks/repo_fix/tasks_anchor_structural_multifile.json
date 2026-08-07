@@ -1,0 +1,54 @@
+{
+  "benchmark": "anchor-structural-multifile",
+  "tier": "behavior-keyed replay composition across multiple renamed structural files",
+  "tasks": [
+    {
+      "id": "fam_money_struct_multifile_23",
+      "category": "repo-fix",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_multifile_23",
+      "description": "check.py fails due to multiple bugs in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0,
+      "structural_multifile_of": [
+        "fam_money_anchor_2",
+        "fam_money_struct_3"
+      ]
+    },
+    {
+      "id": "fam_interval_struct_multifile_15",
+      "category": "repo-fix",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_struct_multifile_15",
+      "description": "check.py fails due to multiple bugs in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0,
+      "structural_multifile_of": [
+        "fam_interval_anchor_1",
+        "fam_interval_struct_5"
+      ]
+    },
+    {
+      "id": "fam_graph_struct_multifile_14",
+      "category": "repo-fix",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_struct_multifile_14",
+      "description": "check.py fails due to multiple bugs in the shared graph library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0,
+      "structural_multifile_of": [
+        "fam_graph_anchor_1",
+        "fam_graph_struct_4"
+      ]
+    },
+    {
+      "id": "fam_stack_struct_multifile_15",
+      "category": "repo-fix",
+      "setup": "scripts/benchmarks/repo_fix/fam_stack_struct_multifile_15",
+      "description": "check.py fails due to multiple bugs in the shared stack library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0,
+      "structural_multifile_of": [
+        "fam_stack_anchor_1",
+        "fam_stack_struct_5"
+      ]
+    }
+  ]
+}

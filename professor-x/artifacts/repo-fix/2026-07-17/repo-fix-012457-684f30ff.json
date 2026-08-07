@@ -1,0 +1,70 @@
+{
+  "run_id": "684f30ff-d8de-4685-a8c6-99db32e8cc75",
+  "recorded_at": "2026-07-17T01:24:57.989401305+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-anchor-probe-975nl9rl/anchor_manifest.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "fam_money_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-anchor-probe-975nl9rl/fam_money_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fam_money_anchor_2-91131-a5560f80d23e462d894ca406c5827d64",
+      "transcript_path": null,
+      "localized_files": [
+        "quote.py",
+        "basket.py",
+        "levy.py",
+        "markdown.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "levy.py :: ceil-division line 3",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "markdown.py :: ceil-division line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "levy.py :: ceil-division line 3",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "markdown.py :: ceil-division line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

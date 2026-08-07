@@ -1,0 +1,60 @@
+{
+  "run_id": "91b56db5-d676-4069-b340-a1ff47cae6af",
+  "recorded_at": "2026-07-16T21:37:08.784847495+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_localization.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 2,
+  "ran": 2,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "localize_001",
+      "description": "check.py fails with a generic message and many distractor files are present. Infer the right source file from the repo and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "zz_calc.py",
+        "aa_alpha.py",
+        "ab_beta.py",
+        "ac_gamma.py",
+        "ad_delta.py",
+        "ae_epsilon.py",
+        "af_zeta.py",
+        "ag_eta.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_001/zz_calc.py /tmp/px-focused-localize_001-52962-789cf1d78b45487c8f75e15f3b2c19a9/zz_calc.py\n--- scripts/benchmarks/repo_fix/localize_001/zz_calc.py\t2026-07-16 17:30:50.312786260 -0400\n+++ /tmp/px-focused-localize_001-52962-789cf1d78b45487c8f75e15f3b2c19a9/zz_calc.py\t2026-07-16 17:37:07.944959020 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b"
+    },
+    {
+      "id": "localize_002",
+      "description": "check.py fails with a generic message and the real bug lives in a nested module path. Infer the right source file from the repo and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_002",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/metrics/adder.py",
+        "pkg/metrics/__init__.py",
+        "pkg/metrics/rolling.py",
+        "pkg/__init__.py",
+        "pkg/helpers/__init__.py",
+        "pkg/helpers/labels.py",
+        "pkg/helpers/scale.py",
+        "aa_alpha.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_002/pkg/metrics/adder.py /tmp/px-focused-localize_002-52962-ce9dc6bdcc9843aaa05eae2a451b99c0/pkg/metrics/adder.py\n--- scripts/benchmarks/repo_fix/localize_002/pkg/metrics/adder.py\t2026-07-16 17:30:50.313786282 -0400\n+++ /tmp/px-focused-localize_002-52962-ce9dc6bdcc9843aaa05eae2a451b99c0/pkg/metrics/adder.py\t2026-07-16 17:37:08.766976910 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b"
+    }
+  ]
+}

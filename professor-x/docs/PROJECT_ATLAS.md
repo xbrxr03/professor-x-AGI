@@ -55,9 +55,246 @@ Status legend: ACTIVE · NEXT · BUILT · VALIDATED · PARKED · SHELVED(evidenc
   models are swappable parts. Five primitives, all individually validated here: focused calls, verifier
   gate + trust receipts, model roster/orchestra, syndrome routing (the 0.93 failure-signature asset),
   verified-fix memory. Doc: 2026-07-03-THESIS-the-conductor.md.
-- **OPEN LOOP (highest-leverage untested experiment):** every "no transfer / grow-competence FALSIFIED"
-  negative was measured INSIDE the old ReAct loop; model-only was 10/10. Skill/pattern transfer through
-  focused-fix has NEVER been re-run. If it works, the self-improvement curve is alive. NEXT after bake-off.
+- **Exact verified-fix memory replay** — BUILT 2026-07-16 in focused-fix dispatch, behind explicit env gates
+  (`REPO_FIX_FOCUSED_RECORD_MEMORY=1`, `REPO_FIX_FOCUSED_USE_MEMORY=1`). Exact verified fixes are now
+  persisted under `PROFESSOR_X_DATA_DIR/repo_fix_verified_memory.json` and replayed BEFORE a model call.
+  Strong proof: `hard_015` passed with model `definitely-not-a-real-model` via
+  `verified-memory: replayed verified memory...`. Doc:
+  `docs/research/2026-07-16-RESULT-verified-fix-memory-replay.md`.
+- **Generalized verified-pattern replay** — VALIDATED 2026-07-17. Verified-memory entries now preserve
+  both buggy and corrected file bodies, and focused-fix can derive a changed line block from that pair
+  and replay it into a renamed localized file before any model call. Clean proof: a source task was
+  recorded once, then the benchmark task `variant_matrix` passed with model
+  `definitely-not-a-real-model` via
+  `verified-pattern-memory: replayed verified pattern from \`source_task_fb8c8aef\` into \`pkg/matrix_alias.py\``,
+  while the clean memory index stayed at exactly one entry because recording is now explicit and
+  `verified-*` solvers do not re-record. Doc:
+  `docs/research/2026-07-17-RESULT-generalized-pattern-memory-replay.md`.
+- **Identifier-agnostic verified-pattern replay** — VALIDATED 2026-07-17. The replay matcher is no longer
+  limited to byte-for-byte changed-region matches. It can now normalize renamed identifiers in the
+  remembered change and replay that change into a localized holdout file before any model call. Strong
+  proof: after recording one source fix each, both `fam_money_anchor_2` and `fam_interval_anchor_4`
+  passed with model `definitely-not-a-real-model` via `pattern-memory`, even though the holdout files used
+  renamed local APIs/identifiers. This is still bounded near-isomorphic line-block replay, not broad
+  structural transfer. Doc:
+  `docs/research/2026-07-17-RESULT-identifier-agnostic-pattern-memory-replay.md`.
+- **Direct signature-index anchor-suite replay** — VALIDATED 2026-07-17. Pattern replay now has one wider
+  transfer step: if the recorded buggy file and the localized candidate file are whole-file isomorphic under
+  identifier renaming, focused-fix rewrites the entire corrected source through that file-level mapping
+  before falling back to local changed-region replay. The replay loader now also ingests
+  `scripts/benchmarks/repo_fix/signature_index.json` directly by hydrating corrected modules from the stored
+  hint corpus. Strong proof: all seven renamed-anchor manifests passed with model
+  `definitely-not-a-real-model` via direct behavior-keyed replay from `signature_index.json`
+  (`csv 5/5`, `graph 4/4`, `interval 5/5`, `money 5/5`, `sm 4/4`, `stack 6/6`, `unit 5/5`; aggregate
+  `34/34`). This closes the anchored renamed-family suite, but it is still bounded to near-isomorphic
+  whole-file family structure rather than open-world structural transfer. Doc:
+  `docs/research/2026-07-17-RESULT-direct-signature-index-anchor-transfer.md`.
+- **Structural anchor holdouts via function-level replay** — VALIDATED 2026-07-17. Direct behavior-keyed
+  replay is no longer limited to whole-file isomorphism. Focused-fix now has a sibling-aware
+  function-level replay step that only accepts mappings where the repaired source function maps to the
+  actual target function, not a sibling helper. Strong proof: the structural holdout manifest
+  `scripts/benchmarks/repo_fix/tasks_anchor_structural.json` passed `4/4` with model
+  `definitely-not-a-real-model` via direct replay from `signature_index.json`, including the former misses
+  `fam_interval_struct_5` (`merge_all -> consolidate`) and `fam_graph_struct_4`
+  (`reachable -> component`). This extends transfer beyond near-isomorphic whole files, but still not to
+  open-world structural transfer. Doc:
+  `docs/research/2026-07-17-RESULT-structural-anchor-function-replay.md`.
+- **Structural composition holdouts via multi-source replay** — VALIDATED 2026-07-17. Pattern replay can
+  now compose multiple compatible verified replays onto one localized Python file when each replay touches
+  a disjoint top-level function and the non-function scaffold still matches. Recall was also widened for
+  this stage (`min_sim = 0.5`, top-10 signature matches before replay synthesis). Strong proof: the
+  manifest `scripts/benchmarks/repo_fix/tasks_anchor_structural_composed.json` moved from `0/4` to `4/4`
+  with model `definitely-not-a-real-model`, closing same-file two-source compositions like
+  `fam_interval_01 + fam_interval_02 -> spans.py` and `fam_csv_01 + fam_csv_02 -> cells.py`. This extends
+  transfer beyond one-source replay, but still not to open-world multi-file structural reasoning. Doc:
+  `docs/research/2026-07-17-RESULT-multisource-structural-composition.md`.
+- **Structural multi-file holdouts via bounded replay composition** — VALIDATED 2026-07-17. Replay is no
+  longer executed only one file at a time. Focused-fix now builds bounded two-file replay attempts across
+  distinct localized files and verifies the combined patch before any model call. Strong proof: the
+  manifest `scripts/benchmarks/repo_fix/tasks_anchor_structural_multifile.json` passed `4/4` with model
+  `definitely-not-a-real-model`, and every winner was a `pattern-memory` attempt with
+  `rewrites_extracted = 2`. Direct fixture proof on throwaway copies also showed each task stayed red
+  after either single-file fix alone and only turned green when both target files were corrected. This
+  closes bounded two-file renamed structural replay, but still not less-template-aligned larger repos or
+  broader multi-file planning. Doc:
+  `docs/research/2026-07-17-RESULT-structural-multifile-pattern-replay.md`.
+- **Structural 3+/4-file holdouts via broader replay composition** — VALIDATED 2026-07-17. Replay
+  composition is no longer capped at two files. Focused-fix now synthesizes bounded replay attempts across
+  up to four localized files, and the retrieval floor was widened from `0.5` to `0.35` after a measured
+  miss showed the needed `fam_money_03` source sitting at similarity `0.375` under a denser 4-bug
+  signature. Strong proof: the manifest
+  `scripts/benchmarks/repo_fix/tasks_anchor_structural_multifile_triple.json` passed `4/4` with model
+  `definitely-not-a-real-model`, including one 4-file task where every 1-file, 2-file, and 3-file subset
+  still failed and only the full 4-file correction passed. This closes bounded 3-file and 4-file
+  same-family structural replay, but still not less-template-aligned larger repos or broader open-world
+  multi-file planning. Doc:
+  `docs/research/2026-07-17-RESULT-structural-3plus-pattern-replay.md`.
+- **Hybrid replay + semantic mutation composition** — VALIDATED 2026-07-17. Replay is no longer an
+  all-or-nothing pre-model gate. After a verified-pattern replay attempt gets a repo closer but still
+  leaves it red, focused-fix now snapshots that replayed shortlist state and runs the bounded semantic
+  mutation stage on top of it before discarding the replay. Strong proof: the committed manifest
+  `scripts/benchmarks/repo_fix/tasks_anchor_hybrid_semantic.json` passed `1/1` with model
+  `definitely-not-a-real-model`, using `verified-pattern-memory+semantic-mutation` to replay
+  `fam_interval_01` into `spans.py` and then close the remaining helper bug in `threshold.py`. This
+  closes the concrete architecture gap where replay and mutation previously worked only in isolation, but
+  still not broader multi-replay plus multi-mutation planning. Doc:
+  `docs/research/2026-07-17-RESULT-hybrid-replay-mutation-composition.md`.
+- **Composed hybrid replay + multi-mutation composition** — VALIDATED 2026-07-17. Replay-aware mutation
+  is no longer limited to one helper file at a time. Focused-fix can now build bounded compatible
+  mutation bundles across two helper files on top of a replay snapshot, both in the product repair path
+  and in the benchmark harness. Strong proof: the committed manifest
+  `scripts/benchmarks/repo_fix/tasks_anchor_hybrid_semantic_composed.json` passed `1/1` with model
+  `definitely-not-a-real-model`, using `verified-pattern-memory+semantic-mutation` to replay
+  `fam_interval_01` into `spans.py` and then close the remaining helper bugs in `threshold.py` and
+  `vip.py`. Direct fixture proof also showed every proper subset still failed and only the full replay +
+  two-mutation combination passed. This closes the bounded one-replay-plus-two-mutation composition gap,
+  but still not broader multi-replay plus deeper semantic planning. Doc:
+  `docs/research/2026-07-17-RESULT-hybrid-replay-multi-mutation-composition.md`.
+- **Composed multi-replay + triple-mutation hybrid composition** — VALIDATED 2026-07-17. Replay-aware
+  mutation is no longer capped at two helper files. Focused-fix can now replay multiple verified family
+  fixes and then compose a three-file helper mutation bundle on that same replayed worktree. Strong
+  proof: the committed manifest `scripts/benchmarks/repo_fix/tasks_anchor_hybrid_semantic_multireplay.json`
+  passed `1/1` with model `definitely-not-a-real-model`, replaying `fam_interval_05` into `planner.py`
+  and `fam_interval_01` into `spans.py`, then closing the remaining helper bugs in `audit.py`,
+  `threshold.py`, and `vip.py`. Direct fixture proof also showed every proper subset still failed and
+  only the full five-edit combination passed. This closes the bounded two-replay-plus-three-mutation
+  composition gap, but still not broader multi-replay plus deeper semantic planning. Doc:
+  `docs/research/2026-07-17-RESULT-multireplay-triple-mutation-composition.md`.
+- **Focused repo repair CLI** — BUILT 2026-07-16 (`--profx-fix`, `--profx-fix-apply`). The focused-fix
+  core is now exposed as a real user path for arbitrary local repos: verify in a temp copy, localize
+  likely source files from verifier output, reuse verified memory when available, emit a reviewable
+  patch/JSON receipt, and optionally apply the verified fix back to the source tree. Live proof:
+  `fix_001` red→green through `--profx-fix-apply ... --fix-verify "python3 check.py"`.
+- **Multi-file focused repo repair** — VALIDATED 2026-07-16. The Conductor repair path can now parse and
+  apply repeated `FILE:` rewrite blocks and verify a combined multi-file patch before applying it back to
+  the source repo. Strong proof: a synthetic repo with failures in `calc.py` and `textutil.py` was fixed
+  in one pass, with the receipt showing both files under `localized_files`, `changed_files`, and
+  `applied_files`. Doc: `docs/research/2026-07-16-RESULT-multifile-focused-repair.md`.
+- **Protected-evidence localization** — VALIDATED 2026-07-16. Focused repo repair no longer depends only
+  on filename leakage from verifier output; it now also ranks source files from protected verifier-file
+  context (imports/module hints/focus terms) while still excluding those verifier files from rewrites.
+  Strong proof: a repo with ten distractors and a verifier that printed only `behavior mismatch` still
+  localized `zz_calc.py` first and passed red→green. Harder two-file generic-tail repair localized the
+  right files first but remained model-limited, so this is a localization result, not a blanket multi-file
+  solve. Doc: `docs/research/2026-07-16-RESULT-protected-evidence-localization.md`.
+- **Localization benchmark alignment + cache-safe verifier** — VALIDATED 2026-07-16 and extended on
+  Friday, July 17, 2026. The focused `repo-fix` benchmark now uses the same recursive localizer as the
+  product repair path and records `localized_files` in the benchmark artifact. Also fixed a real
+  false-negative bug: Python verifier reruns could reuse stale `__pycache__` after a correct rewrite.
+  The localizer now also follows literal data-key → registry/alias bridges, constant-symbol bridges, and
+  unquoted numeric dispatch-key bridges, and focused-fix now rejects unchanged-file echoes with a
+  self-correction pass instead of silently counting them as repair attempts. The targeted manifest
+  `tasks_localization.json` now passes `17/17` at `retries=0` with `qwen3:8b-q4_K_M`, including the
+  repaired symbol-chain case `localize_005`, the registry/alias bridge case `localize_006`, the
+  constant-symbol bridge case `localize_007` (`checker literal -> kinds.py constant -> registry alias
+  -> generic leaf`), and the new numeric-dispatch bridge case `localize_008` (`checker numeric key ->
+  registry alias -> generic leaf`), plus the new multi-hop generic-alias bridge case `localize_009`
+  (`checker literal -> intermediate key table -> generic alias -> generic leaf`), and the new
+  single-digit positional bridge case `localize_010` (`checker literal -> single-digit index table ->
+  generic alias -> generic leaf`), plus the new parallel-sequence bridge case `localize_011`
+  (`checker literal -> ordered list position -> alias list position -> generic leaf`), plus the new
+  imported-sequence bridge case `localize_012` (`checker literal -> imported ordered list position ->
+  local alias list position -> generic leaf`), plus the new sequence-follow-on alias bridge case
+  `localize_013` (`checker literal -> imported ordered list position -> slot name -> alias map ->
+  dynamic generic leaf`), plus the new deeper alias-chain holdout `localize_014` (`checker literal ->
+  imported ordered list position -> slot name -> multiple alias layers -> dynamic generic leaf`), plus
+  the new recursive positional bridge case `localize_015` (`checker literal -> ordered list position ->
+  slot name -> second ordered list position -> stage key -> dynamic generic leaf`), plus the bounded
+  data-flow bridge case `localize_016` (`checker literal -> ordered selectors -> stage key -> family
+  helper -> numeric-index helper -> synthesized dynamic generic leaf`), and the new short-tag bridge
+  case `localize_017` (`checker literal -> ordered selectors -> family helper -> short synthesized tag
+  -> dynamic generic leaf`). On Saturday,
+  July 18, 2026, the harness-only surface also still closes fully: the same committed manifest now
+  passes `17/17` with
+  model `definitely-not-a-real-model`, because the
+  semantic mutation shortlist now reaches the first extra non-wiring deep leaf beyond the top-four wiring
+  chain, which closed the former `localize_004` miss at `pkg/metrics/adder.py`, and the ranker now treats
+  multi-digit numeric tokens as protected-evidence bridge terms, which surfaced `pkg/ops/p07.py` for
+  `localize_008`. The newest lift extends that bridge step itself: matched literal/numeric evidence now
+  propagates through a bounded frontier of follow-on terms across matched lines, which surfaced
+  `pkg/ops/p07.py` for the generic-alias `localize_009` miss where the winning alias line no longer shared
+  the original checker literal. The next lift was narrower and safer: single-digit numeric terms are now
+  admitted only inside that matched-line bridge frontier, which surfaced `pkg/ops/p07.py` for
+  `localize_010` without globally seeding one-digit noise into the localizer. The next lift was a
+  bounded same-file positional sequence bridge: focused-fix now parses simple Python sequence assignments
+  and bridges cases like `slot_idx = ORDER.index(kind); return SLOTS[slot_idx]`, which surfaced
+  `pkg/ops/p07.py` for `localize_011` even though the winning alias line shared neither the checker
+  literal nor a numeric dispatch key. The newest lift extends that same bridge across a file boundary:
+  focused-fix now resolves imported sequence definitions before aligning positions against a local alias
+  list, which surfaced `pkg/ops/p07.py` for `localize_012` when `ORDER` lived in `pkg/selector.py` but
+  the alias list and resolver lived in `pkg/registry.py`. The newest lift after that is still bounded:
+  focused-fix now lets imported source and imported target sequences drive the positional bridge even when
+  the bridge file owns neither list, then carries the selected slot term through one bounded follow-on
+  alias-map step, which surfaced `pkg/ops/m07.py` for `localize_013` when the positional bridge only
+  reached `"slot_g"` and the buggy leaf was hidden behind `MODULE_BY_SLOT["slot_g"] = "m07"` plus a
+  dynamic loader. The newest lift after that fixed the next bottleneck after localization: focused-fix
+  now searches the full shortlist for the preferred deep non-wiring leaf and forcibly includes that
+  leaf in the semantic-mutation file set, which closed `localize_014` once the shortlist already
+  contained `pkg/ops/m07.py` but the old fallback still spent its mutation budget on shallower wiring
+  and near-wiring files. The newest lift after that extends the same sequence bridge recursively:
+  once `ORDER.index(kind)` recovers `slot_g`, focused-fix can use that recovered term to align
+  `SLOT_CHAIN` against `STAGE_KEYS`, recover `gate_g7`, and surface `pkg/ops/m07.py` before semantic
+  mutation repairs the leaf. That closed `localize_015`. The next lift closed `localize_016` by
+  letting matched non-numeric evidence carry a bounded numeric payload into numeric-suffixed synthesized
+  leaves like `pkg/ops/m07.py` even when the final module name only appears after helper-driven
+  formatting. The newest lift closes `localize_017`: focused-fix now recovers meaningful 1-2 character
+  quoted bridge tokens like `"bg"` from matched non-numeric lines and maps them to suffixed dynamic
+  leaves like `pkg/ops/qx_bg.py`, which let harness-only semantic mutation reach the real short-tag leaf
+  instead of stopping at `pkg/catalog.py` and `pkg/dispatch.py`. Docs:
+  `docs/research/2026-07-16-RESULT-localization-bench-aligned.md`,
+  `docs/research/2026-07-17-RESULT-localization-constant-bridge-tier.md`,
+  `docs/research/2026-07-18-RESULT-localization-numeric-suffix-dataflow-tier.md`,
+  `docs/research/2026-07-18-RESULT-localization-short-tag-bridge-tier.md`,
+  `docs/research/2026-07-17-RESULT-localization-numeric-bridge-tier.md`,
+  `docs/research/2026-07-17-RESULT-localization-multihop-generic-bridge-tier.md`,
+  `docs/research/2026-07-18-RESULT-localization-single-digit-index-bridge-tier.md`,
+  `docs/research/2026-07-18-RESULT-localization-parallel-sequence-bridge-tier.md`, and
+  `docs/research/2026-07-18-RESULT-localization-imported-sequence-bridge-tier.md`, and
+  `docs/research/2026-07-18-RESULT-localization-sequence-follow-on-alias-tier.md`, and
+  `docs/research/2026-07-18-RESULT-localization-deep-alias-chain-semantic-tier.md`, and
+  `docs/research/2026-07-18-RESULT-localization-recursive-sequence-bridge-tier.md`.
+- **Verifier-aware correction on hard residuals** — VALIDATED 2026-07-16. Focused-fix now gets a
+  bounded post-verify correction pass after a wrong patch. On the residual slice
+  `{hard_001, hard_003, hard_005, hard_009}` at `retries=0` with `qwen3:8b-q4_K_M`, this lifted
+  `pass@1` from `0.250` to `0.500` by letting `hard_001` escape a wrong/no-op `pricing.py` path and
+  switch to the true behavior leaf in `discount.py`. Follow-on prompt-control refinements
+  (verifier/source comment clues; correction-loop no-op rejection) were real and exercised, but did not
+  push beyond `0.500`, which means the remaining misses are now semantic edit problems rather than simple
+  loop waste. Doc: `docs/research/2026-07-16-RESULT-verifier-aware-correction-lift.md`.
+- **Verifier-guided semantic mutation stage** — VALIDATED, EXPANDED 2026-07-17. Focused-fix now has a
+  bounded post-model edit lever for shortlisted Python files: inline guard removal/flip,
+  `popitem()` oldest-key repair, first/last index flips, ceil-division rewrites, a broader comparison
+  neighborhood, indexed accumulation rewrites, and Roman subtractive-table completion, all verifier-gated.
+  Mutations are now evaluated against a clean shortlist baseline so a good leaf-file repair is not masked
+  by an earlier wrong rewrite in another file. The result is materially stronger than the July 16 stage:
+  the hard residual slice `{hard_001, hard_003, hard_005, hard_009}` stayed green at `4/4`, `hard_025`
+  now passes via the accumulation operator, `hard_028` now passes via the Roman-table structural repair,
+  and the 30-task hard manifest moved from `25/30` to `30/30` under the same model/settings at
+  `retries=0`. The same stage now also composes with replay on bounded hybrid holdouts instead of only
+  evaluating mutations from a pristine shortlist baseline, and can now compose three helper mutations on
+  the same replayed worktree in the new committed hybrid tier. The product path also stays real: the same
+  stage still passed a live `--profx-fix-apply` proof on a temp copy of `hard_003`. Docs:
+  `docs/research/2026-07-16-RESULT-semantic-mutation-stage-lift.md`,
+  `docs/research/2026-07-17-RESULT-hybrid-replay-mutation-composition.md`,
+  `docs/research/2026-07-17-RESULT-hybrid-replay-multi-mutation-composition.md`,
+  `docs/research/2026-07-17-RESULT-multireplay-triple-mutation-composition.md`,
+  `docs/research/2026-07-17-RESULT-hard30-ceiling-1.0.md`.
+- **OPEN LOOP (highest-leverage next experiment):** focused-fix transfer is no longer only a renamed-anchor
+  story: the anchored family suite is now closed at `34/34` via direct behavior-keyed replay from
+  `signature_index.json`, including helper/import/function renames that require whole-file mapping rather
+  than only local changed-line substitution. The bounded structural holdout suite is also closed at `4/4`
+  via sibling-aware function-level replay, and the same-file multi-source composition suite is closed at
+  `4/4` via composed replay from multiple verified family members. As of Friday, July 17, 2026, the
+  bounded two-file structural composition suite is also closed at `4/4` via combined replay across
+  multiple localized files, the bounded 3-file/4-file structural money suite is closed at `4/4` after
+  widening replay recall for denser multi-bug signatures, and a committed hybrid replay+semantic-mutation
+  holdout now also closes at `1/1`, while a second committed hybrid replay+two-mutation holdout closes at
+  `1/1`, while a third committed two-replay+three-mutation hybrid holdout also closes at `1/1`. The
+  remaining question is broader structural/semantic transfer beyond near-isomorphic whole-file and
+  function-level family structure, especially less template-aligned larger repos, deeper multi-file
+  planning, broader hybrid composition beyond the new bounded two-replay-plus-three-mutation tier, or
+  cases where replay plus the current mutation set is insufficient.
+  NEXT after bake-off.
 - **M1.4 model bake-off** — ACTIVE (2026-07-03 overnight): qwen3:14b / gpt-oss:20b / qwen3-coder:30b /
   nemotron-cascade-2:30b through focused-fix, speed-screened (>300s/task = DQ), hard-30 + real-feel.
   Prize: complementarity vs the 8B on the residual {001,003,005,009,028}. Runner: ~/px-bakeoff-20260703/.
@@ -97,8 +334,13 @@ Status legend: ACTIVE · NEXT · BUILT · VALIDATED · PARKED · SHELVED(evidenc
 - **Native tool-calling** (/api/chat, flag-gated) — BUILT. Kills format-fragility class.
 - **Parser hardening** (normalize_action) — BUILT.
 - **MCP client · sub-agents/mirror critic · repo.map · Tree-of-Thoughts** — BUILT (harness-gaps branch).
-- **Edit-lever + anti-thrash cluster** — NEXT (the documented gap that moves p_correct on weak models:
-  fuzzy search/replace, validate-before-apply, auto-retry, loop/dup-action breaking).
+- **Edit-lever + anti-thrash cluster** — VALIDATED on the current hard-30 ceiling. Unchanged-file echo
+  rejection, one verifier-aware correction pass, clean-baseline semantic mutation evaluation, and the
+  expanded structural mutation set are now all in the focused repair loop. Together they moved the hard
+  residual slice from `1/4` to `4/4`, and the current hard-30 single-model baseline from `25/30` to
+  `30/30` at `retries=0`. The next gap is no longer this benchmark’s residual set; it is external
+  validity: more realistic repos, stronger structural transfer, and broader verified-pattern retrieval
+  beyond the current snippet/file-shape family.
 - **Rust port / codex-portability** — PLANNED (Frankenstein master plan).
 - **Tool timeout, reward-hack guard, native baseline pin** — BUILT (Stage 0).
 

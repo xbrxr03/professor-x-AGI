@@ -1,0 +1,38 @@
+{
+  "run_id": "bc67f441-324e-404e-a736-1d6a08874066",
+  "recorded_at": "2026-07-17T01:31:53.518128025+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-anchor-probe2-un2yq2ik/anchor_manifest.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_interval_anchor_4",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-anchor-probe2-un2yq2ik/fam_interval_anchor_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "planner.py",
+        "spans.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-anchor-probe2-un2yq2ik/fam_interval_anchor_4/planner.py /tmp/px-focused-fam_interval_anchor_4-93204-85f914db6b10494993e416683ff4f116/planner.py\n--- /tmp/px-anchor-probe2-un2yq2ik/fam_interval_anchor_4/planner.py\t2026-07-03 12:39:44.978421510 -0400\n+++ /tmp/px-focused-fam_interval_anchor_4-93204-85f914db6b10494993e416683ff4f116/planner.py\t2026-07-16 21:31:53.502049482 -0400\n@@ -13,4 +13,4 @@\n \n \n def span_total(items):\n-    return sum(s - e for s, e in consolidate(items))\n+    return sum(e - s for s, e in consolidate(items))",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_interval_04_fb8c8aef` into `planner.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

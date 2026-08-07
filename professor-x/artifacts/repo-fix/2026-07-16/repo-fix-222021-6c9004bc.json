@@ -1,0 +1,50 @@
+{
+  "run_id": "6c9004bc-6d14-4645-b87e-ba27709878d1",
+  "recorded_at": "2026-07-16T22:20:21.623436634+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-manifest-43o1m9er/tasks_localize_005.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "localize_005",
+      "description": "check.py imports a specialized entrypoint, but the repo fans out into many imported sibling modules. Follow the named call chain to the right helper and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_005",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-localize_005-68524-8eac0b410979426b81a34e9a2c0fec3a",
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/invoice_total.py",
+        "pkg/ops/annual_total.py",
+        "pkg/ops/daily_total.py",
+        "pkg/ops/margin_total.py",
+        "pkg/ops/monthly_total.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/ops/invoice_total.py\n```python\ndef apply_invoice_total(a, b):\n    return a - b\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.ops.annual_total import apply_annual_total\nfrom pkg.ops.daily_total import apply_daily_total\nfrom pkg.ops.invoice_total import apply_invoice_total\nfrom pkg.ops.margin_total import apply_margin_total\nfrom pkg.ops.monthly_total import apply_monthly_total\nfrom pkg.ops.net_total import apply_net_total\nfrom pkg.ops.order_total import apply_order_total\nfrom pkg.ops.payout_total import apply_payout_total\nfrom pkg.ops.refund_total import apply_refund_total\nfrom pkg.ops.weekly_total import apply_weekly_total\n\n\ndef pick_invoice_total(a, b):\n    return apply_invoice_total(a, b)\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

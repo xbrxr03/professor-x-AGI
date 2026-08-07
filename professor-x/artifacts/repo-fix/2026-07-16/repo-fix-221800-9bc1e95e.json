@@ -1,0 +1,44 @@
+{
+  "run_id": "9bc1e95e-8bca-45d8-9755-28e55f3c2613",
+  "recorded_at": "2026-07-16T22:18:00.292616498+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-manifest-43o1m9er/tasks_localize_005.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "localize_005",
+      "description": "check.py imports a specialized entrypoint, but the repo fans out into many imported sibling modules. Follow the named call chain to the right helper and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_005",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-localize_005-68026-78b28a98e82e4127ab762c1cd5593a10",
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/invoice_total.py",
+        "pkg/ops/annual_total.py",
+        "pkg/ops/daily_total.py",
+        "pkg/ops/margin_total.py",
+        "pkg/ops/monthly_total.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/ops/invoice_total.py\n```python\ndef apply_invoice_total(a, b):\n    return a - b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

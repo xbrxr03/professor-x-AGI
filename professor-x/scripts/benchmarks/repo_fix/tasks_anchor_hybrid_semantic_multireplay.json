@@ -1,0 +1,21 @@
+{
+  "benchmark": "anchor-hybrid-semantic-multireplay",
+  "tier": "behavior-keyed replay composition plus bounded composed semantic mutation on one holdout",
+  "tasks": [
+    {
+      "id": "fam_interval_hybrid_semantic_3",
+      "category": "repo-fix",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_hybrid_semantic_3",
+      "description": "check.py fails due to two shared interval-library bugs plus three helper threshold bugs. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0,
+      "hybrid_of": [
+        "fam_interval_01",
+        "fam_interval_05",
+        "semantic-threshold-gt-to-gt-eq",
+        "semantic-vip-gt-to-gt-eq",
+        "semantic-audit-gt-to-gt-eq"
+      ]
+    }
+  ]
+}

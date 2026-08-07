@@ -1,0 +1,250 @@
+{
+  "run_id": "3b79cdd9-1d9c-491a-9d59-4f2bf427dad1",
+  "recorded_at": "2026-07-17T03:02:04.488583898+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-hybrid-interval-2mut-_y0geoi5/tasks_hybrid_2mut.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "hybrid_interval_two_mutation_probe",
+      "description": "check.py fails due to a shared interval bug plus two helper threshold bugs. Find the root cause and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-hybrid-interval-2mut-_y0geoi5/task",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-hybrid_interval_two_mutation_probe-120050-775e40b5e6364bbd992195a56af34131",
+      "transcript_path": null,
+      "localized_files": [
+        "planner.py",
+        "vip.py",
+        "threshold.py",
+        "spans.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: lt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: flip-index-last-to-first line 8",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: flip-index-first-to-last line 8",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: eq-to-neq line 8",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: flip-index-last-to-first line 9",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-last-to-first line 8",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-first-to-last line 8",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: eq-to-neq line 8",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-last-to-first line 9",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: lt-eq-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: lt-eq-to-gt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: lt-eq-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: lt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

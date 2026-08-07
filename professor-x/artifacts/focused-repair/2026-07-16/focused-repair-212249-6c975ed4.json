@@ -1,0 +1,35 @@
+{
+  "run_id": "6c975ed4-215a-41a6-84ea-65bfc9b27f4a",
+  "recorded_at": "2026-07-16T21:22:49.317609527+00:00",
+  "harness_commit": "2361de9",
+  "source_root": "/tmp/px-localize-proof.udmpCK/repo",
+  "workdir": "/tmp/px-focused-repair-47296-f2e85bc8d2a34602875b41be39131090",
+  "verify_cmd": "python3 check.py",
+  "models": [
+    "qwen3:8b-q4_K_M"
+  ],
+  "retries": 0,
+  "pre_exit": 1,
+  "post_exit": 1,
+  "passed": false,
+  "solver": null,
+  "localized_files": [
+    "yy_textutil.py",
+    "zz_calc.py",
+    "aa_alpha.py",
+    "ab_beta.py",
+    "ac_gamma.py",
+    "ad_delta.py",
+    "ae_epsilon.py",
+    "af_zeta.py"
+  ],
+  "changed_files": [
+    "zz_calc.py"
+  ],
+  "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-localize-proof.udmpCK/repo/zz_calc.py /tmp/px-focused-repair-47296-f2e85bc8d2a34602875b41be39131090/zz_calc.py\n--- /tmp/px-localize-proof.udmpCK/repo/zz_calc.py\t2026-07-16 17:22:10.083811298 -0400\n+++ /tmp/px-focused-repair-47296-f2e85bc8d2a34602875b41be39131090/zz_calc.py\t2026-07-16 17:22:49.301619371 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+  "patch_path": "/home/abrar/professor-x-AGI/professor-x/artifacts/focused-repair/2026-07-16/focused-repair-212249-6c975ed4.diff",
+  "applied_to_source": false,
+  "applied_files": [],
+  "memory_replayed": false,
+  "memory_recorded": false
+}

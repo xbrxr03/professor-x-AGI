@@ -1,0 +1,40 @@
+{
+  "run_id": "d712ccc1-016f-42bf-b642-5ccdc2e1c47a",
+  "recorded_at": "2026-07-17T01:29:17.923448497+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-anchor-probe-975nl9rl/anchor_manifest.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_money_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-anchor-probe-975nl9rl/fam_money_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "quote.py",
+        "basket.py",
+        "levy.py",
+        "markdown.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-anchor-probe-975nl9rl/fam_money_anchor_2/markdown.py /tmp/px-focused-fam_money_anchor_2-92203-45eca643b63d4053b1208100fbcde5dc/markdown.py\n--- /tmp/px-anchor-probe-975nl9rl/fam_money_anchor_2/markdown.py\t2026-07-03 12:39:44.979704025 -0400\n+++ /tmp/px-focused-fam_money_anchor_2-92203-45eca643b63d4053b1208100fbcde5dc/markdown.py\t2026-07-16 21:29:17.906445830 -0400\n@@ -1,2 +1,2 @@\n def apply_markdown(amount, rate):\n-    return amount - amount * rate // 1000\n+    return amount - (amount * rate) // 100",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_money_02_fb8c8aef` into `markdown.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

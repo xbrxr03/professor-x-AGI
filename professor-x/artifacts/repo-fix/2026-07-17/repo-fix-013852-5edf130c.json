@@ -1,0 +1,128 @@
+{
+  "run_id": "5edf130c-a9b7-42ee-b980-e3e05ba6dd10",
+  "recorded_at": "2026-07-17T01:38:52.671680193+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/home/abrar/professor-x-AGI/professor-x/scripts/benchmarks/repo_fix/tasks_anchor_graph.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 2,
+  "ran": 4,
+  "pass_at_1": 0.5,
+  "tasks": [
+    {
+      "id": "fam_graph_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "walk.py",
+        "adjacency.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_anchor_1/adjacency.py /tmp/px-focused-fam_graph_anchor_1-96226-eee3b171bcaf46cf8c1ff24b56cd04a9/adjacency.py\n--- scripts/benchmarks/repo_fix/fam_graph_anchor_1/adjacency.py\t2026-07-03 12:39:44.975692956 -0400\n+++ /tmp/px-focused-fam_graph_anchor_1-96226-eee3b171bcaf46cf8c1ff24b56cd04a9/adjacency.py\t2026-07-16 21:38:44.731618282 -0400\n@@ -1,6 +1,6 @@\n def link(g, u, v):\n     g.setdefault(u, set()).add(v)\n-    pass\n+    g.setdefault(v, set()).add(u)\n \n \n def adjacent(g, u):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_graph_01` into `adjacency.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_graph_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "walk.py",
+        "adjacency.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_anchor_2/adjacency.py /tmp/px-focused-fam_graph_anchor_2-96226-4ebd9e7d64734a4db18044440210175d/adjacency.py\n--- scripts/benchmarks/repo_fix/fam_graph_anchor_2/adjacency.py\t2026-07-03 12:39:44.975774528 -0400\n+++ /tmp/px-focused-fam_graph_anchor_2-96226-4ebd9e7d64734a4db18044440210175d/adjacency.py\t2026-07-16 21:38:44.942620616 -0400\n@@ -4,7 +4,7 @@\n \n \n def adjacent(g, u):\n-    return g.get(u, set()) | {u}\n+    return g.get(u, set())\n \n \n def valence(g, u):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_graph_02` into `adjacency.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_graph_anchor_3",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_anchor_3",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fam_graph_anchor_3-96226-fdce5faaedb84d8db92f77fee321feab",
+      "transcript_path": null,
+      "localized_files": [
+        "walk.py",
+        "adjacency.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_graph_03` into `adjacency.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fam_graph_anchor_4",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_anchor_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fam_graph_anchor_4-96226-ff3af5290fd7468280d4d3d52bfae655",
+      "transcript_path": null,
+      "localized_files": [
+        "walk.py",
+        "adjacency.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_graph_05` into `walk.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    }
+  ]
+}

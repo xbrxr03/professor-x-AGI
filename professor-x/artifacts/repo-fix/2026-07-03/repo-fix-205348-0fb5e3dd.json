@@ -1,0 +1,68 @@
+{
+  "run_id": "0fb5e3dd-6379-4c80-8b02-9453493ebbea",
+  "recorded_at": "2026-07-03T20:53:48.000573043+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_anchor_graph.json",
+  "model": "gpt-oss:20b",
+  "passed": 4,
+  "ran": 4,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_graph_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_anchor_1/adjacency.py /tmp/px-focused-fam_graph_anchor_1-347950-e0cfa2eed4a744bf89605d6ef3313b88/adjacency.py\n--- scripts/benchmarks/repo_fix/fam_graph_anchor_1/adjacency.py\t2026-07-03 12:39:44.975692956 -0400\n+++ /tmp/px-focused-fam_graph_anchor_1-347950-e0cfa2eed4a744bf89605d6ef3313b88/adjacency.py\t2026-07-03 16:39:03.013077709 -0400\n@@ -1,11 +1,9 @@\n def link(g, u, v):\n     g.setdefault(u, set()).add(v)\n-    pass\n-\n+    g.setdefault(v, set()).add(u)\n \n def adjacent(g, u):\n     return g.get(u, set())\n \n-\n def valence(g, u):\n     return len(adjacent(g, u))"
+    },
+    {
+      "id": "fam_graph_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_anchor_2/adjacency.py /tmp/px-focused-fam_graph_anchor_2-347950-120ce979ce56432eba0ad0d440eee0e0/adjacency.py\n--- scripts/benchmarks/repo_fix/fam_graph_anchor_2/adjacency.py\t2026-07-03 12:39:44.975774528 -0400\n+++ /tmp/px-focused-fam_graph_anchor_2-347950-120ce979ce56432eba0ad0d440eee0e0/adjacency.py\t2026-07-03 16:53:10.082678735 -0400\n@@ -4,8 +4,8 @@\n \n \n def adjacent(g, u):\n-    return g.get(u, set()) | {u}\n+    return set(g.get(u, set()))\n \n \n def valence(g, u):\n-    return len(adjacent(g, u))\n+    return len(g.get(u, set()))"
+    },
+    {
+      "id": "fam_graph_anchor_3",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_anchor_3",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_anchor_3/adjacency.py /tmp/px-focused-fam_graph_anchor_3-347950-73c74cc59a324813a8a72117514f322d/adjacency.py\n--- scripts/benchmarks/repo_fix/fam_graph_anchor_3/adjacency.py\t2026-07-03 12:39:44.976176734 -0400\n+++ /tmp/px-focused-fam_graph_anchor_3-347950-73c74cc59a324813a8a72117514f322d/adjacency.py\t2026-07-03 16:53:23.791025687 -0400\n@@ -8,4 +8,5 @@\n \n \n def valence(g, u):\n-    return len(g)\n+    \"\"\"Return the number of edges incident to vertex `u`.\"\"\"\n+    return len(adjacent(g, u))"
+    },
+    {
+      "id": "fam_graph_anchor_4",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_anchor_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_anchor_4/walk.py /tmp/px-focused-fam_graph_anchor_4-347950-daf4439869d84621944f2b70f9fe6fab/walk.py\n--- scripts/benchmarks/repo_fix/fam_graph_anchor_4/walk.py\t2026-07-03 12:39:44.976719803 -0400\n+++ /tmp/px-focused-fam_graph_anchor_4-347950-daf4439869d84621944f2b70f9fe6fab/walk.py\t2026-07-03 16:53:47.984637562 -0400\n@@ -16,4 +16,7 @@\n \n \n def linked(g, a, b):\n-    return b in adjacent(g, a)\n+    \"\"\"\n+    Return True if there is a path between nodes `a` and `b` in graph `g`.\n+    \"\"\"\n+    return b in component(g, a)"
+    }
+  ]
+}

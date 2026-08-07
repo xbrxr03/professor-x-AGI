@@ -1,0 +1,82 @@
+{
+  "run_id": "8c0bc893-921f-4c0b-9e09-c7c913b1cc5c",
+  "recorded_at": "2026-07-03T22:19:23.837512373+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_anchor_unit.json",
+  "model": "gpt-oss:20b",
+  "passed": 5,
+  "ran": 5,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_unit_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_1/meters.py /tmp/px-focused-fam_unit_anchor_1-928431-3b30ddd960aa4299b71804a5d2935b71/meters.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_1/meters.py\t2026-07-03 12:39:44.985409976 -0400\n+++ /tmp/px-focused-fam_unit_anchor_1-928431-3b30ddd960aa4299b71804a5d2935b71/meters.py\t2026-07-03 18:16:03.835111057 -0400\n@@ -1,5 +1,5 @@\n def meter_to_centi(m):\n-    return m * 10\n+    return m * 100\n \n \n def centi_to_meter(cm):"
+    },
+    {
+      "id": "fam_unit_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_2/meters.py /tmp/px-focused-fam_unit_anchor_2-928431-629a122447c94a94af0f94ef6b8266dc/meters.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_2/meters.py\t2026-07-03 12:39:44.985503800 -0400\n+++ /tmp/px-focused-fam_unit_anchor_2-928431-629a122447c94a94af0f94ef6b8266dc/meters.py\t2026-07-03 18:16:29.949755729 -0400\n@@ -3,4 +3,4 @@\n \n \n def centi_to_meter(cm):\n-    return cm / 10\n+    return cm / 100"
+    },
+    {
+      "id": "fam_unit_anchor_3",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_3",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_3/units.py /tmp/px-focused-fam_unit_anchor_3-928431-01f4cdf8162a43fb9a7f857ba09f308f/units.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_3/units.py\t2026-07-03 12:39:44.985949499 -0400\n+++ /tmp/px-focused-fam_unit_anchor_3-928431-01f4cdf8162a43fb9a7f857ba09f308f/units.py\t2026-07-03 18:17:13.916838439 -0400\n@@ -1,13 +1,10 @@\n from meters import meter_to_centi, centi_to_meter\n \n-\n def meter_to_milli(m):\n-    return meter_to_centi(m) * 100\n-\n+    return meter_to_centi(m) * 10\n \n def milli_to_meter(mm):\n     return centi_to_meter(mm / 10)\n \n-\n def multiply_all(values, factor):\n     return [v * factor for v in values]"
+    },
+    {
+      "id": "fam_unit_anchor_4",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_4/units.py /tmp/px-focused-fam_unit_anchor_4-928431-d9f02a8f75994b3f88fbd4a4724d978b/units.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_4/units.py\t2026-07-03 12:39:44.986034385 -0400\n+++ /tmp/px-focused-fam_unit_anchor_4-928431-d9f02a8f75994b3f88fbd4a4724d978b/units.py\t2026-07-03 18:18:47.688137511 -0400\n@@ -6,7 +6,8 @@\n \n \n def milli_to_meter(mm):\n-    return centi_to_meter(mm * 10)\n+    # Convert millimeters to centimeters first, then to meters\n+    return centi_to_meter(mm / 10)\n \n \n def multiply_all(values, factor):"
+    },
+    {
+      "id": "fam_unit_anchor_5",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_5",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_5/units.py /tmp/px-focused-fam_unit_anchor_5-928431-b1e8378626714a6bac5f89ece4ac6a01/units.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_5/units.py\t2026-07-03 12:39:44.986536706 -0400\n+++ /tmp/px-focused-fam_unit_anchor_5-928431-b1e8378626714a6bac5f89ece4ac6a01/units.py\t2026-07-03 18:19:23.820020118 -0400\n@@ -10,4 +10,4 @@\n \n \n def multiply_all(values, factor):\n-    return [v + factor for v in values]\n+    return [v * factor for v in values]"
+    }
+  ]
+}

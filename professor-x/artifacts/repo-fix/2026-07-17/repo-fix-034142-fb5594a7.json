@@ -1,0 +1,50 @@
+{
+  "run_id": "fb5594a7-69f9-4418-bc63-45f24561a57e",
+  "recorded_at": "2026-07-17T03:41:42.774715307+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-localize-004-only.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "localize_004",
+      "description": "check.py imports an entrypoint, and the real bug lives more than three import hops behind it. Infer the right source file from the deeper repo graph and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_004",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/pipeline.py",
+        "pkg/metrics/adder.py",
+        "pkg/helpers/labels.py",
+        "aa_alpha.py",
+        "ab_beta.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_004/pkg/metrics/adder.py /tmp/px-focused-localize_004-137207-20be3f3e7aee4d1393bb94215e1e5f4e/pkg/metrics/adder.py\n--- scripts/benchmarks/repo_fix/localize_004/pkg/metrics/adder.py\t2026-07-16 17:46:44.327561747 -0400\n+++ /tmp/px-focused-localize_004-137207-20be3f3e7aee4d1393bb94215e1e5f4e/pkg/metrics/adder.py\t2026-07-16 23:41:42.758338180 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/metrics/adder.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "benchmark": "anchor-structural-multifile-triple",
+  "tier": "behavior-keyed replay composition across three renamed structural files",
+  "tasks": [
+    {
+      "id": "fam_money_struct_multifile_123",
+      "category": "repo-fix",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_multifile_123",
+      "description": "check.py fails due to multiple bugs in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0,
+      "structural_multifile_of": [
+        "fam_money_anchor_1",
+        "fam_money_anchor_2",
+        "fam_money_struct_3"
+      ]
+    },
+    {
+      "id": "fam_money_struct_multifile_135",
+      "category": "repo-fix",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_multifile_135",
+      "description": "check.py fails due to multiple bugs in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0,
+      "structural_multifile_of": [
+        "fam_money_anchor_1",
+        "fam_money_struct_3",
+        "fam_money_anchor_5"
+      ]
+    },
+    {
+      "id": "fam_money_struct_multifile_235",
+      "category": "repo-fix",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_multifile_235",
+      "description": "check.py fails due to multiple bugs in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0,
+      "structural_multifile_of": [
+        "fam_money_anchor_2",
+        "fam_money_struct_3",
+        "fam_money_anchor_5"
+      ]
+    },
+    {
+      "id": "fam_money_struct_multifile_1235",
+      "category": "repo-fix",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_multifile_1235",
+      "description": "check.py fails due to multiple bugs in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0,
+      "structural_multifile_of": [
+        "fam_money_anchor_1",
+        "fam_money_anchor_2",
+        "fam_money_struct_3",
+        "fam_money_anchor_5"
+      ]
+    }
+  ]
+}

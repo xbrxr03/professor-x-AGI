@@ -1,0 +1,584 @@
+{
+  "run_id": "c4fe1cd0-c7ff-4ce6-a538-eb491b68fb11",
+  "recorded_at": "2026-07-18T15:49:06.133743867+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_localization.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 12,
+  "ran": 13,
+  "pass_at_1": 0.9230769230769231,
+  "tasks": [
+    {
+      "id": "localize_001",
+      "description": "check.py fails with a generic message and many distractor files are present. Infer the right source file from the repo and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "zz_calc.py",
+        "aa_alpha.py",
+        "ab_beta.py",
+        "ac_gamma.py",
+        "ad_delta.py",
+        "ae_epsilon.py",
+        "af_zeta.py",
+        "ag_eta.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_001/zz_calc.py /tmp/px-focused-localize_001-178517-290242c465664dff8f91d71f3bb13727/zz_calc.py\n--- scripts/benchmarks/repo_fix/localize_001/zz_calc.py\t2026-07-16 17:30:50.312786260 -0400\n+++ /tmp/px-focused-localize_001-178517-290242c465664dff8f91d71f3bb13727/zz_calc.py\t2026-07-18 11:48:15.834013596 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "zz_calc.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_002",
+      "description": "check.py fails with a generic message and the real bug lives in a nested module path. Infer the right source file from the repo and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_002",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/metrics/adder.py",
+        "pkg/metrics/rolling.py",
+        "pkg/metrics/__init__.py",
+        "pkg/helpers/labels.py",
+        "pkg/helpers/scale.py",
+        "aa_alpha.py",
+        "ab_beta.py",
+        "ac_gamma.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_002/pkg/metrics/adder.py /tmp/px-focused-localize_002-178517-4651a4ccd70040c7bcbdc5f2e976b2bc/pkg/metrics/adder.py\n--- scripts/benchmarks/repo_fix/localize_002/pkg/metrics/adder.py\t2026-07-16 17:30:50.313786282 -0400\n+++ /tmp/px-focused-localize_002-178517-4651a4ccd70040c7bcbdc5f2e976b2bc/pkg/metrics/adder.py\t2026-07-18 11:48:19.793774176 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/metrics/adder.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_003",
+      "description": "check.py imports an API entrypoint, but the real bug lives behind that entrypoint in an internal helper module. Infer the right source file from the repo graph and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_003",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/api.py",
+        "pkg/metrics/adder.py",
+        "pkg/helpers/labels.py",
+        "pkg/helpers/scale.py",
+        "pkg/metrics/rolling.py",
+        "aa_alpha.py",
+        "ab_beta.py",
+        "pkg/__init__.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_003/pkg/metrics/adder.py /tmp/px-focused-localize_003-178517-947d9dc773214f39a21f5f66454100b4/pkg/metrics/adder.py\n--- scripts/benchmarks/repo_fix/localize_003/pkg/metrics/adder.py\t2026-07-16 17:41:56.232250438 -0400\n+++ /tmp/px-focused-localize_003-178517-947d9dc773214f39a21f5f66454100b4/pkg/metrics/adder.py\t2026-07-18 11:48:23.732022762 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/metrics/adder.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_004",
+      "description": "check.py imports an entrypoint, and the real bug lives more than three import hops behind it. Infer the right source file from the deeper repo graph and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_004",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/pipeline.py",
+        "pkg/metrics/adder.py",
+        "pkg/helpers/labels.py",
+        "aa_alpha.py",
+        "ab_beta.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_004/pkg/metrics/adder.py /tmp/px-focused-localize_004-178517-72ea84724daa4c1d85a28ec3530068f3/pkg/metrics/adder.py\n--- scripts/benchmarks/repo_fix/localize_004/pkg/metrics/adder.py\t2026-07-16 17:46:44.327561747 -0400\n+++ /tmp/px-focused-localize_004-178517-72ea84724daa4c1d85a28ec3530068f3/pkg/metrics/adder.py\t2026-07-18 11:48:27.695608596 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/metrics/adder.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_005",
+      "description": "check.py imports a specialized entrypoint, but the repo fans out into many imported sibling modules. Follow the named call chain to the right helper and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_005",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/invoice_total.py",
+        "pkg/ops/annual_total.py",
+        "pkg/ops/daily_total.py",
+        "pkg/ops/margin_total.py",
+        "pkg/ops/monthly_total.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_005/pkg/ops/invoice_total.py /tmp/px-focused-localize_005-178517-8e019d471f5044168abbeb12cbf28195/pkg/ops/invoice_total.py\n--- scripts/benchmarks/repo_fix/localize_005/pkg/ops/invoice_total.py\t2026-07-16 17:55:20.804056449 -0400\n+++ /tmp/px-focused-localize_005-178517-8e019d471f5044168abbeb12cbf28195/pkg/ops/invoice_total.py\t2026-07-18 11:48:31.815800301 -0400\n@@ -1,2 +1,2 @@\n def apply_invoice_total(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/annual_total.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/daily_total.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/invoice_total.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_006",
+      "description": "check.py passes a data key into a generic dispatch chain, while the registry fans out into aliased sibling handlers with generic function names. Use the registry/data evidence to localize the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_006",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_006/pkg/ops/p07.py /tmp/px-focused-localize_006-178517-675facd2906d41ddbaf8b3aebe0a6f85/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_006/pkg/ops/p07.py\t2026-07-16 18:02:13.795417505 -0400\n+++ /tmp/px-focused-localize_006-178517-675facd2906d41ddbaf8b3aebe0a6f85/pkg/ops/p07.py\t2026-07-18 11:48:36.150744673 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p02.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_007",
+      "description": "check.py passes a literal through a constant-symbol bridge before the registry fans out into aliased generic handlers. Follow the checker literal through the constants layer to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_007",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/kinds.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_007/pkg/ops/p07.py /tmp/px-focused-localize_007-178517-958e757af2ff4ba9a7ffbff3ed452252/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_007/pkg/ops/p07.py\t2026-07-16 23:36:02.264553508 -0400\n+++ /tmp/px-focused-localize_007-178517-958e757af2ff4ba9a7ffbff3ed452252/pkg/ops/p07.py\t2026-07-18 11:48:40.585573804 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_008",
+      "description": "check.py passes an unquoted numeric dispatch key into a generic registry of aliased handlers. Use the numeric key as localization evidence to recover the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_008",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_008/pkg/ops/p07.py /tmp/px-focused-localize_008-178517-31af2a2fce5b40149264007989515c62/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_008/pkg/ops/p07.py\t2026-07-16 23:48:26.673940541 -0400\n+++ /tmp/px-focused-localize_008-178517-31af2a2fce5b40149264007989515c62/pkg/ops/p07.py\t2026-07-18 11:48:44.841802271 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p02.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_009",
+      "description": "check.py passes a literal through an intermediate key table before a registry of generic aliases resolves the generic handler leaf. Follow the multi-hop bridge from the literal to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_009",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/service.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_009/pkg/ops/p07.py /tmp/px-focused-localize_009-178517-1620201c99244d3abf92bd61eb06bc91/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_009/pkg/ops/p07.py\t2026-07-17 00:01:24.568832321 -0400\n+++ /tmp/px-focused-localize_009-178517-1620201c99244d3abf92bd61eb06bc91/pkg/ops/p07.py\t2026-07-18 11:48:49.039966291 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p02.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_010",
+      "description": "check.py passes a literal into a single-digit index table before a registry of generic aliases resolves the leaf. Follow the positional bridge from the literal to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_010",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/p06.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_010/pkg/ops/p07.py /tmp/px-focused-localize_010-178517-994c3488eebe4eb0ac1203fe255a81f5/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_010/pkg/ops/p07.py\t2026-07-18 00:38:06.683085944 -0400\n+++ /tmp/px-focused-localize_010-178517-994c3488eebe4eb0ac1203fe255a81f5/pkg/ops/p07.py\t2026-07-18 11:48:53.305336839 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p06.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_011",
+      "description": "check.py passes a literal through one ordered list, and resolve_case uses that position to index a separate alias list before reaching the buggy leaf. Follow the positional container bridge to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_011",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/ops/p07.py",
+        "pkg/service.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_011/pkg/ops/p07.py /tmp/px-focused-localize_011-178517-6258b4cc247545c89f3f1d72e6639e80/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_011/pkg/ops/p07.py\t2026-07-18 11:29:06.799658018 -0400\n+++ /tmp/px-focused-localize_011-178517-6258b4cc247545c89f3f1d72e6639e80/pkg/ops/p07.py\t2026-07-18 11:48:57.502010814 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p02.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_012",
+      "description": "check.py passes a literal into a resolver that uses the position of an imported ordered list to select from a local alias list before reaching the buggy leaf. Follow the cross-file positional bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_012",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/ops/p07.py",
+        "pkg/service.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/selector.py",
+        "pkg/ops/p01.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_012/pkg/ops/p07.py /tmp/px-focused-localize_012-178517-b382731a6c1e4b09ae17f66b51a3003f/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_012/pkg/ops/p07.py\t2026-07-18 11:37:30.874471702 -0400\n+++ /tmp/px-focused-localize_012-178517-b382731a6c1e4b09ae17f66b51a3003f/pkg/ops/p07.py\t2026-07-18 11:49:01.779603284 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_013",
+      "description": "check.py passes a literal into a resolver that uses the position of an imported ordered list to select a slot name, then routes through a separate alias map into a dynamically loaded generic leaf. Follow the cross-file positional and alias bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_013",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-localize_013-178517-1b48720ba9074746a5aa3896a0b27dcc",
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/selector.py",
+        "pkg/registry.py",
+        "pkg/dispatch.py",
+        "pkg/loader.py",
+        "pkg/slots.py",
+        "pkg/aliases.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    }
+  ]
+}

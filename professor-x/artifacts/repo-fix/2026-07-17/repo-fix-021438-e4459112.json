@@ -1,0 +1,134 @@
+{
+  "run_id": "e4459112-b78f-437c-b0d6-894007d228a4",
+  "recorded_at": "2026-07-17T02:14:38.418453996+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/home/abrar/professor-x-AGI/professor-x/scripts/benchmarks/repo_fix/tasks_anchor_structural_composed.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 2,
+  "ran": 4,
+  "pass_at_1": 0.5,
+  "tasks": [
+    {
+      "id": "fam_interval_struct_combo_12",
+      "description": "check.py fails due to multiple bugs in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_struct_combo_12",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "planner.py",
+        "spans.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_interval_struct_combo_12/spans.py /tmp/px-focused-fam_interval_struct_combo_12-105981-5e3f656cdf3e4b638e195b673457742a/spans.py\n--- scripts/benchmarks/repo_fix/fam_interval_struct_combo_12/spans.py\t2026-07-16 22:11:16.665664718 -0400\n+++ /tmp/px-focused-fam_interval_struct_combo_12-105981-5e3f656cdf3e4b638e195b673457742a/spans.py\t2026-07-16 22:14:30.349662272 -0400\n@@ -3,8 +3,8 @@\n \n \n def intersects(a, b):\n-    return a[0] <= b[1] and b[0] <= a[1]\n+    return a[0] < b[1] and b[0] < a[1]\n \n \n def fuse(a, b):\n-    return (min(a[0], b[0]), b[1])\n+    return (min(a[0], b[0]), max(a[1], b[1]))",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns from `fam_interval_01`, `fam_interval_02` into `spans.py`",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_graph_struct_combo_13",
+      "description": "check.py fails due to multiple bugs in the shared graph library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_struct_combo_13",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "walk.py",
+        "adjacency.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_struct_combo_13/adjacency.py /tmp/px-focused-fam_graph_struct_combo_13-105981-2fb7adc884ba4579bd4bd87e8899070d/adjacency.py\n--- scripts/benchmarks/repo_fix/fam_graph_struct_combo_13/adjacency.py\t2026-07-16 22:11:16.665664718 -0400\n+++ /tmp/px-focused-fam_graph_struct_combo_13-105981-2fb7adc884ba4579bd4bd87e8899070d/adjacency.py\t2026-07-16 22:14:30.661668624 -0400\n@@ -4,7 +4,7 @@\n \n def link(g, u, v):\n     g.setdefault(u, set()).add(v)\n-    pass\n+    g.setdefault(v, set()).add(u)\n \n \n def adjacent(g, u):\n@@ -12,4 +12,4 @@\n \n \n def valence(g, u):\n-    return len(g)\n+    return len(adjacent(g, u))",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns from `fam_graph_01`, `fam_graph_03` into `adjacency.py`",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_unit_struct_combo_12",
+      "description": "check.py fails due to multiple bugs in the shared unit-conversion library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_struct_combo_12",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fam_unit_struct_combo_12-105981-406cf643ece5447b91ee9fab3497ada2",
+      "transcript_path": null,
+      "localized_files": [
+        "units.py",
+        "meters.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fam_csv_struct_combo_12",
+      "description": "check.py fails due to multiple bugs in the shared CSV library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_struct_combo_12",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fam_csv_struct_combo_12-105981-931f54ee10f54c459a871cd19f81edb1",
+      "transcript_path": null,
+      "localized_files": [
+        "table.py",
+        "cells.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_csv_02` into `cells.py` (signature match 83%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "table.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "table.py :: flip-index-first-to-last line 17",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

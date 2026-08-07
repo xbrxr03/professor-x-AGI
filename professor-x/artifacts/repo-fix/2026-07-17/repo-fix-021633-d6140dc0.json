@@ -1,0 +1,116 @@
+{
+  "run_id": "d6140dc0-d42d-4ea5-8764-76e976dff660",
+  "recorded_at": "2026-07-17T02:16:33.474662882+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/home/abrar/professor-x-AGI/professor-x/scripts/benchmarks/repo_fix/tasks_anchor_structural_composed.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 4,
+  "ran": 4,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_interval_struct_combo_12",
+      "description": "check.py fails due to multiple bugs in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_struct_combo_12",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "planner.py",
+        "spans.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_interval_struct_combo_12/spans.py /tmp/px-focused-fam_interval_struct_combo_12-106841-24ea2466dc124ab89cbb07e238bfe336/spans.py\n--- scripts/benchmarks/repo_fix/fam_interval_struct_combo_12/spans.py\t2026-07-16 22:11:16.665664718 -0400\n+++ /tmp/px-focused-fam_interval_struct_combo_12-106841-24ea2466dc124ab89cbb07e238bfe336/spans.py\t2026-07-16 22:16:31.857118282 -0400\n@@ -3,8 +3,8 @@\n \n \n def intersects(a, b):\n-    return a[0] <= b[1] and b[0] <= a[1]\n+    return a[0] < b[1] and b[0] < a[1]\n \n \n def fuse(a, b):\n-    return (min(a[0], b[0]), b[1])\n+    return (min(a[0], b[0]), max(a[1], b[1]))",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns from `fam_interval_01`, `fam_interval_02` into `spans.py`",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_graph_struct_combo_13",
+      "description": "check.py fails due to multiple bugs in the shared graph library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_struct_combo_13",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "walk.py",
+        "adjacency.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_struct_combo_13/adjacency.py /tmp/px-focused-fam_graph_struct_combo_13-106841-71eb41a9bfba48bc93bbe11a2cbfe20b/adjacency.py\n--- scripts/benchmarks/repo_fix/fam_graph_struct_combo_13/adjacency.py\t2026-07-16 22:11:16.665664718 -0400\n+++ /tmp/px-focused-fam_graph_struct_combo_13-106841-71eb41a9bfba48bc93bbe11a2cbfe20b/adjacency.py\t2026-07-16 22:16:32.297127117 -0400\n@@ -4,7 +4,7 @@\n \n def link(g, u, v):\n     g.setdefault(u, set()).add(v)\n-    pass\n+    g.setdefault(v, set()).add(u)\n \n \n def adjacent(g, u):\n@@ -12,4 +12,4 @@\n \n \n def valence(g, u):\n-    return len(g)\n+    return len(adjacent(g, u))",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns from `fam_graph_01`, `fam_graph_03` into `adjacency.py`",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_unit_struct_combo_12",
+      "description": "check.py fails due to multiple bugs in the shared unit-conversion library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_struct_combo_12",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "units.py",
+        "meters.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_struct_combo_12/meters.py /tmp/px-focused-fam_unit_struct_combo_12-106841-48a03fa150544611a79abadda6ddff1f/meters.py\n--- scripts/benchmarks/repo_fix/fam_unit_struct_combo_12/meters.py\t2026-07-16 22:11:16.665664718 -0400\n+++ /tmp/px-focused-fam_unit_struct_combo_12-106841-48a03fa150544611a79abadda6ddff1f/meters.py\t2026-07-16 22:16:32.933139888 -0400\n@@ -3,8 +3,8 @@\n \n \n def meter_to_centi(m):\n-    return m * 10\n+    return m * 100\n \n \n def centi_to_meter(cm):\n-    return cm / 10\n+    return cm / 100",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns from `fam_unit_01`, `fam_unit_02` into `meters.py`",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_csv_struct_combo_12",
+      "description": "check.py fails due to multiple bugs in the shared CSV library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_struct_combo_12",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "table.py",
+        "cells.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_struct_combo_12/cells.py /tmp/px-focused-fam_csv_struct_combo_12-106841-172fd905e0c04d2691ddc8cd437a7152/cells.py\n--- scripts/benchmarks/repo_fix/fam_csv_struct_combo_12/cells.py\t2026-07-16 22:11:16.665664718 -0400\n+++ /tmp/px-focused-fam_csv_struct_combo_12-106841-172fd905e0c04d2691ddc8cd437a7152/cells.py\t2026-07-16 22:16:33.457150408 -0400\n@@ -3,8 +3,8 @@\n \n \n def split_cells(line):\n-    return line.split(',')\n+    return [c.strip() for c in line.split(',')]\n \n \n def join_cells(cells):\n-    return ';'.join(str(c) for c in cells)\n+    return ','.join(str(c) for c in cells)",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns from `fam_csv_01`, `fam_csv_02` into `cells.py`",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

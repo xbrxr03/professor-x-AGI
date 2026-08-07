@@ -1,0 +1,44 @@
+{
+  "run_id": "20d620c8-0e57-40f2-8b35-289699ceed87",
+  "recorded_at": "2026-07-17T03:30:51.984317462+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-localize-const-bridge-kfg2ftwe/tasks.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "const_bridge_probe",
+      "description": "check.py passes a literal through a constant indirection registry before reaching a generic handler leaf. Localize the right source file and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-localize-const-bridge-kfg2ftwe",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-const_bridge_probe-133071-fd16c371d44f43198863fa41e3d99e38",
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/kinds.py",
+        "pkg/ops/p07.py",
+        "pkg/service.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    }
+  ]
+}

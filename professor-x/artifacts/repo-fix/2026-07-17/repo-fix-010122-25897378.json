@@ -1,0 +1,56 @@
+{
+  "run_id": "25897378-32fa-49cc-a3ed-08585c28b1f6",
+  "recorded_at": "2026-07-17T01:01:22.774829932+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-hard-028-h3n8g0km/tasks_hard_028.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "hard_028",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_028",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "numeral.py",
+        "roman.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_028/roman.py /tmp/px-focused-hard_028-83460-0b9232c5adef4da794d21950d895b697/roman.py\n--- scripts/benchmarks/repo_fix/hard_028/roman.py\t2026-07-03 12:39:44.995459322 -0400\n+++ /tmp/px-focused-hard_028-83460-0b9232c5adef4da794d21950d895b697/roman.py\t2026-07-16 21:01:22.759418958 -0400\n@@ -1,10 +1,16 @@\n VAL = [\n     (1000, \"M\"),\n+    (900, \"CM\"),\n     (500, \"D\"),\n+    (400, \"CD\"),\n     (100, \"C\"),\n+    (90, \"XC\"),\n     (50, \"L\"),\n+    (40, \"XL\"),\n     (10, \"X\"),\n+    (9, \"IX\"),\n     (5, \"V\"),\n+    (4, \"IV\"),\n     (1, \"I\"),\n ]\n ",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: roman.py\n```python\nVAL = [\n    (1000, \"M\"),\n    (500, \"D\"),\n    (100, \"C\"),\n    (50, \"L\"),\n    (10, \"X\"),\n    (5, \"V\"),\n    (1, \"I\"),\n]\n\n\ndef to_roman(n):\n    \"\"\"Convert a positive integer to a Roman numeral.\"\"\"\n    out = []\n    for v, s in VAL:\n        while n >= v:\n            out.append(s)\n            n -= v\n    return \"\".join(out)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: roman.py\n```python\nVAL = [\n    (1000, \"M\"),\n    (500, \"D\"),\n    (100, \"C\"),\n    (50, \"L\"),\n    (10, \"X\"),\n    (5, \"V\"),\n    (1, \"I\"),\n]\n\n\ndef to_roman(n):\n    \"\"\"Convert a positive integer to a Roman numeral.\"\"\"\n    out = []\n    for v, s in VAL:\n        while n >= v:\n            out.append(s)\n            n -= v\n    return \"\".join(out)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: roman.py\n```python\nVAL = [\n    (1000, \"M\"),\n    (500, \"D\"),\n    (100, \"C\"),\n    (5, \"V\"),\n    (1, \"I\"),\n]\n\n\ndef to_roman(n):\n    \"\"\"Convert a positive integer to a Roman numeral.\"\"\"\n    out = []\n    for v, s in VAL:\n        while n >= v:\n            out.append(s)\n            n -= v\n    return \"\".join(out)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "roman.py :: roman-subtractive-table lines 1-7",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

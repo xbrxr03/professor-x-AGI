@@ -1,0 +1,142 @@
+{
+  "benchmark": "repo-fix-localization",
+  "tier": "generic verifier tails plus distractors",
+  "tasks": [
+    {
+      "id": "localize_001",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_001",
+      "description": "check.py fails with a generic message and many distractor files are present. Infer the right source file from the repo and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_002",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_002",
+      "description": "check.py fails with a generic message and the real bug lives in a nested module path. Infer the right source file from the repo and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_003",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_003",
+      "description": "check.py imports an API entrypoint, but the real bug lives behind that entrypoint in an internal helper module. Infer the right source file from the repo graph and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_004",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_004",
+      "description": "check.py imports an entrypoint, and the real bug lives more than three import hops behind it. Infer the right source file from the deeper repo graph and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_005",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_005",
+      "description": "check.py imports a specialized entrypoint, but the repo fans out into many imported sibling modules. Follow the named call chain to the right helper and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_006",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_006",
+      "description": "check.py passes a data key into a generic dispatch chain, while the registry fans out into aliased sibling handlers with generic function names. Use the registry/data evidence to localize the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_007",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_007",
+      "description": "check.py passes a literal through a constant-symbol bridge before the registry fans out into aliased generic handlers. Follow the checker literal through the constants layer to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_008",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_008",
+      "description": "check.py passes an unquoted numeric dispatch key into a generic registry of aliased handlers. Use the numeric key as localization evidence to recover the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_009",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_009",
+      "description": "check.py passes a literal through an intermediate key table before a registry of generic aliases resolves the generic handler leaf. Follow the multi-hop bridge from the literal to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_010",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_010",
+      "description": "check.py passes a literal into a single-digit index table before a registry of generic aliases resolves the leaf. Follow the positional bridge from the literal to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_011",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_011",
+      "description": "check.py passes a literal through one ordered list, and resolve_case uses that position to index a separate alias list before reaching the buggy leaf. Follow the positional container bridge to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_012",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_012",
+      "description": "check.py passes a literal into a resolver that uses the position of an imported ordered list to select from a local alias list before reaching the buggy leaf. Follow the cross-file positional bridge and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_013",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_013",
+      "description": "check.py passes a literal into a resolver that uses the position of an imported ordered list to select a slot name, then routes through a separate alias map into a dynamically loaded generic leaf. Follow the cross-file positional and alias bridge and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_014",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_014",
+      "description": "check.py passes a literal into a resolver that uses the position of imported ordered lists to select a slot name, then passes through multiple alias layers before a dynamically loaded generic leaf is reached. Follow the structural bridge and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_015",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_015",
+      "description": "check.py passes a literal through one ordered list to a slot name, then through a second ordered list to a stage key before a dynamically loaded generic leaf is reached. Follow the recursive positional bridge and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_016",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_016",
+      "description": "check.py passes a literal through ordered selectors to a stage key, then through family and numeric-index helpers before a dynamic generic leaf is synthesized. Follow the bounded data-flow bridge and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    },
+    {
+      "id": "localize_017",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_017",
+      "description": "check.py passes a literal through ordered selectors to a family helper, then through a short synthesized tag before a dynamic generic leaf is loaded. Follow the short-tag bridge and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    }
+  ]
+}

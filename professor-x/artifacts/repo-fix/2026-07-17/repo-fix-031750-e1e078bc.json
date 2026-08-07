@@ -1,0 +1,2183 @@
+{
+  "run_id": "e1e078bc-1eec-4ef0-aa74-09e56a0efe03",
+  "recorded_at": "2026-07-17T03:17:50.448909971+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-hybrid-interval-2replay-3mut-cwxcage9/tasks_hybrid_2replay_3mut.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "hybrid_interval_two_replay_three_mutation_probe",
+      "description": "check.py fails due to two shared interval-library bugs plus three helper threshold bugs. Find the root cause and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-hybrid-interval-2replay-3mut-cwxcage9/task",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-hybrid_interval_two_replay_three_mutation_probe-124520-d8c71b5be287482c81113aa8d992a4df",
+      "transcript_path": null,
+      "localized_files": [
+        "planner.py",
+        "audit.py",
+        "vip.py",
+        "threshold.py",
+        "spans.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%)",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt line 2; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt line 2; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt line 2; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt-eq line 2; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt-eq line 2; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt-eq line 2; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-gt-eq line 2; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-gt-eq line 2; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-gt-eq line 2; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 10; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 10; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 10; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 12; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 12; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 12; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-last-to-first line 12; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-last-to-first line 12; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-last-to-first line 12; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: flip-index-first-to-last line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: flip-index-first-to-last line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: flip-index-first-to-last line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: flip-index-first-to-last line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: flip-index-first-to-last line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: flip-index-first-to-last line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-lt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-lt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-lt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-gt line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-gt line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-gt line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-gt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-gt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-gt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 4
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: audit.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: audit.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: audit.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: eq-to-neq line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: flip-index-last-to-first line 13",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: lt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: audit.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: audit.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: audit.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: planner.py :: eq-to-neq line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: planner.py :: flip-index-last-to-first line 13",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%) :: vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt line 2; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt line 2; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt line 2; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt-eq line 2; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt-eq line 2; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-lt-eq line 2; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-gt-eq line 2; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-gt-eq line 2; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `spans.py`: audit.py :: gt-to-gt-eq line 2; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 10; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 10; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 10; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 12; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 12; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-first-to-last line 12; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-last-to-first line 12; spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-last-to-first line 12; spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `spans.py`: planner.py :: flip-index-last-to-first line 12; spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: flip-index-first-to-last line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: flip-index-first-to-last line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: flip-index-first-to-last line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: flip-index-first-to-last line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: flip-index-first-to-last line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: flip-index-first-to-last line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-lt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-lt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-lt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-gt line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-gt line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `threshold.py`: spans.py :: lt-to-gt line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-gt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-gt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `spans.py` and `vip.py`: spans.py :: lt-to-gt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation-composed",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 3
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: audit.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: audit.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: audit.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: eq-to-neq line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: flip-index-last-to-first line 13",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: spans.py :: lt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%) :: vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-lt-eq line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-lt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `planner.py`: audit.py :: gt-to-gt-eq line 2; planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `threshold.py`: audit.py :: gt-to-gt-eq line 2; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `audit.py` and `vip.py`: audit.py :: gt-to-gt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 10; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 10; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-first-to-last line 12; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-first-to-last line 12; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `threshold.py`: planner.py :: flip-index-last-to-first line 12; threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `planner.py` and `vip.py`: planner.py :: flip-index-last-to-first line 12; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-lt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `threshold.py` and `vip.py`: threshold.py :: gt-to-gt-eq line 2; vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "audit.py :: gt-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "audit.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "audit.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: eq-to-neq line 12",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-last-to-first line 13",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "threshold.py :: gt-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "threshold.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "vip.py :: gt-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "vip.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "vip.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

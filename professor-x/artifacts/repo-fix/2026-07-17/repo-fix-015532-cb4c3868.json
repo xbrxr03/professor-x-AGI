@@ -1,0 +1,190 @@
+{
+  "run_id": "cb4c3868-89f0-42a7-a317-0a80108fdac3",
+  "recorded_at": "2026-07-17T01:55:32.537353609+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/home/abrar/professor-x-AGI/professor-x/scripts/benchmarks/repo_fix/tasks_anchor_structural.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 2,
+  "ran": 4,
+  "pass_at_1": 0.5,
+  "tasks": [
+    {
+      "id": "fam_money_struct_3",
+      "description": "check.py fails due to a bug in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_3",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "levy.py",
+        "quote.py",
+        "basket.py",
+        "markdown.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_3/quote.py /tmp/px-focused-fam_money_struct_3-100939-5b64c9139235424caf8fcb785600a731/quote.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_3/quote.py\t2026-07-16 21:55:00.630453112 -0400\n+++ /tmp/px-focused-fam_money_struct_3-100939-5b64c9139235424caf8fcb785600a731/quote.py\t2026-07-16 21:55:24.326203266 -0400\n@@ -8,4 +8,4 @@\n \n def quote_one(amount, bps, rate):\n     # markdown first, then levy\n-    return apply_markdown(amount, rate)\n+    return apply_levy(apply_markdown(amount, rate), bps)",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_money_03` into `quote.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_interval_struct_5",
+      "description": "check.py fails due to a bug in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_struct_5",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fam_interval_struct_5-100939-4e6298b325ac4275902a98eb5d1aa8d0",
+      "transcript_path": null,
+      "localized_files": [
+        "planner.py",
+        "spans.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-first-to-last line 10",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-last-to-first line 12",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-first-to-last line 12",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: eq-to-neq line 12",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "planner.py :: flip-index-last-to-first line 13",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: lt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "spans.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_graph_struct_4",
+      "description": "check.py fails due to a bug in the shared graph library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_struct_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fam_graph_struct_4-100939-4170dc3c315545b3b80a6e5018c241ca",
+      "transcript_path": null,
+      "localized_files": [
+        "walk.py",
+        "adjacency.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_graph_05` into `walk.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fam_stack_struct_5",
+      "description": "check.py fails due to a bug in the shared stack library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_stack_struct_5",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "brackets.py",
+        "lifo.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_stack_struct_5/brackets.py /tmp/px-focused-fam_stack_struct_5-100939-dcde47138d6c49919e4588e5be9990aa/brackets.py\n--- scripts/benchmarks/repo_fix/fam_stack_struct_5/brackets.py\t2026-07-16 21:55:00.630453112 -0400\n+++ /tmp/px-focused-fam_stack_struct_5-100939-dcde47138d6c49919e4588e5be9990aa/brackets.py\t2026-07-16 21:55:32.520459500 -0400\n@@ -14,4 +14,4 @@\n         elif c in ')]}':\n             if st.empty() or st.pop() != pairs[c]:\n                 return False\n-    return True\n+    return st.empty()",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_stack_05` into `brackets.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "run_id": "a1da97c8-9811-401c-ba7e-142a20a6889d",
+  "recorded_at": "2026-07-18T16:17:35.592606903+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-localize-015-only.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "localize_015",
+      "description": "check.py passes a literal into a resolver that uses one imported ordered list position to select a slot name, then a second ordered list position to select a stage key before a dynamic generic leaf is reached. Follow the structural bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_015",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-localize_015-188558-d8ce0d940dc24a7e9f71c6c03fea1c6e",
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/service.py",
+        "pkg/router.py",
+        "pkg/selector.py",
+        "pkg/slots.py",
+        "pkg/dispatch.py",
+        "pkg/loader.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    }
+  ]
+}

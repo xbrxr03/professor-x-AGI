@@ -1,0 +1,104 @@
+{
+  "run_id": "7a688a83-0048-4175-b2ce-40dbb1ff3714",
+  "recorded_at": "2026-07-17T00:58:32.039406645+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-hard-025-_yddondc/tasks_hard_025.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "hard_025",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_025",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "transform.py",
+        "matrix.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_025/matrix.py /tmp/px-focused-hard_025-82617-36078e8f6b56405d9d6d699d9b5577f3/matrix.py\n--- scripts/benchmarks/repo_fix/hard_025/matrix.py\t2026-07-03 12:39:44.995176242 -0400\n+++ /tmp/px-focused-hard_025-82617-36078e8f6b56405d9d6d699d9b5577f3/matrix.py\t2026-07-16 20:58:32.022488083 -0400\n@@ -7,5 +7,5 @@\n     for i in range(n):\n         for j in range(p):\n             for k in range(m):\n-                out[i][j] = a[i][k] * b[k][j]\n+                out[i][j] += a[i][k] * b[k][j]\n     return out",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: transform.py\n```python\nfrom matrix import matmul\n\n\ndef apply(matrix, vector):\n    \"\"\"Apply `matrix` to `vector` (as a column) and return the result vector.\"\"\"\n    col = [[v] for v in vector]\n    res = matmul(matrix, col)\n    return [row[0] for row in res]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: transform.py\n```python\nfrom matrix import matmul\n\n\ndef apply(matrix, vector):\n    \"\"\"Apply `matrix` to `vector` (as a column) and return the result vector.\"\"\"\n    res = [0] * len(vector)\n    for i in range(len(matrix)):\n        for j in range(len(vector)):\n            res[j] += matrix[i][j] * vector[j]\n    return res\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: transform.py\n```python\nfrom matrix import matmul\n\n\ndef apply(matrix, vector):\n    \"\"\"Apply `matrix` to `vector` (as a column) and return the result vector.\"\"\"\n    res = [0] * len(vector)\n    for i in range(len(matrix)):\n        for j in range(len(vector)):\n            res[j] += matrix[i][j] * vector[j]\n    return res\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction-noop",
+          "output_preview": "FILE: transform.py\n```python\nfrom matrix import matmul\n\n\ndef apply(matrix, vector):\n    \"\"\"Apply `matrix` to `vector` (as a column) and return the result vector.\"\"\"\n    return matmul(matrix, [vector])[0]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "transform.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: gt-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: flip-index-first-to-last line 4",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: flip-index-first-to-last line 5",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: accumulate-plus-eq line 10",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

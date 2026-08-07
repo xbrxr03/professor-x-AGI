@@ -1,0 +1,56 @@
+{
+  "run_id": "485877d3-e2ec-4880-ad3f-143ef6ddc51d",
+  "recorded_at": "2026-07-18T15:37:43.275282946+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-localize-012-only.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "localize_012",
+      "description": "check.py passes a literal into a resolver that uses the position of an imported ordered list to select from a local alias list before reaching the buggy leaf. Follow the cross-file positional bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_012",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/ops/p07.py",
+        "pkg/service.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/selector.py",
+        "pkg/ops/p01.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_012/pkg/ops/p07.py /tmp/px-focused-localize_012-175900-1ab22488bc214dea95ea804fc4ec7b60/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_012/pkg/ops/p07.py\t2026-07-18 11:37:30.874471702 -0400\n+++ /tmp/px-focused-localize_012-175900-1ab22488bc214dea95ea804fc4ec7b60/pkg/ops/p07.py\t2026-07-18 11:37:43.257807122 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "run_id": "7920d84a-1132-484a-b747-06ed94910a4e",
+  "recorded_at": "2026-07-18T16:46:18.555126188+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "tmp/localize_017_only.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "localize_017",
+      "description": "check.py passes a literal through ordered selectors to a family helper, then through a short synthesized tag before a dynamic generic leaf is loaded. Follow the short-tag bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_017",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/service.py",
+        "pkg/router.py",
+        "pkg/selector.py",
+        "pkg/slots.py",
+        "pkg/catalog.py",
+        "pkg/ops/qx_bg.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_017/pkg/ops/qx_bg.py /tmp/px-focused-localize_017-197563-ab0ef56a697242d79532a33ae36ab209/pkg/ops/qx_bg.py\n--- scripts/benchmarks/repo_fix/localize_017/pkg/ops/qx_bg.py\t2026-07-18 12:43:55.112733846 -0400\n+++ /tmp/px-focused-localize_017-197563-ab0ef56a697242d79532a33ae36ab209/pkg/ops/qx_bg.py\t2026-07-18 12:46:18.536890015 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/qx_bg.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

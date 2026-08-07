@@ -1,0 +1,142 @@
+{
+  "run_id": "ff555245-3b34-4696-a9c5-ac6a746418f3",
+  "recorded_at": "2026-07-17T01:46:45.896410877+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/home/abrar/professor-x-AGI/professor-x/scripts/benchmarks/repo_fix/tasks_anchor_unit.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 5,
+  "ran": 5,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_unit_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "units.py",
+        "meters.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_1/meters.py /tmp/px-focused-fam_unit_anchor_1-98851-9408f30f06084da998cde958a37e0f8e/meters.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_1/meters.py\t2026-07-03 12:39:44.985409976 -0400\n+++ /tmp/px-focused-fam_unit_anchor_1-98851-9408f30f06084da998cde958a37e0f8e/meters.py\t2026-07-16 21:46:45.021685843 -0400\n@@ -1,5 +1,5 @@\n def meter_to_centi(m):\n-    return m * 10\n+    return m * 100\n \n \n def centi_to_meter(cm):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_unit_01` into `meters.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_unit_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "units.py",
+        "meters.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_2/meters.py /tmp/px-focused-fam_unit_anchor_2-98851-d4a76d3d4d5d4c5186b58baae12d8019/meters.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_2/meters.py\t2026-07-03 12:39:44.985503800 -0400\n+++ /tmp/px-focused-fam_unit_anchor_2-98851-d4a76d3d4d5d4c5186b58baae12d8019/meters.py\t2026-07-16 21:46:45.223688627 -0400\n@@ -3,4 +3,4 @@\n \n \n def centi_to_meter(cm):\n-    return cm / 10\n+    return cm / 100",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_unit_02` into `meters.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_unit_anchor_3",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_3",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "units.py",
+        "meters.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_3/units.py /tmp/px-focused-fam_unit_anchor_3-98851-008cdafcffa643d591bcf3c4374f264f/units.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_3/units.py\t2026-07-03 12:39:44.985949499 -0400\n+++ /tmp/px-focused-fam_unit_anchor_3-98851-008cdafcffa643d591bcf3c4374f264f/units.py\t2026-07-16 21:46:45.419691328 -0400\n@@ -2,7 +2,7 @@\n \n \n def meter_to_milli(m):\n-    return meter_to_centi(m) * 100\n+    return meter_to_centi(m) * 10\n \n \n def milli_to_meter(mm):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_unit_03` into `units.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_unit_anchor_4",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "units.py",
+        "meters.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_4/units.py /tmp/px-focused-fam_unit_anchor_4-98851-add30ae8908a4c90b7e0d7581a8e9d56/units.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_4/units.py\t2026-07-03 12:39:44.986034385 -0400\n+++ /tmp/px-focused-fam_unit_anchor_4-98851-add30ae8908a4c90b7e0d7581a8e9d56/units.py\t2026-07-16 21:46:45.608693933 -0400\n@@ -6,7 +6,7 @@\n \n \n def milli_to_meter(mm):\n-    return centi_to_meter(mm * 10)\n+    return centi_to_meter(mm / 10)\n \n \n def multiply_all(values, factor):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_unit_04` into `units.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_unit_anchor_5",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_unit_anchor_5",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "units.py",
+        "meters.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_unit_anchor_5/units.py /tmp/px-focused-fam_unit_anchor_5-98851-a5219128b7b24757bb7e9db389a03263/units.py\n--- scripts/benchmarks/repo_fix/fam_unit_anchor_5/units.py\t2026-07-03 12:39:44.986536706 -0400\n+++ /tmp/px-focused-fam_unit_anchor_5-98851-a5219128b7b24757bb7e9db389a03263/units.py\t2026-07-16 21:46:45.879697669 -0400\n@@ -10,4 +10,4 @@\n \n \n def multiply_all(values, factor):\n-    return [v + factor for v in values]\n+    return [v * factor for v in values]",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_unit_05` into `units.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

@@ -925,7 +925,10 @@ mod tests {
         let v = serde_json::to_value(&spec).expect("serialize");
         assert_eq!(v["type"], "function");
         assert_eq!(v["function"]["name"], "fs.read");
-        assert_eq!(v["function"]["parameters"]["properties"]["path"]["type"], "string");
+        assert_eq!(
+            v["function"]["parameters"]["properties"]["path"]["type"],
+            "string"
+        );
     }
 
     #[test]

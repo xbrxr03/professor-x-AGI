@@ -1,0 +1,54 @@
+{
+  "run_id": "42eb2def-0298-4e13-8741-0515c8970a89",
+  "recorded_at": "2026-07-03T20:23:11.825348497+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/home/abrar/professor-x-AGI/professor-x/scripts/benchmarks/repo_fix/tasks_hard_full.json",
+  "model": "nemotron-cascade-2:30b",
+  "passed": 1,
+  "ran": 3,
+  "pass_at_1": 0.3333333333333333,
+  "tasks": [
+    {
+      "id": "hard_001",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-focused-hard_001-283340-d3a9c4354e1545f996491a0ec4ea48a4",
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_001/pricing.py /tmp/px-focused-hard_001-283340-d3a9c4354e1545f996491a0ec4ea48a4/pricing.py\n--- scripts/benchmarks/repo_fix/hard_001/pricing.py\t2026-07-03 12:39:44.990297650 -0400\n+++ /tmp/px-focused-hard_001-283340-d3a9c4354e1545f996491a0ec4ea48a4/pricing.py\t2026-07-03 16:22:45.123861627 -0400\n@@ -1,4 +1,5 @@\n-import discount, tax\n+import discount\n+import tax\n \n def compute(items, customer):\n     subtotal = sum(p * q for p, q in items)"
+    },
+    {
+      "id": "hard_002",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_002",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_002/textproc.py /tmp/px-focused-hard_002-283340-ccd05980a48c4ccf855edcc7cad160b8/textproc.py\n--- scripts/benchmarks/repo_fix/hard_002/textproc.py\t2026-07-03 12:39:44.990441036 -0400\n+++ /tmp/px-focused-hard_002-283340-ccd05980a48c4ccf855edcc7cad160b8/textproc.py\t2026-07-03 16:22:50.582034994 -0400\n@@ -2,4 +2,5 @@\n     return s.strip()\n \n def wordcount(s):\n-    return len(s.split(' '))\n+    # Split on any whitespace and filter out empty strings\n+    return len([w for w in s.split() if w])"
+    },
+    {
+      "id": "hard_003",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_003",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-focused-hard_003-283340-7c17531439e8417f9489cec0cbeaf089",
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_003/lru.py /tmp/px-focused-hard_003-283340-7c17531439e8417f9489cec0cbeaf089/lru.py\n--- scripts/benchmarks/repo_fix/hard_003/lru.py\t2026-07-03 12:39:44.990574348 -0400\n+++ /tmp/px-focused-hard_003-283340-7c17531439e8417f9489cec0cbeaf089/lru.py\t2026-07-03 16:23:11.807705309 -0400\n@@ -4,10 +4,12 @@\n         self.d = {}\n     def get(self, k):\n         if k not in self.d: return None\n-        v = self.d.pop(k); self.d[k] = v\n+        v = self.d.pop(k)\n+        self.d[k] = v\n         return v\n     def put(self, k, v):\n-        if k in self.d: self.d.pop(k)\n+        if k in self.d:\n+            self.d.pop(k)\n         self.d[k] = v\n         if len(self.d) > self.cap:\n             self.d.popitem()"
+    }
+  ]
+}

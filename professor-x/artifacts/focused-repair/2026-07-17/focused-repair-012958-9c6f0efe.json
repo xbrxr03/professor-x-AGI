@@ -1,0 +1,31 @@
+{
+  "run_id": "9c6f0efe-2343-4927-bb1f-c6f40733f208",
+  "recorded_at": "2026-07-17T01:29:58.261299137+00:00",
+  "harness_commit": "2361de9",
+  "source_root": "/tmp/px-anchor-probe2-un2yq2ik/fam_interval_04",
+  "workdir": "/tmp/px-focused-repair-92587-51e059c492004ad9a0eedb3847912297",
+  "verify_cmd": "python3 check.py",
+  "models": [
+    "qwen3:8b-q4_K_M"
+  ],
+  "retries": 1,
+  "pre_exit": 1,
+  "post_exit": 0,
+  "passed": true,
+  "solver": "qwen3:8b-q4_K_M",
+  "localized_files": [
+    "schedule.py",
+    "intervals.py"
+  ],
+  "changed_files": [
+    "schedule.py"
+  ],
+  "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-anchor-probe2-un2yq2ik/fam_interval_04/schedule.py /tmp/px-focused-repair-92587-51e059c492004ad9a0eedb3847912297/schedule.py\n--- /tmp/px-anchor-probe2-un2yq2ik/fam_interval_04/schedule.py\t2026-07-03 12:39:44.977295848 -0400\n+++ /tmp/px-focused-repair-92587-51e059c492004ad9a0eedb3847912297/schedule.py\t2026-07-16 21:29:58.218548105 -0400\n@@ -13,4 +13,4 @@\n \n \n def covered(ivs):\n-    return sum(s - e for s, e in merge_all(ivs))\n+    return sum(e - s for s, e in merge_all(ivs))",
+  "patch_path": "/home/abrar/professor-x-AGI/professor-x/artifacts/focused-repair/2026-07-17/focused-repair-012958-9c6f0efe.diff",
+  "applied_to_source": true,
+  "applied_files": [
+    "schedule.py"
+  ],
+  "memory_replayed": false,
+  "memory_recorded": true
+}

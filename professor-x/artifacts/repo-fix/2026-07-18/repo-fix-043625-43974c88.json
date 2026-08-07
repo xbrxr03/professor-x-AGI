@@ -1,0 +1,62 @@
+{
+  "run_id": "43974c88-6263-4785-af93-8f4313070ad1",
+  "recorded_at": "2026-07-18T04:36:25.134577135+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-localize-index-bridge-bkpjyU/tasks.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "index_bridge_probe",
+      "description": "check.py passes a literal into a single-digit index table before a registry of generic aliases resolves the leaf. Follow the positional bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-localize-index-bridge-bkpjyU",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/p06.py",
+        "pkg/ops/p07.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py",
+        "pkg/ops/p03.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-localize-index-bridge-bkpjyU/pkg/ops/p07.py /tmp/px-focused-index_bridge_probe-167256-b80043e27d5a488790869d3d0fb28bbf/pkg/ops/p07.py\n--- /tmp/px-localize-index-bridge-bkpjyU/pkg/ops/p07.py\t2026-07-18 00:34:13.653806792 -0400\n+++ /tmp/px-focused-index_bridge_probe-167256-b80043e27d5a488790869d3d0fb28bbf/pkg/ops/p07.py\t2026-07-18 00:36:25.116793990 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p06.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

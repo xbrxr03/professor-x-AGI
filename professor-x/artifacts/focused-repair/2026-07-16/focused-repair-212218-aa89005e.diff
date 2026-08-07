@@ -1,0 +1,7 @@
+diff -ruN '--exclude=.git' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=artifacts' '--exclude=target' /tmp/px-localize-proof.udmpCK/repo/ah_theta.py /tmp/px-focused-repair-46901-49f37f77f52e49ca9de2f97823020b5b/ah_theta.py
+--- /tmp/px-localize-proof.udmpCK/repo/ah_theta.py	2026-07-16 17:22:10.080811237 -0400
++++ /tmp/px-focused-repair-46901-49f37f77f52e49ca9de2f97823020b5b/ah_theta.py	2026-07-16 17:22:18.747989452 -0400
+@@ -1,2 +1,2 @@
+ def noop():
+-    return 1
++    return 2

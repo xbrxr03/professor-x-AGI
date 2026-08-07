@@ -1,0 +1,105 @@
+{
+  "run_id": "df545f47-f7b6-4590-8be0-850683214fd9",
+  "recorded_at": "2026-07-17T02:54:48.230114606+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-hybrid-interval-tiu1lqbu/tasks_hybrid.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "hybrid_interval_threshold_probe",
+      "description": "check.py fails due to a shared interval bug plus a helper threshold bug. Find the root cause and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-hybrid-interval-tiu1lqbu/task",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "planner.py",
+        "threshold.py",
+        "spans.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-hybrid-interval-tiu1lqbu/task/spans.py /tmp/px-focused-hybrid_interval_threshold_probe-117462-f60a3bddd9b3491ab863b818d1a639cf/spans.py\n--- /tmp/px-hybrid-interval-tiu1lqbu/task/spans.py\t2026-07-03 12:39:44.977460000 -0400\n+++ /tmp/px-focused-hybrid_interval_threshold_probe-117462-f60a3bddd9b3491ab863b818d1a639cf/spans.py\t2026-07-16 22:54:48.212151758 -0400\n@@ -1,5 +1,5 @@\n def intersects(a, b):\n-    return a[0] <= b[1] and b[0] <= a[1]\n+    return a[0] < b[1] and b[0] < a[1]\n \n \n def fuse(a, b):\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-hybrid-interval-tiu1lqbu/task/threshold.py /tmp/px-focused-hybrid_interval_threshold_probe-117462-f60a3bddd9b3491ab863b818d1a639cf/threshold.py\n--- /tmp/px-hybrid-interval-tiu1lqbu/task/threshold.py\t2026-07-16 22:50:04.372639446 -0400\n+++ /tmp/px-focused-hybrid_interval_threshold_probe-117462-f60a3bddd9b3491ab863b818d1a639cf/threshold.py\t2026-07-16 22:54:48.214275976 -0400\n@@ -1,2 +1,2 @@\n def loyalty_ok(cents):\n-    return cents > 500\n+    return cents >= 500",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: flip-index-first-to-last line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: lt-to-gt line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: lt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: spans.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: flip-index-last-to-first line 8",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: flip-index-first-to-last line 8",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: eq-to-neq line 8",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: planner.py :: flip-index-last-to-first line 9",
+          "rewrites_extracted": 2
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory-semantic-mutation",
+          "output_preview": "replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 86%) :: threshold.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 2
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,554 @@
+{
+  "run_id": "0c3148e4-fdc6-4264-82d3-a96742d085e3",
+  "recorded_at": "2026-07-18T15:55:03.173861325+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_localization.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 13,
+  "ran": 13,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "localize_001",
+      "description": "check.py fails with a generic message and many distractor files are present. Infer the right source file from the repo and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "zz_calc.py",
+        "aa_alpha.py",
+        "ab_beta.py",
+        "ac_gamma.py",
+        "ad_delta.py",
+        "ae_epsilon.py",
+        "af_zeta.py",
+        "ag_eta.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_001/zz_calc.py /tmp/px-focused-localize_001-180528-47c2eb6ab240479a893d8c772bca61cf/zz_calc.py\n--- scripts/benchmarks/repo_fix/localize_001/zz_calc.py\t2026-07-16 17:30:50.312786260 -0400\n+++ /tmp/px-focused-localize_001-180528-47c2eb6ab240479a893d8c772bca61cf/zz_calc.py\t2026-07-18 11:54:00.451185385 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: zz_calc.py\n```python\ndef add(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_002",
+      "description": "check.py fails with a generic message and the real bug lives in a nested module path. Infer the right source file from the repo and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_002",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/metrics/adder.py",
+        "pkg/metrics/rolling.py",
+        "pkg/metrics/__init__.py",
+        "pkg/helpers/labels.py",
+        "pkg/helpers/scale.py",
+        "aa_alpha.py",
+        "ab_beta.py",
+        "ac_gamma.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_002/pkg/metrics/adder.py /tmp/px-focused-localize_002-180528-eb0046c38afc4f18b7473447a128cdeb/pkg/metrics/adder.py\n--- scripts/benchmarks/repo_fix/localize_002/pkg/metrics/adder.py\t2026-07-16 17:30:50.313786282 -0400\n+++ /tmp/px-focused-localize_002-180528-eb0046c38afc4f18b7473447a128cdeb/pkg/metrics/adder.py\t2026-07-18 11:54:01.709213135 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/metrics/adder.py\n```python\ndef add(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_003",
+      "description": "check.py imports an API entrypoint, but the real bug lives behind that entrypoint in an internal helper module. Infer the right source file from the repo graph and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_003",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/api.py",
+        "pkg/metrics/adder.py",
+        "pkg/helpers/labels.py",
+        "pkg/helpers/scale.py",
+        "pkg/metrics/rolling.py",
+        "aa_alpha.py",
+        "ab_beta.py",
+        "pkg/__init__.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_003/pkg/metrics/adder.py /tmp/px-focused-localize_003-180528-2d4f01e5b30f46dcab88c41ac4fcdeff/pkg/metrics/adder.py\n--- scripts/benchmarks/repo_fix/localize_003/pkg/metrics/adder.py\t2026-07-16 17:41:56.232250438 -0400\n+++ /tmp/px-focused-localize_003-180528-2d4f01e5b30f46dcab88c41ac4fcdeff/pkg/metrics/adder.py\t2026-07-18 11:54:02.931240091 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/metrics/adder.py\n```python\ndef add(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_004",
+      "description": "check.py imports an entrypoint, and the real bug lives more than three import hops behind it. Infer the right source file from the deeper repo graph and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_004",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/pipeline.py",
+        "pkg/metrics/adder.py",
+        "pkg/helpers/labels.py",
+        "aa_alpha.py",
+        "ab_beta.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_004/pkg/metrics/adder.py /tmp/px-focused-localize_004-180528-9dd5fe4f635e43f0a688ecd496c970b7/pkg/metrics/adder.py\n--- scripts/benchmarks/repo_fix/localize_004/pkg/metrics/adder.py\t2026-07-16 17:46:44.327561747 -0400\n+++ /tmp/px-focused-localize_004-180528-9dd5fe4f635e43f0a688ecd496c970b7/pkg/metrics/adder.py\t2026-07-18 11:54:04.183267708 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/metrics/adder.py\n```python\ndef add(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_005",
+      "description": "check.py imports a specialized entrypoint, but the repo fans out into many imported sibling modules. Follow the named call chain to the right helper and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_005",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/invoice_total.py",
+        "pkg/ops/annual_total.py",
+        "pkg/ops/daily_total.py",
+        "pkg/ops/margin_total.py",
+        "pkg/ops/monthly_total.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_005/pkg/ops/invoice_total.py /tmp/px-focused-localize_005-180528-dd130b5ad5d34e9db858b826b8db803e/pkg/ops/invoice_total.py\n--- scripts/benchmarks/repo_fix/localize_005/pkg/ops/invoice_total.py\t2026-07-16 17:55:20.804056449 -0400\n+++ /tmp/px-focused-localize_005-180528-dd130b5ad5d34e9db858b826b8db803e/pkg/ops/invoice_total.py\t2026-07-18 11:54:06.576320496 -0400\n@@ -1,2 +1,2 @@\n def apply_invoice_total(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/ops/invoice_total.py\n```python\ndef apply_invoice_total(a, b):\n    return a - b\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: pkg/ops/invoice_total.py\n```python\ndef apply_invoice_total(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_006",
+      "description": "check.py passes a data key into a generic dispatch chain, while the registry fans out into aliased sibling handlers with generic function names. Use the registry/data evidence to localize the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_006",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_006/pkg/ops/p07.py /tmp/px-focused-localize_006-180528-18b5ce901d58488480a65715aee9ab93/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_006/pkg/ops/p07.py\t2026-07-16 18:02:13.795417505 -0400\n+++ /tmp/px-focused-localize_006-180528-18b5ce901d58488480a65715aee9ab93/pkg/ops/p07.py\t2026-07-18 11:54:18.335579897 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.ops.p01 import apply as op_annual\nfrom pkg.ops.p02 import apply as op_daily\nfrom pkg.ops.p03 import apply as op_margin\nfrom pkg.ops.p04 import apply as op_monthly\nfrom pkg.ops.p05 import apply as op_net\nfrom pkg.ops.p06 import apply as op_order\nfrom pkg.ops.p07 import apply as op_invoice\nfrom pkg.ops.p08 import apply as op_payout\nfrom pkg.ops.p09 import apply as op_refund\nfrom pkg.ops.p10 import apply as op_weekly\n\n\nHANDLERS = {\n    \"annual\": op_annual,\n    \"daily\": op_daily,\n    \"invoice\": op_invoice,\n    \"margin\": op_margin,\n    \"monthly\": op_monthly,\n    \"net\": op_net,\n    \"order\": op_order,\n    \"payout\": op_payout,\n    \"refund\": op_refund,\n    \"weekly\": op_weekly,\n}\n\n\ndef resolve_case(kind):\n    return HANDLERS[kind]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.ops.p01 import apply as op_annual\nfrom pkg.ops.p02 import apply as op_daily\nfrom pkg.ops.p03 import apply as op_margin\nfrom pkg.ops.p04 import apply as op_monthly\nfrom pkg.ops.p05 import apply as op_net\nfrom pkg.ops.p06 import apply as op_order\nfrom pkg.ops.p07 import apply as op_invoice\nfrom pkg.ops.p08 import apply as op_payout\nfrom pkg.ops.p09 import apply as op_refund\nfrom pkg.ops.p10 import apply as op_weekly\n\n\nHANDLERS = {\n    \"annual\": op_annual,\n    \"daily\": op_daily,\n    \"invoice\": op_invoice,\n    \"margin\": op_margin,\n    \"monthly\": op_monthly,\n    \"net\": op_net,\n    \"order\": op_order,\n    \"payout\": op_payout,\n    \"refund\": op_refund,\n    \"weekly\": op_weekly,\n}\n\n\ndef resolve_case(kind):\n    return HANDLERS[kind]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: pkg/ops/p07.py\n```python\ndef apply(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_007",
+      "description": "check.py passes a literal through a constant-symbol bridge before the registry fans out into aliased generic handlers. Follow the checker literal through the constants layer to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_007",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/kinds.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_007/pkg/ops/p07.py /tmp/px-focused-localize_007-180528-738e04d48915426db06c067400916709/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_007/pkg/ops/p07.py\t2026-07-16 23:36:02.264553508 -0400\n+++ /tmp/px-focused-localize_007-180528-738e04d48915426db06c067400916709/pkg/ops/p07.py\t2026-07-18 11:54:21.104640983 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/ops/p07.py\n```python\ndef apply(a, b):\n    return a - b\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: pkg/ops/p07.py\n```python\ndef apply(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_008",
+      "description": "check.py passes an unquoted numeric dispatch key into a generic registry of aliased handlers. Use the numeric key as localization evidence to recover the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_008",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_008/pkg/ops/p07.py /tmp/px-focused-localize_008-180528-72784073f1d547599b529a1d7f307f3d/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_008/pkg/ops/p07.py\t2026-07-16 23:48:26.673940541 -0400\n+++ /tmp/px-focused-localize_008-180528-72784073f1d547599b529a1d7f307f3d/pkg/ops/p07.py\t2026-07-18 11:54:23.682697855 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/ops/p07.py\n```python\ndef apply(a, b):\n    return a - b\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: pkg/ops/p07.py\n```python\ndef apply(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_009",
+      "description": "check.py passes a literal through an intermediate key table before a registry of generic aliases resolves the generic handler leaf. Follow the multi-hop bridge from the literal to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_009",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/service.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_009/pkg/ops/p07.py /tmp/px-focused-localize_009-180528-cfae50c6d34c4301bf8c9ec0529afdb2/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_009/pkg/ops/p07.py\t2026-07-17 00:01:24.568832321 -0400\n+++ /tmp/px-focused-localize_009-180528-cfae50c6d34c4301bf8c9ec0529afdb2/pkg/ops/p07.py\t2026-07-18 11:54:26.397757751 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/ops/p07.py\n```python\ndef apply(a, b):\n    return a - b\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: pkg/ops/p07.py\n```python\ndef apply(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_010",
+      "description": "check.py passes a literal into a single-digit index table before a registry of generic aliases resolves the leaf. Follow the positional bridge from the literal to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_010",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/p06.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_010/pkg/ops/p07.py /tmp/px-focused-localize_010-180528-a1867df1522545a8944cf3499fa440ab/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_010/pkg/ops/p07.py\t2026-07-18 00:38:06.683085944 -0400\n+++ /tmp/px-focused-localize_010-180528-a1867df1522545a8944cf3499fa440ab/pkg/ops/p07.py\t2026-07-18 11:54:47.387618560 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.ops.p01 import apply as slot_a\nfrom pkg.ops.p02 import apply as slot_b\nfrom pkg.ops.p03 import apply as slot_c\nfrom pkg.ops.p04 import apply as slot_d\nfrom pkg.ops.p05 import apply as slot_e\nfrom pkg.ops.p06 import apply as slot_f\nfrom pkg.ops.p07 import apply as slot_g\nfrom pkg.ops.p08 import apply as slot_h\nfrom pkg.ops.p09 import apply as slot_i\nfrom pkg.ops.p10 import apply as slot_j\n\nSLOTS = {\n    0: slot_a,\n    1: slot_b,\n    2: slot_c,\n    3: slot_d,\n    4: slot_e,\n    5: slot_f,\n    6: slot_g,\n    7: slot_h,\n    8: slot_i,\n    9: slot_j,\n}\n\nINDEX_BY_KIND = {\n    \"annual\": 0,\n    \"daily\": 1,\n    \"margin\": 2,\n    \"monthly\": 3,\n    \"net\": 4,\n    \"order\": 5,\n    \"invoice\": 6,\n    \"payout\": 7,\n    \"refund\": 8,\n    \"weekly\": 9,\n}\n\n\ndef resolve_case(kind):\n    return SLOTS[INDEX_BY_KIND[kind]]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.ops.p01 import apply as slot_a\nfrom pkg.ops.p02 import apply as slot_b\nfrom pkg.ops.p03 import apply as slot_c\nfrom pkg.ops.p04 import apply as slot_d\nfrom pkg.ops.p05 import apply as slot_e\nfrom pkg.ops.p06 import apply as slot_f\nfrom pkg.ops.p07 import apply as slot_g\nfrom pkg.ops.p08 import apply as slot_h\nfrom pkg.ops.p09 import apply as slot_i\nfrom pkg.ops.p10 import apply as slot_j\n\nSLOTS = {\n    0: slot_a,\n    1: slot_b,\n    2: slot_c,\n    3: slot_d,\n    4: slot_e,\n    5: slot_f,\n    6: slot_g,\n    7: slot_h,\n    8: slot_i,\n    9: slot_j,\n}\n\nINDEX_BY_KIND = {\n    \"annual\": 0,\n    \"daily\": 1,\n    \"margin\": 2,\n    \"monthly\": 3,\n    \"net\": 4,\n    \"order\": 5,\n    \"invoice\": 6,\n    \"payout\": 7,\n    \"refund\": 8,\n    \"weekly\": 9,\n}\n\n\ndef resolve_case(kind):\n    return SLOTS[INDEX_BY_KIND[kind]]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.ops.p01 import apply as slot_a\nfrom pkg.ops.p02 import apply as slot_b\nfrom pkg.ops.p03 import apply as slot_c\nfrom pkg.ops.p04 import apply as slot_d\nfrom pkg.ops.p05 import apply as slot_e\nfrom pkg.ops.p06 import apply as slot_f\nfrom pkg.ops.p07 import apply as slot_g\nfrom pkg.ops.p08 import apply as slot_h\nfrom pkg.ops.p09 import apply as slot_i\nfrom pkg.ops.p10 import apply as slot_j\n\nSLOTS = {\n    0: slot_a,\n    1: slot_b,\n    2: slot_c,\n    3: slot_d,\n    4: slot_e,\n    5: slot_f,\n    6: slot_g,\n    7: slot_h,\n    8: slot_i,\n    9: slot_j,\n}\n\nINDEX_BY_KIND = {\n    \"annual\": 0,\n    \"daily\": 1,\n    \"margin\": 2,\n    \"monthly\": 3,\n    \"net\": 4,\n    \"order\": 5,\n    \"invoice\": 6,\n    \"payout\": 7,\n    \"refund\": 8,\n    \"weekly\": 9,\n}\n\n\ndef resolve_case(kind):\n    return SLOTS[INDEX_BY_KIND[kind]]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction-noop",
+          "output_preview": "FILE: pkg/ops/p06.py\n```python\ndef apply(a, b):\n    return a + b\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p06.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_011",
+      "description": "check.py passes a literal through one ordered list, and resolve_case uses that position to index a separate alias list before reaching the buggy leaf. Follow the positional container bridge to the right leaf and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_011",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_011/pkg/ops/p07.py /tmp/px-focused-localize_011-180528-1338bf91f0484791867b9eea096e704f/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_011/pkg/ops/p07.py\t2026-07-18 11:29:06.799658018 -0400\n+++ /tmp/px-focused-localize_011-180528-1338bf91f0484791867b9eea096e704f/pkg/ops/p07.py\t2026-07-18 11:54:51.660001723 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.ops.p01 import apply as slot_a\nfrom pkg.ops.p02 import apply as slot_b\nfrom pkg.ops.p03 import apply as slot_c\nfrom pkg.ops.p04 import\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.ops.p01 import apply as slot_a\nfrom pkg.ops.p02 import apply as slot_b\nfrom pkg.ops.p03 import apply as slot_c\nfrom pkg.ops.p04 import apply as slot_d\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p02.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_012",
+      "description": "check.py passes a literal into a resolver that uses the position of an imported ordered list to select from a local alias list before reaching the buggy leaf. Follow the cross-file positional bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_012",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/registry.py",
+        "pkg/ops/p07.py",
+        "pkg/__init__.py",
+        "pkg/ops/__init__.py",
+        "pkg/selector.py",
+        "pkg/ops/p01.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_012/pkg/ops/p07.py /tmp/px-focused-localize_012-180528-177f7091967545bb92049fa431fba79d/pkg/ops/p07.py\n--- scripts/benchmarks/repo_fix/localize_012/pkg/ops/p07.py\t2026-07-18 11:37:30.874471702 -0400\n+++ /tmp/px-focused-localize_012-180528-177f7091967545bb92049fa431fba79d/pkg/ops/p07.py\t2026-07-18 11:54:56.174414693 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.selector import ORDER\nfrom pkg.ops.p01 import apply as slot_a\nfrom pkg.ops.p02 import apply as slot_b\nfrom pkg.ops.p03 import apply as slot_c\nfrom pkg.ops.p04 import\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: pkg/registry.py\n```python\nfrom pkg.selector import ORDER\nfrom pkg.ops.p01 import apply as slot_a\nfrom pkg.ops.p02 import apply as slot_b\nfrom pkg.ops.p03 import apply as slot_c\nfrom pkg.ops.p04 import apply as slot_d\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "localize_013",
+      "description": "check.py passes a literal into a resolver that uses the position of an imported ordered list to select a slot name, then routes through a separate alias map into a dynamically loaded generic leaf. Follow the cross-file positional and alias bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_013",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/ops/m07.py",
+        "pkg/service.py",
+        "pkg/selector.py",
+        "pkg/slots.py",
+        "pkg/aliases.py",
+        "pkg/dispatch.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/localize_013/pkg/ops/m07.py /tmp/px-focused-localize_013-180528-d4dae27cbdc4430181f5e8a254554dc6/pkg/ops/m07.py\n--- scripts/benchmarks/repo_fix/localize_013/pkg/ops/m07.py\t2026-07-18 11:48:02.297294225 -0400\n+++ /tmp/px-focused-localize_013-180528-d4dae27cbdc4430181f5e8a254554dc6/pkg/ops/m07.py\t2026-07-18 11:55:03.155568726 -0400\n@@ -1,2 +1,2 @@\n def apply(a, b):\n-    return a - b\n+    return a + b",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pkg/aliases.py\n```python\nMODULE_BY_SLOT = {\n    \"slot_a\": \"m01\",\n    \"slot_b\": \"m02\",\n    \"slot_c\": \"m03\",\n    \"slot_d\": \"m04\",\n    \"slot5_e\": \"m05\",  # Changed from \"slot_e\" to \"slot5_e\"\n    \"slot_f\": \"m06\",\n    \"slot_g\": \"m07\",\n    \"slot_h\": \"m08\",\n    \"slot_i\": \"m09\",\n    \"slot_j\": \"m10\",\n}\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: pkg/aliases.py\n```python\nMODULE_BY_SLOT = {\n    \"slot_a\": \"m01\",\n    \"slot_b\": \"m02\",\n    \"slot_c\": \"m03\",\n    \"slot_d\": \"m04\",\n    \"slot_e\": \"m05\",  # Changed from \"slot5_e\" to \"slot_e\"\n    \"slot_f\": \"m06\",\n    \"slot_g\": \"m07\",\n    \"slot_h\": \"m08\",\n    \"slot_i\": \"m09\",\n    \"slot_j\": \"m10\",\n}\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/m07.py :: arith-minus-to-plus line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

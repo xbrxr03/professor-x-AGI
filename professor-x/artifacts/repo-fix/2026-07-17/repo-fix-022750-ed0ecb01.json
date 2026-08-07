@@ -1,0 +1,118 @@
+{
+  "run_id": "ed0ecb01-d024-49d3-8b67-17e849be85d4",
+  "recorded_at": "2026-07-17T02:27:50.193764147+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_anchor_structural_multifile.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 4,
+  "ran": 4,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_money_struct_multifile_23",
+      "description": "check.py fails due to multiple bugs in the shared pricing library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_money_struct_multifile_23",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "levy.py",
+        "quote.py",
+        "basket.py",
+        "markdown.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_23/markdown.py /tmp/px-focused-fam_money_struct_multifile_23-110362-2dee7a5710fd4d938e1c25a722bd3f7f/markdown.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_23/markdown.py\t2026-07-16 22:26:48.093199829 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_23-110362-2dee7a5710fd4d938e1c25a722bd3f7f/markdown.py\t2026-07-16 22:27:49.071738043 -0400\n@@ -1,2 +1,2 @@\n def apply_markdown(amount, rate):\n-    return amount - amount * rate // 1000\n+    return amount - amount * rate // 100\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_money_struct_multifile_23/quote.py /tmp/px-focused-fam_money_struct_multifile_23-110362-2dee7a5710fd4d938e1c25a722bd3f7f/quote.py\n--- scripts/benchmarks/repo_fix/fam_money_struct_multifile_23/quote.py\t2026-07-16 22:26:48.091915205 -0400\n+++ /tmp/px-focused-fam_money_struct_multifile_23-110362-2dee7a5710fd4d938e1c25a722bd3f7f/quote.py\t2026-07-16 22:27:49.071738043 -0400\n@@ -8,4 +8,4 @@\n \n def quote_one(amount, bps, rate):\n     # markdown first, then levy\n-    return apply_markdown(amount, rate)\n+    return apply_levy(apply_markdown(amount, rate), bps)",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns across `markdown.py` and `quote.py`: replayed verified pattern from `fam_money_02` into `markdown.py` (signature match 75%); replayed verified pattern from `fam_money_03` into `quote.py` (signature match 62%)",
+          "rewrites_extracted": 2
+        }
+      ]
+    },
+    {
+      "id": "fam_interval_struct_multifile_15",
+      "description": "check.py fails due to multiple bugs in the shared interval library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_interval_struct_multifile_15",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "planner.py",
+        "spans.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_interval_struct_multifile_15/planner.py /tmp/px-focused-fam_interval_struct_multifile_15-110362-723fe5a53f8d448c8234ea05ec51aa37/planner.py\n--- scripts/benchmarks/repo_fix/fam_interval_struct_multifile_15/planner.py\t2026-07-16 22:26:48.094630617 -0400\n+++ /tmp/px-focused-fam_interval_struct_multifile_15-110362-723fe5a53f8d448c8234ea05ec51aa37/planner.py\t2026-07-16 22:27:49.367746168 -0400\n@@ -17,4 +17,4 @@\n \n \n def span_total(items):\n-    return sum(e - s for s, e in items)\n+    return sum(e - s for s, e in consolidate(items))\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_interval_struct_multifile_15/spans.py /tmp/px-focused-fam_interval_struct_multifile_15-110362-723fe5a53f8d448c8234ea05ec51aa37/spans.py\n--- scripts/benchmarks/repo_fix/fam_interval_struct_multifile_15/spans.py\t2026-07-16 22:26:48.096018401 -0400\n+++ /tmp/px-focused-fam_interval_struct_multifile_15-110362-723fe5a53f8d448c8234ea05ec51aa37/spans.py\t2026-07-16 22:27:49.367746168 -0400\n@@ -1,5 +1,5 @@\n def intersects(a, b):\n-    return a[0] <= b[1] and b[0] <= a[1]\n+    return a[0] < b[1] and b[0] < a[1]\n \n \n def fuse(a, b):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns across `planner.py` and `spans.py`: replayed verified pattern from `fam_interval_05` into `planner.py` (signature match 86%); replayed verified pattern from `fam_interval_01` into `spans.py` (signature match 71%)",
+          "rewrites_extracted": 2
+        }
+      ]
+    },
+    {
+      "id": "fam_graph_struct_multifile_14",
+      "description": "check.py fails due to multiple bugs in the shared graph library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_graph_struct_multifile_14",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "walk.py",
+        "adjacency.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_struct_multifile_14/adjacency.py /tmp/px-focused-fam_graph_struct_multifile_14-110362-0e979013b638444b8e026292a7d07645/adjacency.py\n--- scripts/benchmarks/repo_fix/fam_graph_struct_multifile_14/adjacency.py\t2026-07-16 22:26:48.099167254 -0400\n+++ /tmp/px-focused-fam_graph_struct_multifile_14-110362-0e979013b638444b8e026292a7d07645/adjacency.py\t2026-07-16 22:27:49.932761675 -0400\n@@ -1,6 +1,6 @@\n def link(g, u, v):\n     g.setdefault(u, set()).add(v)\n-    pass\n+    g.setdefault(v, set()).add(u)\n \n \n def adjacent(g, u):\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_graph_struct_multifile_14/walk.py /tmp/px-focused-fam_graph_struct_multifile_14-110362-0e979013b638444b8e026292a7d07645/walk.py\n--- scripts/benchmarks/repo_fix/fam_graph_struct_multifile_14/walk.py\t2026-07-16 22:26:48.097780711 -0400\n+++ /tmp/px-focused-fam_graph_struct_multifile_14-110362-0e979013b638444b8e026292a7d07645/walk.py\t2026-07-16 22:27:49.933761702 -0400\n@@ -20,4 +20,4 @@\n \n \n def linked(g, a, b):\n-    return b in adjacent(g, a)\n+    return b in component(g, a)",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns across `adjacency.py` and `walk.py`: replayed verified pattern from `fam_graph_01` into `adjacency.py` (signature match 83%); replayed verified pattern from `fam_graph_05` into `walk.py` (signature match 67%)",
+          "rewrites_extracted": 2
+        }
+      ]
+    },
+    {
+      "id": "fam_stack_struct_multifile_15",
+      "description": "check.py fails due to multiple bugs in the shared stack library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_stack_struct_multifile_15",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "brackets.py",
+        "lifo.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_stack_struct_multifile_15/brackets.py /tmp/px-focused-fam_stack_struct_multifile_15-110362-7b86965b741f470c94279b08c5d74ca2/brackets.py\n--- scripts/benchmarks/repo_fix/fam_stack_struct_multifile_15/brackets.py\t2026-07-16 22:26:48.100778814 -0400\n+++ /tmp/px-focused-fam_stack_struct_multifile_15-110362-7b86965b741f470c94279b08c5d74ca2/brackets.py\t2026-07-16 22:27:50.176768370 -0400\n@@ -14,4 +14,4 @@\n         elif c in ')]}':\n             if st.empty() or st.pop() != pairs[c]:\n                 return False\n-    return True\n+    return st.empty()\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_stack_struct_multifile_15/lifo.py /tmp/px-focused-fam_stack_struct_multifile_15-110362-7b86965b741f470c94279b08c5d74ca2/lifo.py\n--- scripts/benchmarks/repo_fix/fam_stack_struct_multifile_15/lifo.py\t2026-07-16 22:26:48.102187098 -0400\n+++ /tmp/px-focused-fam_stack_struct_multifile_15-110362-7b86965b741f470c94279b08c5d74ca2/lifo.py\t2026-07-16 22:27:50.177768397 -0400\n@@ -4,7 +4,7 @@\n     def add(self, x):\n         self._d.append(x)\n     def pop(self):\n-        return self._d.pop(0)\n+        return self._d.pop()\n     def top(self):\n         return self._d[-1]\n     def empty(self):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "composed verified patterns across `brackets.py` and `lifo.py`: replayed verified pattern from `fam_stack_05` into `brackets.py` (signature match 56%); replayed verified pattern from `fam_stack_01` into `lifo.py` (signature match 89%)",
+          "rewrites_extracted": 2
+        }
+      ]
+    }
+  ]
+}

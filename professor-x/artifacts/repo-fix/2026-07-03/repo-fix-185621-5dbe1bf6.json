@@ -1,0 +1,26 @@
+{
+  "run_id": "5dbe1bf6-d456-4711-b665-f24579fe55c7",
+  "recorded_at": "2026-07-03T18:56:21.406867947+00:00",
+  "harness_commit": "7223454",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_hard_full.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "hard_001",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-hard_001-16884-9f03939a6c244bfc97db54b42acf9b3a",
+      "transcript_path": null,
+      "diff_summary": ""
+    }
+  ]
+}

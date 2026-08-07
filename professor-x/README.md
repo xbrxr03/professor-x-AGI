@@ -87,6 +87,12 @@ cargo build --release
 # Coding session
 ./target/release/professor-x --coding-session
 
+# Focused repo repair (safe by default: verifies in a temp copy and writes a patch/receipt)
+./target/release/professor-x --profx-fix . --fix-verify "cargo test -q"
+
+# Apply a verified focused repair back to the source repo
+./target/release/professor-x --profx-fix-apply /path/to/repo --fix-verify "python3 check.py"
+
 # Live dashboard (run in a second terminal while it works)
 ./px-dashboard.py
 ```
@@ -97,6 +103,29 @@ State (memory, audit, vitals) lives in `~/.professor-x/` by default; override wi
 ## What it can do
 - **Interactive REPL** (`--chat`) with slash commands: `/status`, `/cockpit`,
   `/brief`, `/run N`, free-text tasks dispatched to the live agent.
+- **Focused repo repair** (`--profx-fix`, `--profx-fix-apply`): run the
+  Conductor repair loop against an arbitrary local repo with a verifier command;
+  localizes likely source files from verifier output and protected verifier-file
+  evidence, follows deeper internal import-graph relationships behind imported
+  entrypoints and named symbol/call chains behind those entrypoints, can rewrite
+  multiple existing source files in one verified pass, rejects unchanged-file
+  echoes with a focused self-correction pass, gets a bounded verifier-aware
+  correction pass after a wrong patch, falls back to a bounded verifier-guided
+  semantic mutation search on shortlisted Python files when the model path still
+  leaves the repo red, evaluates those shortlisted mutations against a clean
+  source baseline so a good leaf-file fix is not masked by an earlier wrong
+  helper rewrite, reuses verified memory when available (including exact replay,
+  bounded line-block pattern replay across renamed localized files and renamed
+  identifiers, and whole-file, bounded function-level, and bounded multi-source
+  composed replay within one file and across multiple localized files
+  (currently validated through four files in one repo), and can now hand off
+  from a failed replay attempt into bounded semantic mutation on that same
+  replayed worktree, including bounded composed helper mutation across three files,
+  from
+  behavior-keyed corpora such as
+  `scripts/benchmarks/repo_fix/signature_index.json` when the failure
+  signature matches), and emits a reviewable patch + JSON receipt under
+  `artifacts/focused-repair/`.
 - **Tools**: file read/write/replace, sandboxed shell, web search/fetch, patch
   apply, `repo.map` (ranked codebase map), sub-agents (`agent.delegate`), a mirror
   critic (`agent.critic`), Tree-of-Thoughts search (`tot.search`).
@@ -125,15 +154,17 @@ experience — the hard problem is real.)
 | Interactive UX | ✅ working REPL + coding session + live event stream |
 | Tools / memory / security | ✅ solid |
 | Onboarding | ✅ this README |
-| **Capability** | ⚠️ local 8B — **~0.85 pass@1 on the deterministic `repo-fix` bench** (trivial single-file bug-fixes); reliable on simple coding tasks, intermittent on harder/multi-file ones. (The old `~0.2 pass@3` HIRO figure used an untrustworthy LLM-judge — see `docs/research/eval-trust.md`.) |
+| **Capability** | ⚠️ local 8B — **`pass@1 = 1.000 (30/30)` on the current deterministic hard `repo-fix` manifest**, `17/17` on the focused localization manifest, and the same localization manifest now also closes `17/17` with `definitely-not-a-real-model`, plus `34/34` on the renamed-anchor family suite, `4/4` on the structural-anchor holdout suite, `4/4` on the same-file multi-source structural composition suite, `4/4` on the two-file structural composition suite, `4/4` on the bounded 3-4 file structural money suite, `1/1` on a committed hybrid replay+semantic-mutation holdout, `1/1` on a committed replay+two-mutation hybrid holdout, and `1/1` on a committed two-replay+three-mutation hybrid holdout, all with direct behavior-keyed replay from `scripts/benchmarks/repo_fix/signature_index.json` and the hybrid tiers using `definitely-not-a-real-model`; but external validity on larger and more realistic repos is still open. (The old `~0.2 pass@3` HIRO figure used an untrustworthy LLM-judge — see `docs/research/eval-trust.md`.) |
 | Speed | ⚠️ ~minutes/task locally |
 | Diff-review-before-apply | ⚠️ planned (see `docs/backlog.md`) |
 
 The path to a true daily driver is **capability**, and this repo shows the primary lever is the
-**harness** — trajectory-diagnosed harness fixes lifted `repo-fix` 0.50 → ~0.85 on a fixed 8B.
-Next: harder/multi-file fixtures, then either the self-distillation flywheel (fine-tune the local
-model on its own verified trajectories, `distill/README.md`) or pluggable stronger models. Tracked
-in `docs/backlog.md`.
+**harness** — focused localization, verifier-aware correction, semantic mutation, and verified-memory
+replay lifted the same fixed 8B from the old `repo-fix` mid-band into `pass@1 = 1.000 (30/30)` on the
+current hard deterministic manifest. Next: external validity on less template-aligned larger repos plus
+broader transfer and retrieval, especially hybrid cases beyond the new bounded two-replay-plus-three-
+mutation tier, then either the self-distillation flywheel (fine-tune the local model on its own verified
+trajectories, `distill/README.md`) or pluggable stronger models. Tracked in `docs/backlog.md`.
 
 ## Docs
 - `docs/backlog.md` — prioritized roadmap

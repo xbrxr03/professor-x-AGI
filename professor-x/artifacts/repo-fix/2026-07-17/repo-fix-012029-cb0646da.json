@@ -1,0 +1,616 @@
+{
+  "run_id": "cb0646da-5b72-4b9e-830a-5025e54c4dfa",
+  "recorded_at": "2026-07-17T01:20:29.570607936+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 1,
+  "ran": 14,
+  "pass_at_1": 0.07142857142857142,
+  "tasks": [
+    {
+      "id": "fix_001",
+      "description": "In calc.py, the add(a, b) function returns a - b instead of a + b. Fix it so the tests pass.",
+      "setup": "scripts/benchmarks/repo_fix/fix_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_001-88698-e429926adf0a4bd389af41858604894a",
+      "transcript_path": null,
+      "localized_files": [
+        "calc.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fix_002",
+      "description": "In seq.py, last(xs) raises IndexError because it uses xs[len(xs)] (off by one). Fix it to return the last element.",
+      "setup": "scripts/benchmarks/repo_fix/fix_002",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_002-88698-0e098118b6f444709a44a35c875240ba",
+      "transcript_path": null,
+      "localized_files": [
+        "seq.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fix_003",
+      "description": "In mathx.py, double(x) computes x * 2 but never returns it (returns None). Add the missing return.",
+      "setup": "scripts/benchmarks/repo_fix/fix_003",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_003-88698-919ea6fe866a47bdb330f5c8f924fb18",
+      "transcript_path": null,
+      "localized_files": [
+        "mathx.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fix_004",
+      "description": "In counts.py, get_count(d, k) raises KeyError when k is absent. Make it return 0 for missing keys.",
+      "setup": "scripts/benchmarks/repo_fix/fix_004",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_004-88698-71824d20c42240cf9d864c8799cd3b39",
+      "transcript_path": null,
+      "localized_files": [
+        "counts.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fix_005",
+      "description": "In strutil.py, reverse(s) returns the string unchanged. Make it return the reversed string.",
+      "setup": "scripts/benchmarks/repo_fix/fix_005",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_005-88698-9f99345352734f2887c80b60bf91cb40",
+      "transcript_path": null,
+      "localized_files": [
+        "strutil.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fix_006",
+      "description": "In nums.py, evens(xs) keeps ODD numbers (x % 2 == 1). Fix it to keep even numbers.",
+      "setup": "scripts/benchmarks/repo_fix/fix_006",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "nums.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fix_006/nums.py /tmp/px-focused-fix_006-88698-c61c1447196649c4b9da0441a41b8906/nums.py\n--- scripts/benchmarks/repo_fix/fix_006/nums.py\t2026-06-11 04:14:52.728597680 -0400\n+++ /tmp/px-focused-fix_006-88698-c61c1447196649c4b9da0441a41b8906/nums.py\t2026-07-16 21:19:30.723644449 -0400\n@@ -1,2 +1,2 @@\n def evens(xs):\n-    return [x for x in xs if x % 2 == 1]\n+    return [x for x in xs if x % 2 != 1]",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "nums.py :: eq-to-neq line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fix_007",
+      "description": "In fact.py, factorial(0) recurses forever because the base case is `n == 1`. Fix the base case so factorial(0) == 1.",
+      "setup": "scripts/benchmarks/repo_fix/fix_007",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_007-88698-82d1c0b85af44e2f8661ff45cec88913",
+      "transcript_path": null,
+      "localized_files": [
+        "fact.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "fact.py :: eq-to-neq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "fact.py :: eq-to-neq line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fix_008",
+      "description": "In valid.py, in_range(x, lo, hi) uses OR so it's always true. Fix it to require x within [lo, hi].",
+      "setup": "scripts/benchmarks/repo_fix/fix_008",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_008-88698-402b9da6315743db9ac69e5cf112aedb",
+      "transcript_path": null,
+      "localized_files": [
+        "valid.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-eq-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-eq-to-gt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-eq-to-gt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-eq-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-eq-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-eq-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-eq-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-eq-to-gt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-eq-to-gt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-eq-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: lt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-eq-to-lt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-eq-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "valid.py :: gt-to-lt-eq line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fix_009",
+      "description": "In helper.py, slugify replaces spaces with '' instead of '-', so make_slug in api.py is wrong. Fix slugify.",
+      "setup": "scripts/benchmarks/repo_fix/fix_009",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_009-88698-95113ac5c4ae4eab9e485bdd6d522967",
+      "transcript_path": null,
+      "localized_files": [
+        "api.py",
+        "helper.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fix_010",
+      "description": "In acc.py, Accumulator.add overwrites total (self.total = x) instead of accumulating. Fix it to add.",
+      "setup": "scripts/benchmarks/repo_fix/fix_010",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_010-88698-155e2bbb0ae54169a3ff06dee517b38e",
+      "transcript_path": null,
+      "localized_files": [
+        "acc.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fix_011",
+      "description": "In math_utils.py, square(x) returns x + x instead of x * x, so sum_of_squares in stats.py is wrong. Fix square.",
+      "setup": "scripts/benchmarks/repo_fix/fix_011",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_011-88698-e2b6cc74029a4bff8dd2b31a3c2eb6eb",
+      "transcript_path": null,
+      "localized_files": [
+        "stats.py",
+        "math_utils.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fix_012",
+      "description": "In running.py, running_max initializes m = 0, so it returns 0 for all-negative inputs. Fix the initialization to handle negatives.",
+      "setup": "scripts/benchmarks/repo_fix/fix_012",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_012-88698-f36a69401d8a46b8bc524e21ce3dbf2d",
+      "transcript_path": null,
+      "localized_files": [
+        "running.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "running.py :: gt-to-gt-eq line 4",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "running.py :: gt-to-lt line 4",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "running.py :: gt-to-lt-eq line 4",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "running.py :: gt-to-gt-eq line 4",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "running.py :: gt-to-lt line 4",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "running.py :: gt-to-lt-eq line 4",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fix_013",
+      "description": "In avg.py, average(xs) raises ZeroDivisionError on an empty list. Make it return 0 for empty input.",
+      "setup": "scripts/benchmarks/repo_fix/fix_013",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_013-88698-03274575b7b24c8c96ec6331c00b51a4",
+      "transcript_path": null,
+      "localized_files": [
+        "avg.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    },
+    {
+      "id": "fix_014",
+      "description": "In ops.py, one of the four functions is wrong: mul(a, b) returns a + b instead of a * b. Fix it.",
+      "setup": "scripts/benchmarks/repo_fix/fix_014",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fix_014-88698-ce87c28969ba49c49c4500b0e0af6e36",
+      "transcript_path": null,
+      "localized_files": [
+        "ops.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    }
+  ]
+}

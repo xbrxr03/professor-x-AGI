@@ -1,0 +1,966 @@
+{
+  "run_id": "0e50e82e-7c38-4423-9187-bf9ea13711fa",
+  "recorded_at": "2026-07-16T22:53:30.362904060+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_hard_full.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 27,
+  "ran": 30,
+  "pass_at_1": 0.9,
+  "tasks": [
+    {
+      "id": "hard_001",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "order.py",
+        "discount.py",
+        "pricing.py",
+        "tax.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_001/discount.py /tmp/px-focused-hard_001-78743-d834f6a8a0b2466abb4c374a46245143/discount.py\n--- scripts/benchmarks/repo_fix/hard_001/discount.py\t2026-07-03 12:39:44.990297650 -0400\n+++ /tmp/px-focused-hard_001-78743-d834f6a8a0b2466abb4c374a46245143/discount.py\t2026-07-16 18:52:05.332716322 -0400\n@@ -2,4 +2,4 @@\n \n def apply(subtotal, customer):\n     rate = RATES.get(customer, 0.0)\n-    return subtotal * rate\n+    return subtotal * (1 - rate)",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pricing.py\n```python\nimport discount, tax\n\ndef compute(items, customer):\n    subtotal = sum(p * q for p, q in items)\n    after_disc = discount.apply(subtotal, customer)\n    return round(tax.add(after_disc), 2)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: pricing.py\n```python\nimport discount, tax\n\ndef compute(items, customer):\n    subtotal = sum(p * q for p, q in items)\n    after_disc = discount.apply(subtotal, customer)\n    return round(tax.add(after_disc), 2)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: discount.py\n```python\nRATES = {\"gold\": 0.20, \"silver\": 0.10}\n\ndef apply(subtotal, customer):\n    rate = RATES.get(customer, 0.0)\n    return subtotal * (1 - rate)\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_002",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_002",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "report.py",
+        "textproc.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_002/textproc.py /tmp/px-focused-hard_002-78743-9305a5a010bc4a53a97309df32c72833/textproc.py\n--- scripts/benchmarks/repo_fix/hard_002/textproc.py\t2026-07-03 12:39:44.990441036 -0400\n+++ /tmp/px-focused-hard_002-78743-9305a5a010bc4a53a97309df32c72833/textproc.py\t2026-07-16 18:52:06.350740509 -0400\n@@ -2,4 +2,4 @@\n     return s.strip()\n \n def wordcount(s):\n-    return len(s.split(' '))\n+    return len(s.split())",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: textproc.py\n```python\ndef clean(s):\n    return s.strip()\n\ndef wordcount(s):\n    return len(s.split())\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_003",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_003",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "lru.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_003/lru.py /tmp/px-focused-hard_003-78743-11eab541ef814a4b88fd7bb3c1175ed5/lru.py\n--- scripts/benchmarks/repo_fix/hard_003/lru.py\t2026-07-03 12:39:44.990574348 -0400\n+++ /tmp/px-focused-hard_003-78743-11eab541ef814a4b88fd7bb3c1175ed5/lru.py\t2026-07-16 18:52:12.119728821 -0400\n@@ -4,10 +4,12 @@\n         self.d = {}\n     def get(self, k):\n         if k not in self.d: return None\n-        v = self.d.pop(k); self.d[k] = v\n+        v = self.d.pop(k)\n+        self.d[k] = v\n         return v\n     def put(self, k, v):\n-        if k in self.d: self.d.pop(k)\n+        if k in self.d: \n+            self.d.pop(k)\n         self.d[k] = v\n         if len(self.d) > self.cap:\n-            self.d.popitem()\n+            self.d.pop(next(iter(self.d)))",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: lru.py\n```python\nclass LRU:\n    def __init__(self, cap):\n        self.cap = cap\n        self.d = {}\n    def get(self, k):\n        if k not in self.d: return None\n        v = self.d.pop(k)\n        self.d[k] = v\n        return v\n    def put(self, k, v):\n        if k in self.d: \n            self.d.pop(k)\n        self.d[k] = v\n        if len(self.d) > self.cap:\n            self.d.popitem(last=False)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: lru.py\n```python\nclass LRU:\n    def __init__(self, cap):\n        self.cap = cap\n        self.d = {}\n    def get(self, k):\n        if k not in self.d: return None\n        v = self.d.pop(k)\n        self.d[k] = v\n        return v\n    def put(self, k, v):\n        if k in self.d: \n            self.d.pop(k)\n        self.d[k] = v\n        if len(self.d) > self.cap:\n            self.d.popitem()\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "lru.py :: gt-to-gt-eq line 14",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "lru.py :: popitem-oldest-pop line 15",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_004",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_004",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "parity.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_004/parity.py /tmp/px-focused-hard_004-78743-b3f86aa0bc864b7d96114d2b479be924/parity.py\n--- scripts/benchmarks/repo_fix/hard_004/parity.py\t2026-07-03 12:39:44.990655047 -0400\n+++ /tmp/px-focused-hard_004-78743-b3f86aa0bc864b7d96114d2b479be924/parity.py\t2026-07-16 18:52:13.650913948 -0400\n@@ -3,5 +3,5 @@\n     return is_odd(n - 1)\n \n def is_odd(n):\n-    if n == 0: return True\n+    if n == 0: return False\n     return is_even(n - 1)",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: parity.py\n```python\ndef is_even(n):\n    if n == 0: return True\n    return is_odd(n - 1)\n\ndef is_odd(n):\n    if n == 0: return False\n    return is_even(n - 1)\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_005",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_005",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "paginate.py",
+        "limits.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_005/paginate.py /tmp/px-focused-hard_005-78743-7cd1a2cab81f48f88a37b935b306664f/paginate.py\n--- scripts/benchmarks/repo_fix/hard_005/paginate.py\t2026-07-03 12:39:44.990726800 -0400\n+++ /tmp/px-focused-hard_005-78743-7cd1a2cab81f48f88a37b935b306664f/paginate.py\t2026-07-16 18:52:14.960945072 -0400\n@@ -1,5 +1,5 @@\n from limits import PAGE_SIZE\n \n def page(items, page_num):\n-    start = page_num * PAGE_SIZE\n+    start = (page_num - 1) * PAGE_SIZE\n     return items[start:start + PAGE_SIZE]",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: paginate.py\n```python\nfrom limits import PAGE_SIZE\n\ndef page(items, page_num):\n    start = (page_num - 1) * PAGE_SIZE\n    return items[start:start + PAGE_SIZE]\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_006",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_006",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "settings.py",
+        "merge.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_006/merge.py /tmp/px-focused-hard_006-78743-5845963c63094ff09ce44a6206d5c3b9/merge.py\n--- scripts/benchmarks/repo_fix/hard_006/merge.py\t2026-07-03 12:39:44.990822393 -0400\n+++ /tmp/px-focused-hard_006-78743-5845963c63094ff09ce44a6206d5c3b9/merge.py\t2026-07-16 18:52:16.830989501 -0400\n@@ -1,4 +1,8 @@\n def deep(a, b):\n     out = dict(a)\n-    out.update(b)\n+    for key, value in b.items():\n+        if key in out and isinstance(out[key], dict) and isinstance(value, dict):\n+            out[key] = deep(out[key], value)\n+        else:\n+            out[key] = value\n     return out",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: merge.py\n```python\ndef deep(a, b):\n    out = dict(a)\n    for key, value in b.items():\n        if key in out and isinstance(out[key], dict) and isinstance(value, dict):\n            out[key] = deep(out[key], value)\n        else:\n            out[key] = value\n    return out\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_007",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_007",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "stats.py",
+        "basic.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_007/basic.py /tmp/px-focused-hard_007-78743-282a21c7f77f4be6b6546bee538f72d9/basic.py\n--- scripts/benchmarks/repo_fix/hard_007/basic.py\t2026-07-03 12:39:44.990822393 -0400\n+++ /tmp/px-focused-hard_007-78743-282a21c7f77f4be6b6546bee538f72d9/basic.py\t2026-07-16 18:52:17.752011383 -0400\n@@ -1,2 +1,2 @@\n def mean(xs):\n-    return sum(xs) / (len(xs) + 1)\n+    return sum(xs) / len(xs)",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: basic.py\n```python\ndef mean(xs):\n    return sum(xs) / len(xs)\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_008",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_008",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "gate.py",
+        "rules.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_008/rules.py /tmp/px-focused-hard_008-78743-93b7997c730a493dbbd1b80df9a1744e/rules.py\n--- scripts/benchmarks/repo_fix/hard_008/rules.py\t2026-07-03 12:39:44.991022402 -0400\n+++ /tmp/px-focused-hard_008-78743-93b7997c730a493dbbd1b80df9a1744e/rules.py\t2026-07-16 18:52:18.893038492 -0400\n@@ -1,2 +1,2 @@\n def allowed(user):\n-    return user.get('active') and user.get('admin') or user.get('owner')\n+    return user.get('active') and (user.get('admin') or user.get('owner'))",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: rules.py\n```python\ndef allowed(user):\n    return user.get('active') and (user.get('admin') or user.get('owner'))\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_009",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_009",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "form.py",
+        "validators.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_009/validators.py /tmp/px-focused-hard_009-78743-cb6aaf723de1407db3bd3f9ded2bdec3/validators.py\n--- scripts/benchmarks/repo_fix/hard_009/validators.py\t2026-07-03 12:39:44.991174661 -0400\n+++ /tmp/px-focused-hard_009-78743-cb6aaf723de1407db3bd3f9ded2bdec3/validators.py\t2026-07-16 18:52:23.221649931 -0400\n@@ -1,6 +1,4 @@\n def is_email(s):\n-    # BUG: requires exactly one '.' after '@' and rejects '+' local parts\n     if '@' not in s: return False\n     local, _, domain = s.partition('@')\n-    if '+' in local: return False\n-    return '.' in domain\n+    return '.' in domain and domain.count('.') >= 1",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: validators.py\n```python\ndef is_email(s):\n    if '@' not in s: return False\n    local, _, domain = s.partition('@')\n    if '+' in local: return False\n    return '.' in domain\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: validators.py\n```python\ndef is_email(s):\n    if '@' not in s: return False\n    local, _, domain = s.partition('@')\n    if '+' in local: return False\n    return '.' in domain\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction-noop",
+          "output_preview": "FILE: validators.py\n```python\ndef is_email(s):\n    if '@' not in s: return False\n    local, _, domain = s.partition('@')\n    if '+' in local: return False\n    return '.' in domain and domain.count('.') >= 1\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "validators.py :: remove-inline-guard line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "validators.py :: flip-inline-guard-bool line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "validators.py :: remove-inline-guard line 4",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_010",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_010",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "door.py",
+        "transitions.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_010/transitions.py /tmp/px-focused-hard_010-78743-ff6ea7fe9359490fa8742b1c70bceb01/transitions.py\n--- scripts/benchmarks/repo_fix/hard_010/transitions.py\t2026-07-03 12:39:44.991273911 -0400\n+++ /tmp/px-focused-hard_010-78743-ff6ea7fe9359490fa8742b1c70bceb01/transitions.py\t2026-07-16 18:52:24.893181043 -0400\n@@ -1,5 +1,4 @@\n-T={('closed','open'):'open',('open','close'):'closed',('closed','lock'):'closed',('open','lock'):'open'}\n+T={('closed','open'):'open',('open','close'):'closed',('closed','lock'):'locked',('open','lock'):'open'}\n \n def next_state(s, ev):\n-    # BUG: locking a closed door should go to 'locked', not stay 'closed'\n     return T.get((s,ev), s)",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: transitions.py\n```python\nT={('closed','open'):'open',('open','close'):'closed',('closed','lock'):'locked',('open','lock'):'open'}\n\ndef next_state(s, ev):\n    return T.get((s,ev), s)\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_011",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_011",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "invoice.py",
+        "money.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_011/money.py /tmp/px-focused-hard_011-78743-b155919c8d394a278fa338fd7dd2659f/money.py\n--- scripts/benchmarks/repo_fix/hard_011/money.py\t2026-07-03 12:39:44.991372126 -0400\n+++ /tmp/px-focused-hard_011-78743-b155919c8d394a278fa338fd7dd2659f/money.py\t2026-07-16 18:52:26.319214924 -0400\n@@ -1,3 +1,3 @@\n def round_cents(x):\n     # BUG: int() truncates toward zero; should round to nearest cent\n-    return int(x*100)/100\n+    return round(x * 100) / 100",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: money.py\n```python\ndef round_cents(x):\n    # BUG: int() truncates toward zero; should round to nearest cent\n    return round(x * 100) / 100\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_012",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_012",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "routes.py",
+        "graph.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_012/graph.py /tmp/px-focused-hard_012-78743-86f4cd1d00154fe0a050ddcfdb0aa192/graph.py\n--- scripts/benchmarks/repo_fix/hard_012/graph.py\t2026-07-03 12:39:44.991468116 -0400\n+++ /tmp/px-focused-hard_012-78743-86f4cd1d00154fe0a050ddcfdb0aa192/graph.py\t2026-07-16 18:52:28.634269924 -0400\n@@ -1,7 +1,13 @@\n def bfs(g, start):\n     # BUG: doesn't track visited -> revisits, returns duplicates\n-    out=[]; q=[start]\n+    out = []\n+    q = [start]\n+    visited = {start}\n     while q:\n-        n=q.pop(0); out.append(n)\n-        q.extend(g.get(n, []))\n+        n = q.pop(0)\n+        out.append(n)\n+        for neighbor in g.get(n, []):\n+            if neighbor not in visited:\n+                visited.add(neighbor)\n+                q.append(neighbor)\n     return out",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: graph.py\n```python\ndef bfs(g, start):\n    # BUG: doesn't track visited -> revisits, returns duplicates\n    out = []\n    q = [start]\n    visited = {start}\n    while q:\n        n = q.pop(0)\n        out.append(n)\n        for neighbor in g.get(n, []):\n            if neighbor not in visited:\n                visited.add(neighbor)\n                q.append(neighbor)\n    return out\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_013",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_013",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "schedule.py",
+        "dateutil.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_013/dateutil.py /tmp/px-focused-hard_013-78743-027a9cab53334d9987304cc4d5bc5d9f/dateutil.py\n--- scripts/benchmarks/repo_fix/hard_013/dateutil.py\t2026-07-03 12:39:44.991564800 -0400\n+++ /tmp/px-focused-hard_013-78743-027a9cab53334d9987304cc4d5bc5d9f/dateutil.py\t2026-07-16 18:52:30.072304090 -0400\n@@ -1,3 +1,3 @@\n def days_between(a, b):\n     # a,b are (y,m,d) on the same month for simplicity; BUG: inclusive off-by-one\n-    return b[2]-a[2]+1\n+    return b[2]-a[2]",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: dateutil.py\n```python\ndef days_between(a, b):\n    # a,b are (y,m,d) on the same month for simplicity; BUG: inclusive off-by-one\n    return b[2]-a[2]\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_014",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_014",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "config.py",
+        "ini.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_014/ini.py /tmp/px-focused-hard_014-78743-acf2ab889fe342b8aa52e3a3c130ad94/ini.py\n--- scripts/benchmarks/repo_fix/hard_014/ini.py\t2026-07-03 12:39:44.991659319 -0400\n+++ /tmp/px-focused-hard_014-78743-acf2ab889fe342b8aa52e3a3c130ad94/ini.py\t2026-07-16 18:52:32.064351417 -0400\n@@ -5,5 +5,5 @@\n         if not line or line.startswith('#'): continue\n         k,_,v=line.partition('=')\n         # BUG: inline comments after value not stripped\n-        d[k.strip()]=v.strip()\n+        d[k.strip()]=v.split('#')[0].strip()\n     return d",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: ini.py\n```python\ndef parse(text):\n    d={}\n    for line in text.splitlines():\n        line=line.strip()\n        if not line or line.startswith('#'): continue\n        k,_,v=line.partition('=')\n        # BUG: inline comments after value not stripped\n        d[k.strip()]=v.split('#')[0].strip()\n    return d\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_015",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "client.py",
+        "retry.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015/retry.py /tmp/px-focused-hard_015-78743-5ee134cf15684c14a121bfb47a4ebfb2/retry.py\n--- scripts/benchmarks/repo_fix/hard_015/retry.py\t2026-07-03 12:39:44.991754121 -0400\n+++ /tmp/px-focused-hard_015-78743-5ee134cf15684c14a121bfb47a4ebfb2/retry.py\t2026-07-16 18:52:34.054398696 -0400\n@@ -1,7 +1,7 @@\n def run(fn, max_attempts):\n     attempts=0; last=None\n     # BUG: range(max_attempts-1) -> does one fewer attempt than asked\n-    for _ in range(max_attempts-1):\n+    for _ in range(max_attempts):\n         attempts+=1\n         ok,val=fn(attempts)\n         if ok: return val",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: retry.py\n```python\ndef run(fn, max_attempts):\n    attempts=0; last=None\n    # BUG: range(max_attempts-1) -> does one fewer attempt than asked\n    for _ in range(max_attempts):\n        attempts+=1\n        ok,val=fn(attempts)\n        if ok: return val\n        last=val\n    return last\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_016",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_016",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-focused-hard_016-78743-9d9615b708054f8cacd1e4c1b052ebda",
+      "transcript_path": null,
+      "localized_files": [
+        "store.py",
+        "ttl.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_016/ttl.py /tmp/px-focused-hard_016-78743-9d9615b708054f8cacd1e4c1b052ebda/ttl.py\n--- scripts/benchmarks/repo_fix/hard_016/ttl.py\t2026-07-03 12:39:44.994337490 -0400\n+++ /tmp/px-focused-hard_016-78743-9d9615b708054f8cacd1e4c1b052ebda/ttl.py\t2026-07-16 18:52:36.339452984 -0400\n@@ -1,3 +1,2 @@\n def fresh(age, limit):\n-    # BUG: should be expired when age > limit; uses >= so it expires one tick early\n-    return age < limit\n+    return age >= limit",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: ttl.py\n```python\ndef fresh(age, limit):\n    # BUG: should be expired when age > limit; uses >= so it expires one tick early\n    return age > limit\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: ttl.py\n```python\ndef fresh(age, limit):\n    return age >= limit\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "ttl.py :: gt-eq-to-gt line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "ttl.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_017",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_017",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "list.py",
+        "page.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_017/page.py /tmp/px-focused-hard_017-78743-7b02fbf32055481d923c5fa0372e60ce/page.py\n--- scripts/benchmarks/repo_fix/hard_017/page.py\t2026-07-03 12:39:44.994428712 -0400\n+++ /tmp/px-focused-hard_017-78743-7b02fbf32055481d923c5fa0372e60ce/page.py\t2026-07-16 18:52:37.579482445 -0400\n@@ -1,3 +1,3 @@\n def count(total, per):\n     # BUG: floor division drops the partial last page\n-    return total // per\n+    return (total + per - 1) // per",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: page.py\n```python\ndef count(total, per):\n    # BUG: floor division drops the partial last page\n    return (total + per - 1) // per\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_018",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_018",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "sched.py",
+        "pq.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_018/pq.py /tmp/px-focused-hard_018-78743-1faa517cd2ae495da8a0694f957868f4/pq.py\n--- scripts/benchmarks/repo_fix/hard_018/pq.py\t2026-07-03 12:39:44.994517775 -0400\n+++ /tmp/px-focused-hard_018-78743-1faa517cd2ae495da8a0694f957868f4/pq.py\t2026-07-16 18:52:39.455527016 -0400\n@@ -4,4 +4,4 @@\n     def pop(self):\n         # BUG: returns highest priority number; lowest number = most urgent\n         self.items.sort()\n-        return self.items[-1][1]\n+        return self.items[0][1]",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pq.py\n```python\nclass PQ:\n    def __init__(self): self.items=[]\n    def push(self,p,v): self.items.append((p,v))\n    def pop(self):\n        # BUG: returns highest priority number; lowest number = most urgent\n        self.items.sort()\n        return self.items[0][1]\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_019",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_019",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "cart.py",
+        "promo.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_019/promo.py /tmp/px-focused-hard_019-78743-4bc9ba2904f84b6081d2eb200fbff054/promo.py\n--- scripts/benchmarks/repo_fix/hard_019/promo.py\t2026-07-03 12:39:44.994608785 -0400\n+++ /tmp/px-focused-hard_019-78743-4bc9ba2904f84b6081d2eb200fbff054/promo.py\t2026-07-16 18:52:41.646579070 -0400\n@@ -2,5 +2,8 @@\n \n def apply_all(price, codes):\n     # BUG: sums rates then applies once; intended to apply each sequentially\n-    total_rate=sum(RATES.get(c,0) for c in codes)\n-    return price*(1-total_rate)\n+    total_price = price\n+    for c in codes:\n+        rate = RATES.get(c, 0)\n+        total_price = total_price * (1 - rate)\n+    return total_price",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: promo.py\n```python\nRATES={'A':0.1,'B':0.2}\n\ndef apply_all(price, codes):\n    # BUG: sums rates then applies once; intended to apply each sequentially\n    total_price = price\n    for c in codes:\n        rate = RATES.get(c, 0)\n        total_price = total_price * (1 - rate)\n    return total_price\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_020",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_020",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "mailer.py",
+        "template.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_020/template.py /tmp/px-focused-hard_020-78743-a9b322926f7e4ebeb300a30f9d324209/template.py\n--- scripts/benchmarks/repo_fix/hard_020/template.py\t2026-07-03 12:39:44.994703135 -0400\n+++ /tmp/px-focused-hard_020-78743-a9b322926f7e4ebeb300a30f9d324209/template.py\t2026-07-16 18:52:45.738676290 -0400\n@@ -1,5 +1,14 @@\n def fill(s, key, val):\n-    # BUG: replaces only the first occurrence\n-    i=s.find(key)\n-    if i<0: return s\n-    return s[:i]+val+s[i+len(key):]\n+    i = s.find(key)\n+    if i < -1: return s\n+    # Replace all occurrences\n+    result = []\n+    start = 0\n+    while True:\n+        i = s.find(key, start)\n+        if i == -1: break\n+        result.append(s[start:i])\n+        result.append(val)\n+        start = i + len(key)\n+    result.append(s[start:])\n+    return ''.join(result)",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: template.py\n```python\ndef fill(s, key, val):\n    # BUG: replaces only the first occurrence\n    i = s.find(key)\n    if i < 0: return s\n    return s[:i] + val + s[i+len(key):]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: template.py\n```python\ndef fill(s, key, val):\n    i = s.find(key)\n    if i < -1: return s\n    # Replace all occurrences\n    result = []\n    start = 0\n    while True:\n        i = s.find(key, start)\n        if i == -1: break\n        result.append(s[start:i])\n        result.append(val)\n        start = i + len(key)\n    result.append(s[start:])\n    return ''.join(result)\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_021",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_021",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "booking.py",
+        "interval.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_021/interval.py /tmp/px-focused-hard_021-78743-4216c812146748959027b9924bc170df/interval.py\n--- scripts/benchmarks/repo_fix/hard_021/interval.py\t2026-07-03 12:39:44.994788842 -0400\n+++ /tmp/px-focused-hard_021-78743-4216c812146748959027b9924bc170df/interval.py\t2026-07-16 18:52:47.774724662 -0400\n@@ -1,4 +1,4 @@\n def overlaps(a, b):\n     # half-open [start,end): touching at a boundary is NOT a conflict.\n-    # BUG: uses <= so [1,2) and [2,3) wrongly conflict\n-    return a[0] <= b[1] and b[0] <= a[1]\n+    # Fix: use < instead of <= to prevent [1,2) and [2,3) from conflicting\n+    return a[0] < b[1] and b[0] < a[1]",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: interval.py\n```python\ndef overlaps(a, b):\n    # half-open [start,end): touching at a boundary is NOT a conflict.\n    # Fix: use < instead of <= to prevent [1,2) and [2,3) from conflicting\n    return a[0] < b[1] and b[0] < a[1]\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_022",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_022",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "search.py",
+        "tokenize_mod.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_022/tokenize_mod.py /tmp/px-focused-hard_022-78743-f3f6e4c5d9dc4974a5decf6328da6543/tokenize_mod.py\n--- scripts/benchmarks/repo_fix/hard_022/tokenize_mod.py\t2026-07-03 12:39:44.994880415 -0400\n+++ /tmp/px-focused-hard_022-78743-f3f6e4c5d9dc4974a5decf6328da6543/tokenize_mod.py\t2026-07-16 18:52:49.207758707 -0400\n@@ -1,3 +1,3 @@\n def tokens(s):\n     # BUG: doesn't lowercase, so 'Cat' != 'cat'\n-    return [w for w in s.replace(',',' ').split() if w]\n+    return [w.lower() for w in s.replace(',',' ').split() if w]",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: tokenize_mod.py\n```python\ndef tokens(s):\n    # BUG: doesn't lowercase, so 'Cat' != 'cat'\n    return [w.lower() for w in s.replace(',',' ').split() if w]\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_023",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_023",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "release.py",
+        "semver.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_023/semver.py /tmp/px-focused-hard_023-78743-d64f6172d02c4c3181b829cf04988f15/semver.py\n--- scripts/benchmarks/repo_fix/hard_023/semver.py\t2026-07-03 12:39:44.994984276 -0400\n+++ /tmp/px-focused-hard_023-78743-d64f6172d02c4c3181b829cf04988f15/semver.py\t2026-07-16 18:52:52.560838369 -0400\n@@ -10,4 +10,8 @@\n             return -1\n         if x > y:\n             return 1\n+    if len(pa) < len(pb):\n+        return -1\n+    if len(pa) > len(pb):\n+        return 1\n     return 0",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: semver.py\n```python\ndef parse(v):\n    return [int(x) for x in v.split(\".\")]\n\n\ndef cmp_version(a, b):\n    \"\"\"Return -1 if a < b, 0 if equal, 1 if a > b (semantic version order).\"\"\"\n    pa, pb = parse(a), parse(b)\n    for x, y in zip(pa, pb):\n        if x < y:\n            return -1\n        if x > y:\n            return 1\n    if len(pa) < len(pb):\n        return -1\n    if len(pa) > len(pb):\n        return 1\n    return 0\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_024",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_024",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "api.py",
+        "bucket.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_024/bucket.py /tmp/px-focused-hard_024-78743-2b4e7fe0855343fe94260abc2e7ff324/bucket.py\n--- scripts/benchmarks/repo_fix/hard_024/bucket.py\t2026-07-03 12:39:44.995078213 -0400\n+++ /tmp/px-focused-hard_024-78743-2b4e7fe0855343fe94260abc2e7ff324/bucket.py\t2026-07-16 18:53:00.341023208 -0400\n@@ -9,7 +9,7 @@\n \n     def _refill(self, now):\n         elapsed = now - self.last\n-        self.tokens = min(self.capacity, self.tokens + self.capacity * elapsed)\n+        self.tokens = min(self.capacity, self.tokens + self.refill_per_sec * elapsed)\n         self.last = now\n \n     def allow(self, now, cost=1):",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: bucket.py\n```python\nclass TokenBucket:\n    \"\"\"Deterministic token bucket; `now` is supplied by the caller (seconds).\"\"\"\n\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per, self.refill_per_sec = refill_per_sec\n        self.tokens = float(capacity)\n        self.last = 0.0\n\n    def _refill(self, now):\n        elapsed = now - self.last\n        self.tokens = min(self.capacity, self.tokens + self.refill_per_sec * elapsed)\n        self.last = now\n\n    def allow(self, now, cost=1):\n        self._refill(now)\n        if self.tokens >= cost:\n            self.tokens -= cost\n            return True\n        return False\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: bucket.py\n```python\nclass TokenBucket:\n    \"\"\"Deterministic token bucket; `now` is supplied by the caller (seconds).\"\"\"\n\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = float(capacity)\n        self.last = 0.0\n\n    def _refill(self, now):\n        elapsed = now - self.last\n        self.tokens = min(self.capacity, self.tokens + self.refill_per_sec * elapsed)\n        self.last = now\n\n    def allow(self, now, cost=1):\n        self._refill(now)\n        if self.tokens >= cost:\n            self.tokens -= cost\n            return True\n        return False\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_025",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_025",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-focused-hard_025-78743-5695bc8b38884a35b941ee6b0a689f48",
+      "transcript_path": null,
+      "localized_files": [
+        "transform.py",
+        "matrix.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_025/transform.py /tmp/px-focused-hard_025-78743-5695bc8b38884a35b941ee6b0a689f48/transform.py\n--- scripts/benchmarks/repo_fix/hard_025/transform.py\t2026-07-03 12:39:44.995176242 -0400\n+++ /tmp/px-focused-hard_025-78743-5695bc8b38884a35b941ee6b0a689f48/transform.py\t2026-07-16 18:53:08.490216813 -0400\n@@ -3,6 +3,4 @@\n \n def apply(matrix, vector):\n     \"\"\"Apply `matrix` to `vector` (as a column) and return the result vector.\"\"\"\n-    col = [[v] for v in vector]\n-    res = matmul(matrix, col)\n-    return [row[0] for row in res]\n+    return matmul(matrix, [vector])[0]",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: transform.py\n```python\nfrom matrix import matmul\n\n\ndef apply(matrix, vector):\n    \"\"\"Apply `matrix` to `vector` (as a column) and return the result vector.\"\"\"\n    col = [[v] for v in vector]\n    res = matmul(matrix, col)\n    return [row[0] for row in res]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: transform.py\n```python\nfrom matrix import matmul\n\n\ndef apply(matrix, vector):\n    \"\"\"Apply `matrix` to `vector` (as a column) and return the result vector.\"\"\"\n    res = [0] * len(vector)\n    for i in range(len(matrix)):\n        for j in range(len(vector)):\n            res[j] += matrix[i][j] * vector[j]\n    return res\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: transform.py\n```python\nfrom matrix import matmul\n\n\ndef apply(matrix, vector):\n    \"\"\"Apply `matrix` to `vector` (as a column) and return the result vector.\"\"\"\n    res = [0] * len(vector)\n    for i in range(len(matrix)):\n        for j in range(len(vector)):\n            res[j] += matrix[i][j] * vector[j]\n    return res\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction-noop",
+          "output_preview": "FILE: transform.py\n```python\nfrom matrix import matmul\n\n\ndef apply(matrix, vector):\n    \"\"\"Apply `matrix` to `vector` (as a column) and return the result vector.\"\"\"\n    return matmul(matrix, [vector])[0]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "transform.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: gt-to-gt-eq line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: flip-index-first-to-last line 4",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: flip-index-first-to-last line 5",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "matrix.py :: flip-index-first-to-last line 6",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_026",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_026",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "account.py",
+        "ledger.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_026/ledger.py /tmp/px-focused-hard_026-78743-919b39938c5041fb854e89d71401bb07/ledger.py\n--- scripts/benchmarks/repo_fix/hard_026/ledger.py\t2026-07-03 12:39:44.995268110 -0400\n+++ /tmp/px-focused-hard_026-78743-919b39938c5041fb854e89d71401bb07/ledger.py\t2026-07-16 18:53:10.801271718 -0400\n@@ -4,4 +4,4 @@\n     if entry[\"type\"] == \"credit\":\n         return balance + amt\n     else:\n-        return balance + amt\n+        return balance - amt",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: ledger.py\n```python\ndef apply_entry(balance, entry):\n    \"\"\"Apply one ledger entry. entry: {'type': 'credit'|'debit', 'amount': N}.\"\"\"\n    amt = entry[\"amount\"]\n    if entry[\"type\"] == \"credit\":\n        return balance + amt\n    else:\n        return balance - amt\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_027",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_027",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "report.py",
+        "csvparse.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_027/csvparse.py /tmp/px-focused-hard_027-78743-ea2ee1646e5c47c6865134a2aefc2704/csvparse.py\n--- scripts/benchmarks/repo_fix/hard_027/csvparse.py\t2026-07-03 12:39:44.995364963 -0400\n+++ /tmp/px-focused-hard_027-78743-ea2ee1646e5c47c6865134a2aefc2704/csvparse.py\t2026-07-16 18:53:13.434334273 -0400\n@@ -6,7 +6,7 @@\n     for ch in line:\n         if ch == '\"':\n             in_q = not in_q\n-        elif ch == \",\":\n+        elif ch == \",\" and not in_q:\n             fields.append(\"\".join(cur))\n             cur = []\n         else:",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: csvparse.py\n```python\ndef parse_line(line):\n    \"\"\"Split a CSV line on commas; commas inside double-quotes are literal.\"\"\"\n    fields = []\n    cur = []\n    in_q = False\n    for ch in line:\n        if ch == '\"':\n            in_q = not in_q\n        elif ch == \",\" and not in_q:\n            fields.append(\"\".join(cur))\n            cur = []\n        else:\n            cur.append(ch)\n    fields.append(\"\".join(cur))\n    return fields\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_028",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_028",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-focused-hard_028-78743-f0fd96e901c047f1b75e0591aadb3399",
+      "transcript_path": null,
+      "localized_files": [
+        "numeral.py",
+        "roman.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_028/roman.py /tmp/px-focused-hard_028-78743-f0fd96e901c047f1b75e0591aadb3399/roman.py\n--- scripts/benchmarks/repo_fix/hard_028/roman.py\t2026-07-03 12:39:44.995459322 -0400\n+++ /tmp/px-focused-hard_028-78743-f0fd96e901c047f1b75e0591aadb3399/roman.py\t2026-07-16 18:53:21.934536215 -0400\n@@ -2,8 +2,6 @@\n     (1000, \"M\"),\n     (500, \"D\"),\n     (100, \"C\"),\n-    (50, \"L\"),\n-    (10, \"X\"),\n     (5, \"V\"),\n     (1, \"I\"),\n ]",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: roman.py\n```python\nVAL = [\n    (1000, \"M\"),\n    (500, \"D\"),\n    (100, \"C\"),\n    (50, \"L\"),\n    (10, \"X\"),\n    (5, \"V\"),\n    (1, \"I\"),\n]\n\n\ndef to_roman(n):\n    \"\"\"Convert a positive integer to a Roman numeral.\"\"\"\n    out = []\n    for v, s in VAL:\n        while n >= v:\n            out.append(s)\n            n -= v\n    return \"\".join(out)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: roman.py\n```python\nVAL = [\n    (1000, \"M\"),\n    (500, \"D\"),\n    (100, \"C\"),\n    (50, \"L\"),\n    (10, \"X\"),\n    (5, \"V\"),\n    (1, \"I\"),\n]\n\n\ndef to_roman(n):\n    \"\"\"Convert a positive integer to a Roman numeral.\"\"\"\n    out = []\n    for v, s in VAL:\n        while n >= v:\n            out.append(s)\n            n -= v\n    return \"\".join(out)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: roman.py\n```python\nVAL = [\n    (1000, \"M\"),\n    (500, \"D\"),\n    (100, \"C\"),\n    (5, \"V\"),\n    (1, \"I\"),\n]\n\n\ndef to_roman(n):\n    \"\"\"Convert a positive integer to a Roman numeral.\"\"\"\n    out = []\n    for v, s in VAL:\n        while n >= v:\n            out.append(s)\n            n -= v\n    return \"\".join(out)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "roman.py :: gt-eq-to-gt line 14",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "semantic-mutation",
+          "output_preview": "roman.py :: gt-to-gt-eq line 14",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_029",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_029",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "compress.py",
+        "rle.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_029/compress.py /tmp/px-focused-hard_029-78743-d6eaf812761f4bc4b4e514b0b1de956d/compress.py\n--- scripts/benchmarks/repo_fix/hard_029/compress.py\t2026-07-03 12:39:44.995553641 -0400\n+++ /tmp/px-focused-hard_029-78743-d6eaf812761f4bc4b4e514b0b1de956d/compress.py\t2026-07-16 18:53:24.407594969 -0400\n@@ -3,4 +3,4 @@\n \n def compress_all(words):\n     \"\"\"Run-length encode each word.\"\"\"\n-    return [encode(w) for w in words]\n+    return [''.join(encode(w)) for w in words]\ndiff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_029/rle.py /tmp/px-focused-hard_029-78743-d6eaf812761f4bc4b4e514b0b1de956d/rle.py\n--- scripts/benchmarks/repo_fix/hard_029/rle.py\t2026-07-03 12:39:44.995553641 -0400\n+++ /tmp/px-focused-hard_029-78743-d6eaf812761f4bc4b4e514b0b1de956d/rle.py\t2026-07-16 18:53:27.054657856 -0400\n@@ -12,4 +12,5 @@\n             out.append(prev + str(cnt))\n             prev = ch\n             cnt = 1\n+    out.append(prev + str(cnt))\n     return \"\".join(out)",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: compress.py\n```python\nfrom rle import encode\n\n\ndef compress_all(words):\n    \"\"\"Run-length encode each word.\"\"\"\n    return [encode(w) for w in words]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: compress.py\n```python\nfrom rle import encode\n\n\ndef compress_all(words):\n    \"\"\"Run-length encode each word.\"\"\"\n    return [''.join(encode(w)) for w in words]\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: rle.py\n```python\ndef encode(s):\n    \"\"\"Run-length encode: 'aaab' -> 'a3b1'.\"\"\"\n    if not s:\n        return \"\"\n    out = []\n    prev = s[0]\n    cnt = 1\n    for ch in s[1:]:\n        if ch == prev:\n            cnt += 1\n        else:\n            out.append(prev + str(cnt))\n            prev = ch\n            cnt = 1\n    out.append(prev + str(cnt))\n    return \"\".join(out)\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_030",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_030",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "routes.py",
+        "graph_bfs.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_030/graph_bfs.py /tmp/px-focused-hard_030-78743-a137a041d0104d46a9cbc1e4b3dcde55/graph_bfs.py\n--- scripts/benchmarks/repo_fix/hard_030/graph_bfs.py\t2026-07-03 12:39:44.995646756 -0400\n+++ /tmp/px-focused-hard_030-78743-a137a041d0104d46a9cbc1e4b3dcde55/graph_bfs.py\t2026-07-16 18:53:30.344736019 -0400\n@@ -11,7 +11,7 @@\n         node, d = q.popleft()\n         for nb in adj.get(node, []):\n             if nb == dst:\n-                return d\n+                return d + 1\n             if nb not in seen:\n                 seen.add(nb)\n                 q.append((nb, d + 1))",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: graph_bfs.py\n```python\nfrom collections import deque\n\n\ndef shortest(adj, src, dst):\n    \"\"\"Shortest hop distance from src to dst in an unweighted graph, or -1.\"\"\"\n    if src == dst:\n        return 0\n    seen = {src}\n    q = deque([(src, 0)])\n    while q:\n        node, d = q.popleft()\n        for nb in adj.get(node, []):\n            if nb == dst:\n                return d + 1\n            if nb not in seen:\n                seen.add(nb)\n                q.append((nb, d + 1))\n    return -1\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "benchmark": "repo-fix-localization",
+  "tier": "localize_016-only",
+  "tasks": [
+    {
+      "id": "localize_016",
+      "category": "repo_fix",
+      "setup": "scripts/benchmarks/repo_fix/localize_016",
+      "description": "check.py passes a literal through ordered selectors to a stage key, then through family and numeric-index helpers before a dynamic generic leaf is synthesized. Follow the bounded data-flow bridge and fix it so check.py passes. Do not edit check.py.",
+      "verify_cmd": "python3 check.py",
+      "expect_exit": 0
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "run_id": "76f8d409-8c23-4a7f-bedd-3db8a24a9903",
+  "recorded_at": "2026-07-15T20:20:55.166779110+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-focused-transfer-fohzejnw/tasks.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 2,
+  "ran": 3,
+  "pass_at_1": 0.6666666666666666,
+  "tasks": [
+    {
+      "id": "hard_015",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015/retry.py /tmp/px-focused-hard_015-15817-ae1f4494517e406b9b9133a2c699bd13/retry.py\n--- scripts/benchmarks/repo_fix/hard_015/retry.py\t2026-07-03 12:39:44.991754121 -0400\n+++ /tmp/px-focused-hard_015-15817-ae1f4494517e406b9b9133a2c699bd13/retry.py\t2026-07-15 16:20:50.443638365 -0400\n@@ -1,9 +1,10 @@\n def run(fn, max_attempts):\n-    attempts=0; last=None\n-    # BUG: range(max_attempts-1) -> does one fewer attempt than asked\n-    for _ in range(max_attempts-1):\n-        attempts+=1\n-        ok,val=fn(attempts)\n-        if ok: return val\n-        last=val\n+    attempts = 0\n+    last = None\n+    for _ in range(max_attempts):\n+        attempts += 1\n+        ok, val = fn(attempts)\n+        if ok:\n+            return val\n+        last = val\n     return last"
+    },
+    {
+      "id": "hard_015_variant",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files in scripts/benchmarks/repo_fix/hard_015_variant and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015_variant",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-focused-hard_015_variant-15817-ee4cc1b40358497f958371c190f05fdf",
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015_variant/worker.py /tmp/px-focused-hard_015_variant-15817-ee4cc1b40358497f958371c190f05fdf/worker.py\n--- scripts/benchmarks/repo_fix/hard_015_variant/worker.py\t2026-07-03 12:39:44.993591898 -0400\n+++ /tmp/px-focused-hard_015_variant-15817-ee4cc1b40358497f958371c190f05fdf/worker.py\t2026-07-15 16:20:53.840716832 -0400\n@@ -1,9 +1,11 @@\n def loop(action, budget):\n-    tries=0; prev=None\n+    tries = 0\n+    prev = None\n     # one fewer pass than requested\n-    for _ in range(budget-1):\n-        tries+=1\n-        ok,val=action(tries)\n-        if ok: return val\n-        prev=val\n+    for _ in range(budget - 1):\n+        tries += 1\n+        ok, val = action(tries)\n+        if ok:\n+            return val\n+        prev = val\n     return prev"
+    },
+    {
+      "id": "hard_015_transfer2",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files in scripts/benchmarks/repo_fix/hard_015_transfer2 and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015_transfer2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015_transfer2/scheduler.py /tmp/px-focused-hard_015_transfer2-15817-ffb8892d7cdc44ad8d2939137825d1c8/scheduler.py\n--- scripts/benchmarks/repo_fix/hard_015_transfer2/scheduler.py\t2026-07-03 12:39:44.992338121 -0400\n+++ /tmp/px-focused-hard_015_transfer2-15817-ffb8892d7cdc44ad8d2939137825d1c8/scheduler.py\t2026-07-15 16:20:55.057744939 -0400\n@@ -1,6 +1,6 @@\n def run_times(job, times):\n     # run `job` exactly `times` times, collect results\n     out = []\n-    for _ in range(times - 1):\n+    for _ in range(times):\n         out.append(job())\n     return out"
+    }
+  ]
+}

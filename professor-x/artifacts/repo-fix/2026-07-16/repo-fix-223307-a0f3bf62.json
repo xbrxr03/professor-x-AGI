@@ -1,0 +1,153 @@
+{
+  "run_id": "a0f3bf62-90c3-4b22-9e15-3937710072ff",
+  "recorded_at": "2026-07-16T22:33:07.968006280+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-hard-resid-5j4brh6d/tasks_hard_residual.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 2,
+  "ran": 4,
+  "pass_at_1": 0.5,
+  "tasks": [
+    {
+      "id": "hard_001",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "order.py",
+        "discount.py",
+        "pricing.py",
+        "tax.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_001/discount.py /tmp/px-focused-hard_001-72974-d98cbc546d754b929b72aed11a780ab2/discount.py\n--- scripts/benchmarks/repo_fix/hard_001/discount.py\t2026-07-03 12:39:44.990297650 -0400\n+++ /tmp/px-focused-hard_001-72974-d98cbc546d754b929b72aed11a780ab2/discount.py\t2026-07-16 18:32:53.828335992 -0400\n@@ -2,4 +2,4 @@\n \n def apply(subtotal, customer):\n     rate = RATES.get(customer, 0.0)\n-    return subtotal * rate\n+    return subtotal * (1 - rate)",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: pricing.py\n```python\nimport discount, tax\n\ndef compute(items, customer):\n    subtotal = sum(p * q for p, q in items)\n    after_disc = discount.apply(subtotal, customer)\n    return round(tax.add(after_disc), 2)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "noop-correction",
+          "output_preview": "FILE: pricing.py\n```python\nimport discount, tax\n\ndef compute(items, customer):\n    subtotal = sum(p * q for p, q in items)\n    after_disc = discount.apply(subtotal, customer)\n    return round(tax.add(after_disc), 2)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: discount.py\n```python\nRATES = {\"gold\": 0.20, \"silver\": 0.10}\n\ndef apply(subtotal, customer):\n    rate = RATES.get(customer, 0.0)\n    return subtotal * (1 - rate)\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_003",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_003",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-focused-hard_003-72974-67029b9de60f4628afa8b4cc95f8ccf4",
+      "transcript_path": null,
+      "localized_files": [
+        "lru.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_003/lru.py /tmp/px-focused-hard_003-72974-67029b9de60f4628afa8b4cc95f8ccf4/lru.py\n--- scripts/benchmarks/repo_fix/hard_003/lru.py\t2026-07-03 12:39:44.990574348 -0400\n+++ /tmp/px-focused-hard_003-72974-67029b9de60f4628afa8b4cc95f8ccf4/lru.py\t2026-07-16 18:33:02.262536874 -0400\n@@ -4,10 +4,12 @@\n         self.d = {}\n     def get(self, k):\n         if k not in self.d: return None\n-        v = self.d.pop(k); self.d[k] = v\n+        v = self.d.pop(k)\n+        self.d[k] = v\n         return v\n     def put(self, k, v):\n-        if k in self.d: self.d.pop(k)\n+        if k in self.d: \n+            self.d.pop(k)\n         self.d[k] = v\n         if len(self.d) > self.cap:\n-            self.d.popitem()\n+            self.d.popitem(last=False)",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: lru.py\n```python\nclass LRU:\n    def __init__(self, cap):\n        self.cap = cap\n        self.d = {}\n    def get(self, k):\n        if k not in self.d: return None\n        v = self.d.pop(k)\n        self.d[k] = v\n        return v\n    def put(self, k, v):\n        if k in self.d: \n            self.d.pop(k)\n        self.d[k] = v\n        if len(self.d) > self.cap:\n            self.d.popitem(last=False)\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: lru.py\n```python\nclass LRU:\n    def __init__(self, cap):\n        self.cap = cap\n        self.d = {}\n    def get(self, k):\n        if k not in self.d: return None\n        v = self.d.pop(k)\n        self.d[k] = v\n        return v\n    def put(self, k, v):\n        if k in self.d: \n            self.d.pop(k)\n        self.d[k] = v\n        if len(self.d) > self.cap:\n            self.d.popitem()\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: lru.py\n```python\nclass LRU:\n    def __init__(self, cap):\n        self.cap = cap\n        self.d = {}\n    def get(self, k):\n        if k not in self.d: return None\n        v = self.d.pop(k)\n        self.d[k] = v\n        return v\n    def put(self, k, v):\n        if k in self.d: \n            self.d.pop(k)\n        self.d[k] = v\n        if len(self.d) > self.cap:\n            self.d.popitem(last=False)\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_005",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_005",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "paginate.py",
+        "limits.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_005/paginate.py /tmp/px-focused-hard_005-72974-69dceff64f1e45b098ea9ba29b8129a9/paginate.py\n--- scripts/benchmarks/repo_fix/hard_005/paginate.py\t2026-07-03 12:39:44.990726800 -0400\n+++ /tmp/px-focused-hard_005-72974-69dceff64f1e45b098ea9ba29b8129a9/paginate.py\t2026-07-16 18:33:03.638569648 -0400\n@@ -1,5 +1,5 @@\n from limits import PAGE_SIZE\n \n def page(items, page_num):\n-    start = page_num * PAGE_SIZE\n+    start = (page_num - 1) * PAGE_SIZE\n     return items[start:start + PAGE_SIZE]",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: paginate.py\n```python\nfrom limits import PAGE_SIZE\n\ndef page(items, page_num):\n    start = (page_num - 1) * PAGE_SIZE\n    return items[start:start + PAGE_SIZE]\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "hard_009",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_009",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": true,
+      "workdir": "/tmp/px-focused-hard_009-72974-350627c0c8b0468391e13b90eed565ca",
+      "transcript_path": null,
+      "localized_files": [
+        "form.py",
+        "validators.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_009/validators.py /tmp/px-focused-hard_009-72974-350627c0c8b0468391e13b90eed565ca/validators.py\n--- scripts/benchmarks/repo_fix/hard_009/validators.py\t2026-07-03 12:39:44.991174661 -0400\n+++ /tmp/px-focused-hard_009-72974-350627c0c8b0468391e13b90eed565ca/validators.py\t2026-07-16 18:33:05.241607827 -0400\n@@ -1,6 +1,6 @@\n def is_email(s):\n-    # BUG: requires exactly one '.' after '@' and rejects '+' local parts\n     if '@' not in s: return False\n     local, _, domain = s.partition('@')\n     if '+' in local: return False\n-    return '.' in domain\n+    if '.' not in domain: return False\n+    return True",
+      "focused_attempts": [
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "primary",
+          "output_preview": "FILE: validators.py\n```python\ndef is_email(s):\n    if '@' not in s: return False\n    local, _, domain = s.partition('@')\n    if '+' in local: return False\n    if '.' not in domain: return False\n    return True\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: validators.py\n```python\ndef is_email(s):\n    if '@' not in s: return False\n    local, _, domain = s.partition('@')\n    if '+' in local: return False\n    if '.' not in domain: return False\n    return True\n```",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "qwen3:8b-q4_K_M",
+          "phase": "verify-correction",
+          "output_preview": "FILE: validators.py\n```python\ndef is_email(s):\n    if '@' not in s: return False\n    local, _, domain = s.partition('@')\n    if '+' in local: return False\n    if '.' not in domain: return False\n    return True\n```",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

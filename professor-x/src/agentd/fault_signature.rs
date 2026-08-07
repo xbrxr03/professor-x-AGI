@@ -153,7 +153,10 @@ mod tests {
         let dir = make_task("def add(a, b):\n    return a - b\n", Some(CHECK));
         let sig = fault_signature(&dir).expect("signature");
         let _ = fs::remove_dir_all(&dir);
-        assert_eq!(sig, "01", "first assert fails, second passes -> '01' (got {sig})");
+        assert_eq!(
+            sig, "01",
+            "first assert fails, second passes -> '01' (got {sig})"
+        );
     }
 
     #[test]
@@ -190,12 +193,16 @@ mod tests {
         )
         .unwrap();
         // Query "0111": exact match is fam_a_01.
-        let (e, sim) = idx.nearest("0111", "/tmp/px-repofix-other-123", 0.5).unwrap();
+        let (e, sim) = idx
+            .nearest("0111", "/tmp/px-repofix-other-123", 0.5)
+            .unwrap();
         assert_eq!(e.id, "fam_a_01");
         assert_eq!(sim, 1.0);
         // Self-exclusion: marker contains fam_a_01 -> skip it. At a 0.5 floor the only other entry
         // (fam_a_02, sim 0.25 to "0111") is below threshold -> no match (correctly conservative).
-        assert!(idx.nearest("0111", "/tmp/px-repofix-fam_a_01-123", 0.5).is_none());
+        assert!(idx
+            .nearest("0111", "/tmp/px-repofix-fam_a_01-123", 0.5)
+            .is_none());
         // With no floor, self-exclusion still holds: it returns the OTHER entry, never fam_a_01.
         let got = idx.nearest("0111", "/tmp/px-repofix-fam_a_01-123", 0.0);
         assert_eq!(got.map(|(e, _)| e.id.as_str()), Some("fam_a_02"));

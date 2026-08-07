@@ -1,0 +1,44 @@
+{
+  "run_id": "24d468d8-44b3-4077-807e-c3588db84e90",
+  "recorded_at": "2026-07-18T16:44:15.058544792+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "tmp/localize_017_only.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "localize_017",
+      "description": "check.py passes a literal through ordered selectors to a family helper, then through a short synthesized tag before a dynamic generic leaf is loaded. Follow the short-tag bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/localize_017",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-localize_017-197087-bc647ed526434eaa87e92e16ee183013",
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/registry.py",
+        "pkg/service.py",
+        "pkg/router.py",
+        "pkg/selector.py",
+        "pkg/slots.py",
+        "pkg/catalog.py",
+        "pkg/dispatch.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        }
+      ]
+    }
+  ]
+}

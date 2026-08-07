@@ -1,0 +1,54 @@
+{
+  "run_id": "95d55468-124b-4971-8b82-0ffc8b7cd6d8",
+  "recorded_at": "2026-07-15T20:21:01.815739427+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-focused-transfer-0qfu9o8m/tasks.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 3,
+  "ran": 3,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "hard_015",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015/retry.py /tmp/px-focused-hard_015-16197-4529b5ed59b246d1a4faf1d5b0886987/retry.py\n--- scripts/benchmarks/repo_fix/hard_015/retry.py\t2026-07-03 12:39:44.991754121 -0400\n+++ /tmp/px-focused-hard_015-16197-4529b5ed59b246d1a4faf1d5b0886987/retry.py\t2026-07-15 16:20:58.762830497 -0400\n@@ -1,9 +1,10 @@\n def run(fn, max_attempts):\n-    attempts=0; last=None\n-    # BUG: range(max_attempts-1) -> does one fewer attempt than asked\n-    for _ in range(max_attempts-1):\n-        attempts+=1\n-        ok,val=fn(attempts)\n-        if ok: return val\n-        last=val\n+    attempts = 0\n+    last = None\n+    for _ in range(max_attempts):\n+        attempts += 1\n+        ok, val = fn(attempts)\n+        if ok:\n+            return val\n+        last = val\n     return last"
+    },
+    {
+      "id": "hard_015_variant",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files in scripts/benchmarks/repo_fix/hard_015_variant and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015_variant",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015_variant/worker.py /tmp/px-focused-hard_015_variant-16197-3641fab00c0b45378258f4bd884397cd/worker.py\n--- scripts/benchmarks/repo_fix/hard_015_variant/worker.py\t2026-07-03 12:39:44.993591898 -0400\n+++ /tmp/px-focused-hard_015_variant-16197-3641fab00c0b45378258f4bd884397cd/worker.py\t2026-07-15 16:21:00.531871342 -0400\n@@ -1,9 +1,11 @@\n def loop(action, budget):\n-    tries=0; prev=None\n-    # one fewer pass than requested\n-    for _ in range(budget-1):\n-        tries+=1\n-        ok,val=action(tries)\n-        if ok: return val\n-        prev=val\n+    tries = 0\n+    prev = None\n+    # Execute exactly the requested number of attempts\n+    for _ in range(budget):\n+        tries += 1\n+        ok, val = action(tries)\n+        if ok:\n+            return val\n+        prev = val\n     return prev"
+    },
+    {
+      "id": "hard_015_transfer2",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files in scripts/benchmarks/repo_fix/hard_015_transfer2 and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/hard_015_transfer2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/hard_015_transfer2/scheduler.py /tmp/px-focused-hard_015_transfer2-16197-9fae0f1ad14c4885b7afaba860f62903/scheduler.py\n--- scripts/benchmarks/repo_fix/hard_015_transfer2/scheduler.py\t2026-07-03 12:39:44.992338121 -0400\n+++ /tmp/px-focused-hard_015_transfer2-16197-9fae0f1ad14c4885b7afaba860f62903/scheduler.py\t2026-07-15 16:21:01.800900639 -0400\n@@ -1,6 +1,6 @@\n def run_times(job, times):\n     # run `job` exactly `times` times, collect results\n     out = []\n-    for _ in range(times - 1):\n+    for _ in range(times):\n         out.append(job())\n     return out"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+diff -ruN '--exclude=.git' '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=artifacts' '--exclude=target' /tmp/px-localize-proof.udmpCK/repo/zz_calc.py /tmp/px-focused-repair-47296-f2e85bc8d2a34602875b41be39131090/zz_calc.py
+--- /tmp/px-localize-proof.udmpCK/repo/zz_calc.py	2026-07-16 17:22:10.083811298 -0400
++++ /tmp/px-focused-repair-47296-f2e85bc8d2a34602875b41be39131090/zz_calc.py	2026-07-16 17:22:49.301619371 -0400
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a - b
++    return a + b

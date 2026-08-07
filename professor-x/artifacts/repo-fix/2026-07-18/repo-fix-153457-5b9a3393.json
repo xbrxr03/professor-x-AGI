@@ -1,0 +1,62 @@
+{
+  "run_id": "5b9a3393-cc7a-457b-a970-bcf1d77f4b8a",
+  "recorded_at": "2026-07-18T15:34:57.133189944+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-localize-012-probe-lv9p6F/tasks.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 0,
+  "ran": 1,
+  "pass_at_1": 0.0,
+  "tasks": [
+    {
+      "id": "localize_012_probe",
+      "description": "check.py passes a literal into a resolver that uses the position of an imported ordered list to select from a local alias list before reaching the buggy leaf. Follow the cross-file positional bridge and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-localize-012-probe-lv9p6F",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-localize_012_probe-175028-6ea94dec7d694ab69b8df1a0a3e72ae7",
+      "transcript_path": null,
+      "localized_files": [
+        "pkg/entry.py",
+        "pkg/service.py",
+        "pkg/selector.py",
+        "pkg/registry.py",
+        "pkg/ops/p01.py",
+        "pkg/ops/p02.py",
+        "pkg/ops/p03.py",
+        "pkg/ops/p04.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p01.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "pkg/ops/p02.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation-composed",
+          "output_preview": "composed semantic mutations across `pkg/ops/p01.py` and `pkg/ops/p02.py`: pkg/ops/p01.py :: arith-plus-to-minus line 2; pkg/ops/p02.py :: arith-plus-to-minus line 2",
+          "rewrites_extracted": 2
+        }
+      ]
+    }
+  ]
+}

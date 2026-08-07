@@ -1,0 +1,168 @@
+{
+  "run_id": "a48c7a45-547a-44b0-a0b2-14b7186df2d0",
+  "recorded_at": "2026-07-17T01:46:42.915372995+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/home/abrar/professor-x-AGI/professor-x/scripts/benchmarks/repo_fix/tasks_anchor_stack.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 6,
+  "ran": 6,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_stack_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_stack_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "brackets.py",
+        "lifo.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_stack_anchor_1/lifo.py /tmp/px-focused-fam_stack_anchor_1-98783-c0fc2c87ba2247399ad6a6d55a6bfe75/lifo.py\n--- scripts/benchmarks/repo_fix/fam_stack_anchor_1/lifo.py\t2026-07-03 12:39:44.983019906 -0400\n+++ /tmp/px-focused-fam_stack_anchor_1-98783-c0fc2c87ba2247399ad6a6d55a6bfe75/lifo.py\t2026-07-16 21:46:41.847642117 -0400\n@@ -4,7 +4,7 @@\n     def add(self, x):\n         self._d.append(x)\n     def pop(self):\n-        return self._d.pop(0)\n+        return self._d.pop()\n     def top(self):\n         return self._d[-1]\n     def empty(self):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_stack_01` into `lifo.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_stack_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_stack_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "brackets.py",
+        "lifo.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_stack_anchor_2/lifo.py /tmp/px-focused-fam_stack_anchor_2-98783-8008821e7eae43a48eb05ceb6e706bee/lifo.py\n--- scripts/benchmarks/repo_fix/fam_stack_anchor_2/lifo.py\t2026-07-03 12:39:44.983109131 -0400\n+++ /tmp/px-focused-fam_stack_anchor_2-98783-8008821e7eae43a48eb05ceb6e706bee/lifo.py\t2026-07-16 21:46:42.055644981 -0400\n@@ -6,6 +6,6 @@\n     def pop(self):\n         return self._d.pop()\n     def top(self):\n-        return self._d[0]\n+        return self._d[-1]\n     def empty(self):\n         return len(self._d) == 0",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_stack_02` into `lifo.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_stack_anchor_3",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_stack_anchor_3",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "brackets.py",
+        "lifo.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_stack_anchor_3/lifo.py /tmp/px-focused-fam_stack_anchor_3-98783-1df70fd251f94c259e916431cf1fb8e2/lifo.py\n--- scripts/benchmarks/repo_fix/fam_stack_anchor_3/lifo.py\t2026-07-03 12:39:44.983615620 -0400\n+++ /tmp/px-focused-fam_stack_anchor_3-98783-1df70fd251f94c259e916431cf1fb8e2/lifo.py\t2026-07-16 21:46:42.236647474 -0400\n@@ -8,4 +8,4 @@\n     def top(self):\n         return self._d[-1]\n     def empty(self):\n-        return len(self._d) > 0\n+        return len(self._d) == 0",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_stack_03` into `lifo.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_stack_anchor_4",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_stack_anchor_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "brackets.py",
+        "lifo.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_stack_anchor_4/brackets.py /tmp/px-focused-fam_stack_anchor_4-98783-5e48f8de095447138155a25bc3768e22/brackets.py\n--- scripts/benchmarks/repo_fix/fam_stack_anchor_4/brackets.py\t2026-07-03 12:39:44.983615620 -0400\n+++ /tmp/px-focused-fam_stack_anchor_4-98783-5e48f8de095447138155a25bc3768e22/brackets.py\t2026-07-16 21:46:42.445650353 -0400\n@@ -8,6 +8,6 @@\n         if c in '([{':\n             st.add(c)\n         elif c in ')]}':\n-            if st.empty() or st.pop() == pairs[c]:\n+            if st.empty() or st.pop() != pairs[c]:\n                 return False\n     return st.empty()",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_stack_04` into `brackets.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_stack_anchor_5",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_stack_anchor_5",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "brackets.py",
+        "lifo.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_stack_anchor_5/brackets.py /tmp/px-focused-fam_stack_anchor_5-98783-fa00fe8572394477a402c1de480a548f/brackets.py\n--- scripts/benchmarks/repo_fix/fam_stack_anchor_5/brackets.py\t2026-07-03 12:39:44.984039497 -0400\n+++ /tmp/px-focused-fam_stack_anchor_5-98783-fa00fe8572394477a402c1de480a548f/brackets.py\t2026-07-16 21:46:42.688653700 -0400\n@@ -10,4 +10,4 @@\n         elif c in ')]}':\n             if st.empty() or st.pop() != pairs[c]:\n                 return False\n-    return True\n+    return st.empty()",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_stack_05` into `brackets.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_stack_anchor_6",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_stack_anchor_6",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "brackets.py",
+        "lifo.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_stack_anchor_6/lifo.py /tmp/px-focused-fam_stack_anchor_6-98783-d5718c31d60b4fa6a9fbcc95394c44be/lifo.py\n--- scripts/benchmarks/repo_fix/fam_stack_anchor_6/lifo.py\t2026-07-03 12:39:44.984528007 -0400\n+++ /tmp/px-focused-fam_stack_anchor_6-98783-d5718c31d60b4fa6a9fbcc95394c44be/lifo.py\t2026-07-16 21:46:42.898656592 -0400\n@@ -2,7 +2,7 @@\n     def __init__(self):\n         self._d = []\n     def add(self, x):\n-        self._d.insert(0, x)\n+        self._d.append(x)\n     def pop(self):\n         return self._d.pop()\n     def top(self):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_stack_06` into `lifo.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

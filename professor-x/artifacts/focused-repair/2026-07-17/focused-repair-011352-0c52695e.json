@@ -1,0 +1,30 @@
+{
+  "run_id": "0c52695e-ea2b-47d9-ad86-37d8ff71c503",
+  "recorded_at": "2026-07-17T01:13:52.579090373+00:00",
+  "harness_commit": "2361de9",
+  "source_root": "/tmp/px-pattern-memory-6ls1khzl/source_task",
+  "workdir": "/tmp/px-focused-repair-87388-e050a124f98848a8860996f9b6e2bfa7",
+  "verify_cmd": "python3 check.py",
+  "models": [
+    "qwen3:8b-q4_K_M"
+  ],
+  "retries": 1,
+  "pre_exit": 1,
+  "post_exit": 0,
+  "passed": true,
+  "solver": "qwen3:8b-q4_K_M",
+  "localized_files": [
+    "matrix.py"
+  ],
+  "changed_files": [
+    "matrix.py"
+  ],
+  "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-pattern-memory-6ls1khzl/source_task/matrix.py /tmp/px-focused-repair-87388-e050a124f98848a8860996f9b6e2bfa7/matrix.py\n--- /tmp/px-pattern-memory-6ls1khzl/source_task/matrix.py\t2026-07-16 21:13:25.907097129 -0400\n+++ /tmp/px-focused-repair-87388-e050a124f98848a8860996f9b6e2bfa7/matrix.py\t2026-07-16 21:13:52.537509955 -0400\n@@ -6,5 +6,5 @@\n     for i in range(n):\n         for j in range(p):\n             for k in range(m):\n-                out[i][j] = a[i][k] * b[k][j]\n+                out[i][j] += a[i][k] * b[k][j]\n     return out",
+  "patch_path": "/home/abrar/professor-x-AGI/professor-x/artifacts/focused-repair/2026-07-17/focused-repair-011352-0c52695e.diff",
+  "applied_to_source": true,
+  "applied_files": [
+    "matrix.py"
+  ],
+  "memory_replayed": false,
+  "memory_recorded": true
+}

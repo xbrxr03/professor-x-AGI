@@ -1,0 +1,11 @@
+{
+  "run_id": "14ab6319-1f9b-48fc-9d59-5a85c13c3189",
+  "recorded_at": "2026-07-17T00:59:14.064247691+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-fix-029-tr73t6zk/tasks_fix_029.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 0,
+  "ran": 0,
+  "pass_at_1": 0.0,
+  "tasks": []
+}

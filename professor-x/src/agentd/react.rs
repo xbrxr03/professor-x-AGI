@@ -2801,9 +2801,8 @@ impl ReactLoop {
         use std::sync::OnceLock;
         static IDX: OnceLock<Option<SignatureIndex>> = OnceLock::new();
         IDX.get_or_init(|| {
-            let path = std::env::var("PROFESSOR_X_SIGNATURE_INDEX").unwrap_or_else(|_| {
-                "scripts/benchmarks/repo_fix/signature_index.json".to_string()
-            });
+            let path = std::env::var("PROFESSOR_X_SIGNATURE_INDEX")
+                .unwrap_or_else(|_| "scripts/benchmarks/repo_fix/signature_index.json".to_string());
             SignatureIndex::load(std::path::Path::new(&path))
         })
         .as_ref()
@@ -3112,9 +3111,7 @@ impl ReactLoop {
 /// control verbs (finish/fail) are exposed as tools so the model selects them structurally instead
 /// of via prose.
 fn tool_specs() -> Vec<ToolSpec> {
-    let obj = |props: Value, required: Value| {
-        json!({"type": "object", "properties": props, "required": required})
-    };
+    let obj = |props: Value, required: Value| json!({"type": "object", "properties": props, "required": required});
     let path = || json!({"type": "string", "description": "file path"});
     vec![
         ToolSpec::function(
@@ -3627,7 +3624,10 @@ Do NOT call `fs.list` before reading `{target_path}` unless a tool result proves
 }
 
 fn is_file_mutation_tool(tool: &str) -> bool {
-    matches!(tool, "fs.write" | "fs.hash_edit" | "fs.replace" | "patch.apply")
+    matches!(
+        tool,
+        "fs.write" | "fs.hash_edit" | "fs.replace" | "patch.apply"
+    )
 }
 
 fn has_successful_file_mutation(task: &TaskNode) -> bool {
@@ -3695,8 +3695,9 @@ fn deterministic_verifier_finish_answer(task: &TaskNode) -> String {
         (None, Some(new_text)) => {
             format!("Applied the requested file change (`{new_text}`) and the verifier now passes.")
         }
-        (None, None) => "Applied the requested file change and the verifier now passes."
-            .to_string(),
+        (None, None) => {
+            "Applied the requested file change and the verifier now passes.".to_string()
+        }
     }
 }
 
@@ -4796,13 +4797,9 @@ mod tests {
             TaskType::UserRequest,
             1,
         );
-        let guidance = duplicate_action_guidance(
-            &task,
-            "fs.list",
-            "__pycache__/\nmathx.py\ncheck.py",
-            1,
-        )
-        .expect("targeted duplicate guidance");
+        let guidance =
+            duplicate_action_guidance(&task, "fs.list", "__pycache__/\nmathx.py\ncheck.py", 1)
+                .expect("targeted duplicate guidance");
         assert!(guidance.contains("DIRECT FILE READ REQUIRED"));
         assert!(guidance.contains("/tmp/px-repofix-fix_003-abc123/mathx.py"));
         assert!(guidance.contains("Do NOT call `fs.list` again"));

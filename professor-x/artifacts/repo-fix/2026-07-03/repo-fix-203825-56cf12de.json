@@ -1,0 +1,82 @@
+{
+  "run_id": "56cf12de-cc3a-43cb-b2e5-b8e8aa7af32b",
+  "recorded_at": "2026-07-03T20:38:25.887970960+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks_anchor_csv.json",
+  "model": "gpt-oss:20b",
+  "passed": 5,
+  "ran": 5,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fam_csv_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_anchor_1/cells.py /tmp/px-focused-fam_csv_anchor_1-319787-a0e786b143524bceabd0231b5f3bd18a/cells.py\n--- scripts/benchmarks/repo_fix/fam_csv_anchor_1/cells.py\t2026-07-03 12:39:44.973530828 -0400\n+++ /tmp/px-focused-fam_csv_anchor_1-319787-a0e786b143524bceabd0231b5f3bd18a/cells.py\t2026-07-03 16:34:15.796593100 -0400\n@@ -1,5 +1,5 @@\n def split_cells(line):\n-    return line.split(',')\n+    return [c.strip() for c in line.split(',')]\n \n \n def join_cells(cells):"
+    },
+    {
+      "id": "fam_csv_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_anchor_2/cells.py /tmp/px-focused-fam_csv_anchor_2-319787-0a756ae042cc4cc4a0cb1ad4807d8bb6/cells.py\n--- scripts/benchmarks/repo_fix/fam_csv_anchor_2/cells.py\t2026-07-03 12:39:44.973611403 -0400\n+++ /tmp/px-focused-fam_csv_anchor_2-319787-0a756ae042cc4cc4a0cb1ad4807d8bb6/cells.py\t2026-07-03 16:34:34.474087335 -0400\n@@ -3,4 +3,5 @@\n \n \n def join_cells(cells):\n-    return ';'.join(str(c) for c in cells)\n+    # Use a comma as the separator to match the CSV format expected by split_cells.\n+    return ','.join(str(c) for c in cells)"
+    },
+    {
+      "id": "fam_csv_anchor_3",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_anchor_3",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_anchor_3/table.py /tmp/px-focused-fam_csv_anchor_3-319787-e9c98232940d4ac9a13766f86142b8f8/table.py\n--- scripts/benchmarks/repo_fix/fam_csv_anchor_3/table.py\t2026-07-03 12:39:44.974376515 -0400\n+++ /tmp/px-focused-fam_csv_anchor_3-319787-e9c98232940d4ac9a13766f86142b8f8/table.py\t2026-07-03 16:35:17.498221249 -0400\n@@ -2,9 +2,16 @@\n \n \n def load(text):\n+    # Split the input text into non-empty lines\n     lines = [l for l in text.splitlines() if l.strip()]\n+    if not lines:\n+        return []\n+\n+    # The first line is the header\n     header = split_cells(lines[0])\n-    return [dict(zip(header, split_cells(l))) for l in lines]\n+\n+    # Parse the remaining lines into dictionaries\n+    return [dict(zip(header, split_cells(l))) for l in lines[1:]]\n \n \n def pluck(table, key):"
+    },
+    {
+      "id": "fam_csv_anchor_4",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_anchor_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_anchor_4/table.py /tmp/px-focused-fam_csv_anchor_4-319787-cba907ee3aae42ba86fb283494e58c6f/table.py\n--- scripts/benchmarks/repo_fix/fam_csv_anchor_4/table.py\t2026-07-03 12:39:44.974467331 -0400\n+++ /tmp/px-focused-fam_csv_anchor_4-319787-cba907ee3aae42ba86fb283494e58c6f/table.py\t2026-07-03 16:36:04.002440196 -0400\n@@ -8,7 +8,7 @@\n \n \n def pluck(table, key):\n-    return [r for r in table]\n+    return [r[key] for r in table]\n \n \n def render(table):"
+    },
+    {
+      "id": "fam_csv_anchor_5",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_csv_anchor_5",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_csv_anchor_5/table.py /tmp/px-focused-fam_csv_anchor_5-319787-291c912d129b40269d7ea4b4d1bfa3c0/table.py\n--- scripts/benchmarks/repo_fix/fam_csv_anchor_5/table.py\t2026-07-03 12:39:44.974948833 -0400\n+++ /tmp/px-focused-fam_csv_anchor_5-319787-291c912d129b40269d7ea4b4d1bfa3c0/table.py\t2026-07-03 16:38:25.870121768 -0400\n@@ -15,7 +15,7 @@\n     if not table:\n         return ''\n     header = list(table[0].keys())\n-    out = []\n+    out = [join_cells(header)]\n     for r in table:\n         out.append(join_cells([r[h] for h in header]))\n     return '\\n'.join(out)"
+    }
+  ]
+}

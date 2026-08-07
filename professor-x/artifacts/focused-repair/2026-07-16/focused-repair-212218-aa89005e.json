@@ -1,0 +1,35 @@
+{
+  "run_id": "aa89005e-6cab-4ef7-8320-968b56634f62",
+  "recorded_at": "2026-07-16T21:22:18.762225359+00:00",
+  "harness_commit": "2361de9",
+  "source_root": "/tmp/px-localize-proof.udmpCK/repo",
+  "workdir": "/tmp/px-focused-repair-46901-49f37f77f52e49ca9de2f97823020b5b",
+  "verify_cmd": "python3 check.py",
+  "models": [
+    "qwen3:8b-q4_K_M"
+  ],
+  "retries": 0,
+  "pre_exit": 1,
+  "post_exit": 1,
+  "passed": false,
+  "solver": null,
+  "localized_files": [
+    "aa_alpha.py",
+    "ab_beta.py",
+    "ac_gamma.py",
+    "ad_delta.py",
+    "ae_epsilon.py",
+    "af_zeta.py",
+    "ag_eta.py",
+    "ah_theta.py"
+  ],
+  "changed_files": [
+    "ah_theta.py"
+  ],
+  "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-localize-proof.udmpCK/repo/ah_theta.py /tmp/px-focused-repair-46901-49f37f77f52e49ca9de2f97823020b5b/ah_theta.py\n--- /tmp/px-localize-proof.udmpCK/repo/ah_theta.py\t2026-07-16 17:22:10.080811237 -0400\n+++ /tmp/px-focused-repair-46901-49f37f77f52e49ca9de2f97823020b5b/ah_theta.py\t2026-07-16 17:22:18.747989452 -0400\n@@ -1,2 +1,2 @@\n def noop():\n-    return 1\n+    return 2",
+  "patch_path": "/home/abrar/professor-x-AGI/professor-x/artifacts/focused-repair/2026-07-16/focused-repair-212218-aa89005e.diff",
+  "applied_to_source": false,
+  "applied_files": [],
+  "memory_replayed": false,
+  "memory_recorded": false
+}

@@ -1,0 +1,25 @@
+{
+  "run_id": "4801466a-1963-4d0c-9141-f020582c0517",
+  "recorded_at": "2026-07-16T21:00:36.929571034+00:00",
+  "harness_commit": "2361de9",
+  "source_root": "/tmp/tmp.uOC3U2lUI0/fix_001",
+  "workdir": "/tmp/px-focused-repair-38166-a7b1f40ae1124315ae9fb8ccff5a5f3f",
+  "verify_cmd": "python3 check.py",
+  "models": [
+    "qwen3:8b-q4_K_M"
+  ],
+  "retries": 1,
+  "pre_exit": 1,
+  "post_exit": 1,
+  "passed": false,
+  "solver": null,
+  "localized_files": [
+    "calc.py"
+  ],
+  "diff_summary": "",
+  "patch_path": "/home/abrar/professor-x-AGI/professor-x/artifacts/focused-repair/2026-07-16/focused-repair-210036-4801466a.diff",
+  "applied_to_source": false,
+  "applied_files": [],
+  "memory_replayed": false,
+  "memory_recorded": false
+}

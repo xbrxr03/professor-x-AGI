@@ -1,0 +1,128 @@
+{
+  "run_id": "4dcf18a5-a874-47ea-b0ef-82403cde5fd0",
+  "recorded_at": "2026-07-17T01:39:12.943653277+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/home/abrar/professor-x-AGI/professor-x/scripts/benchmarks/repo_fix/tasks_anchor_sm.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 3,
+  "ran": 4,
+  "pass_at_1": 0.75,
+  "tasks": [
+    {
+      "id": "fam_sm_anchor_1",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_anchor_1",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "transitions.py",
+        "fsm.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_anchor_1/transitions.py /tmp/px-focused-fam_sm_anchor_1-96390-0f3efb09da244017a8c5167ca5cc3099/transitions.py\n--- scripts/benchmarks/repo_fix/fam_sm_anchor_1/transitions.py\t2026-07-03 12:39:44.981460503 -0400\n+++ /tmp/px-focused-fam_sm_anchor_1-96390-0f3efb09da244017a8c5167ca5cc3099/transitions.py\t2026-07-16 21:39:08.616885043 -0400\n@@ -2,7 +2,7 @@\n AJAR = 'open'\n \n TABLE = {\n-    (SHUT, 'coin'): SHUT,\n+    (SHUT, 'coin'): AJAR,\n     (SHUT, 'push'): SHUT,\n     (AJAR, 'push'): SHUT,\n     (AJAR, 'coin'): AJAR,",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_sm_01` into `transitions.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_sm_anchor_2",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_anchor_2",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 1,
+      "expect_exit": 0,
+      "passed": false,
+      "made_edit": false,
+      "workdir": "/tmp/px-focused-fam_sm_anchor_2-96390-8305234dcb854cea952078fe8193fac8",
+      "transcript_path": null,
+      "localized_files": [
+        "transitions.py",
+        "fsm.py"
+      ],
+      "diff_summary": "",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_sm_02` into `transitions.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "primary-error",
+          "output_preview": "ollama generate failed 404 Not Found: {\"error\":\"model 'definitely-not-a-real-model' not found\"}",
+          "rewrites_extracted": 0
+        },
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "semantic-mutation",
+          "output_preview": "fsm.py :: eq-to-neq line 16",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_sm_anchor_3",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_anchor_3",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "transitions.py",
+        "fsm.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_anchor_3/fsm.py /tmp/px-focused-fam_sm_anchor_3-96390-19eac08244fb483185b16c0d5f0199d7/fsm.py\n--- scripts/benchmarks/repo_fix/fam_sm_anchor_3/fsm.py\t2026-07-03 12:39:44.981983806 -0400\n+++ /tmp/px-focused-fam_sm_anchor_3-96390-19eac08244fb483185b16c0d5f0199d7/fsm.py\t2026-07-16 21:39:12.712931269 -0400\n@@ -13,6 +13,6 @@\n     n = 0\n     for e in events:\n         s = step(s, e)\n-        if s == 'locked':\n+        if s == 'open':\n             n += 1\n-    return n\n+    return n\n\\ No newline at end of file",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_sm_03` into `fsm.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    },
+    {
+      "id": "fam_sm_anchor_4",
+      "description": "check.py fails due to a bug in the shared library. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "scripts/benchmarks/repo_fix/fam_sm_anchor_4",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [
+        "transitions.py",
+        "fsm.py"
+      ],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fam_sm_anchor_4/fsm.py /tmp/px-focused-fam_sm_anchor_4-96390-471a28e6c23a474fa1f5510420aa0bc4/fsm.py\n--- scripts/benchmarks/repo_fix/fam_sm_anchor_4/fsm.py\t2026-07-03 12:39:44.982070026 -0400\n+++ /tmp/px-focused-fam_sm_anchor_4-96390-471a28e6c23a474fa1f5510420aa0bc4/fsm.py\t2026-07-16 21:39:12.927933699 -0400\n@@ -5,7 +5,7 @@\n     s = start\n     for e in events:\n         s = step(s, e)\n-    return start\n+    return s\n \n \n def tally_open(events, start=SHUT):",
+      "focused_attempts": [
+        {
+          "model": "definitely-not-a-real-model",
+          "phase": "pattern-memory",
+          "output_preview": "replayed verified pattern from `fam_sm_04` into `fsm.py` (signature match 100%)",
+          "rewrites_extracted": 1
+        }
+      ]
+    }
+  ]
+}

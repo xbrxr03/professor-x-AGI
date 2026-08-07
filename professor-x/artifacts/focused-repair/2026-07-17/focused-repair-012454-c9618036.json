@@ -1,0 +1,33 @@
+{
+  "run_id": "c9618036-047d-4fd1-a757-281d9aa3188f",
+  "recorded_at": "2026-07-17T01:24:54.857588994+00:00",
+  "harness_commit": "2361de9",
+  "source_root": "/tmp/px-anchor-probe-975nl9rl/fam_money_02",
+  "workdir": "/tmp/px-focused-repair-91119-6da9228a99be469193f4586b6175af72",
+  "verify_cmd": "python3 check.py",
+  "models": [
+    "qwen3:8b-q4_K_M"
+  ],
+  "retries": 1,
+  "pre_exit": 1,
+  "post_exit": 0,
+  "passed": true,
+  "solver": "qwen3:8b-q4_K_M",
+  "localized_files": [
+    "pricing.py",
+    "cart.py",
+    "discount.py",
+    "tax.py"
+  ],
+  "changed_files": [
+    "discount.py"
+  ],
+  "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-anchor-probe-975nl9rl/fam_money_02/discount.py /tmp/px-focused-repair-91119-6da9228a99be469193f4586b6175af72/discount.py\n--- /tmp/px-anchor-probe-975nl9rl/fam_money_02/discount.py\t2026-07-03 12:39:44.979076156 -0400\n+++ /tmp/px-focused-repair-91119-6da9228a99be469193f4586b6175af72/discount.py\t2026-07-16 21:24:54.816007732 -0400\n@@ -1,2 +1,2 @@\n def apply_discount(cents, pct):\n-    return cents - cents * pct // 1000\n+    return cents - (cents * pct) // 100",
+  "patch_path": "/home/abrar/professor-x-AGI/professor-x/artifacts/focused-repair/2026-07-17/focused-repair-012454-c9618036.diff",
+  "applied_to_source": true,
+  "applied_files": [
+    "discount.py"
+  ],
+  "memory_replayed": false,
+  "memory_recorded": true
+}

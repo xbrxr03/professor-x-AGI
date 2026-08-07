@@ -1,0 +1,27 @@
+{
+  "run_id": "b98e59de-7b25-443c-8c8e-fbee80c0c4a1",
+  "recorded_at": "2026-07-17T01:15:15.987593674+00:00",
+  "harness_commit": "2361de9",
+  "manifest_path": "/tmp/px-pattern-memory-6ls1khzl/variant_bench_manifest.json",
+  "model": "definitely-not-a-real-model",
+  "passed": 1,
+  "ran": 1,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "variant_matrix",
+      "description": "check.py fails due to a bug in the source. Find the root cause across the files and fix it so check.py passes. Do not edit check.py.",
+      "setup": "/tmp/px-pattern-memory-6ls1khzl/variant_bench_task",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": null,
+      "localized_files": [],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' /tmp/px-pattern-memory-6ls1khzl/variant_bench_task/pkg/matrix_alias.py /tmp/px-focused-variant_matrix-87954-95eb6bb770b642df9974811d45370995/pkg/matrix_alias.py\n--- /tmp/px-pattern-memory-6ls1khzl/variant_bench_task/pkg/matrix_alias.py\t2026-07-16 21:15:08.461227590 -0400\n+++ /tmp/px-focused-variant_matrix-87954-95eb6bb770b642df9974811d45370995/pkg/matrix_alias.py\t2026-07-16 21:15:15.970296787 -0400\n@@ -6,7 +6,7 @@\n     for i in range(n):\n         for j in range(p):\n             for k in range(m):\n-                out[i][j] = a[i][k] * b[k][j]\n+                out[i][j] += a[i][k] * b[k][j]\n     return out\n \n "
+    }
+  ]
+}
