@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-08-07T21:21:15Z",
+  "benchmark": "repo_fix",
+  "passes_per_model": 3,
+  "mde": 0.05,
+  "baseline_model": "qwen3:8b-q4_K_M",
+  "baseline_passes": [1.000, 1.000, 1.000],
+  "baseline_mean": 1.0,
+  "distilled_model": "professor-x-distilled",
+  "distilled_passes": [0.929, 1.000, 1.000],
+  "distilled_mean": 0.9763,
+  "delta": -0.0237,
+  "verdict": "reject",
+  "notes": "Stop-sanity PASSED (done_reason=stop, proper ReAct Action emitted) -- the PLAN_11_10.md recipe fix (assistant-only loss masking + PX_EPOCHS=2) genuinely fixed the format/stop degeneracy that blocked every prior turn. REJECT is not that failure recurring -- it's that baseline itself now scores 1.000 (3/3) on repo-fix, up from the pinned pre-reboot baseline of 0.857, because of extensive harness improvements (localization bridging, verified-fix memory replay, semantic mutation) landed between the June pin and now. The benchmark has saturated: there is no headroom left for distillation to show a measurable lift on this manifest."
+}
