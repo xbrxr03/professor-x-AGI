@@ -13,6 +13,16 @@ Status legend: ACTIVE · NEXT · BUILT · VALIDATED · PARKED · SHELVED(evidenc
   Code, Hermes Agent, OpenClaw) from a small model on a $400 GPU. ACTIVE-PRIMARY. Win = (a) match
   frontier harness features, (b) beat them via verifier-driven self-improvement only we do.
   Refs: MILESTONE.md, memory: local_models_mission_and_ux, milestone_north_star.
+- **⚠ NOVELTY CORRECTION (2026-08-14):** arXiv:2605.27276 "SIA: Self Improving AI with Harness &
+  Weight Updates" (submitted 2026-05-26, predates our own 2026-06-18 framing) already does harness+
+  weight-update unification, working, published, across 3 domains. "We unify harness+weights" is NOT
+  alone novel anymore (possibly never was — we just found the paper late). The still-standing,
+  sharper differentiator: (a) the whole dual-lever loop runs on a single **local consumer GPU**
+  (~12GB), not stated/implied for SIA; (b) our harness lever routes through a **verified-fix MEMORY**
+  substrate (signature_index.json replay, now the harness-state log) as the shared connective tissue
+  feeding both levers, not just prompt/scaffold text like SIA's harness lever. Re-cite SIA as related
+  work wherever "unifying harness+weights" is claimed as novel; lead with LOCAL + memory-substrate
+  instead. See memory: external_intel_ornith_primeagent.md.
 
 ## 1. SELF-IMPROVEMENT LEVERS (the MHE portfolio — all stay alive)
 - **Lever 1 Parametric / weights** — distillation flywheel. **REVIVED 2026-08-07/13 — no longer
@@ -337,9 +347,25 @@ unrelated pre-existing WIP localization checkpoint, see §1b). Committed 2542939
   contradicts our own "minimal beats complex" finding — real ablation candidate, not an assumed win. Also
   not yet mined: their `verifiers` library (taskset/harness/runtime decomposition) and Environments Hub
   (2,500+ RL task environments) — headline-verified only, not independently deep-checked.
-- Both leads found via haiku sub-agent research, independently re-verified against primary sources before
-  trusting (sub-agent reports were accurate both times, but always re-check specific claims). Memory:
-  `external_intel_ornith_primeagent.md`.
+- **Hermes Agent** (Nous Research, MIT, 230.6k★, verified 2026-08-14) — the "richer harness" reference
+  point Abrar named directly. Concrete gap vs. our Lever 3: Hermes autonomously mines a NEW named skill
+  from ANY verified-successful task, with self-patching mid-run; we only benchmark-gate-optimize ONE
+  pinned skill (`px-fix-bug.md`) via `--evolve-skill-on-repofix`. NEXT CANDIDATE BUILD: generalize
+  skill-mining to be per-trajectory and multi-skill, reusing the `harness_state.rs` CRUD store (§1c)
+  which already models `HarnessComponent::SkillDefinition(String)` as a NAMED slot, not just one file —
+  the infra is mostly already there. Also notable: typed (not conversational-summary) subagent result
+  exchange, MCP *server* (not just client) exposure, cache-aware bounded memory growth — all worth an
+  audit but lower priority than skill-mining.
+- **DeepSeek Harness v0.1** (DeepSeek, MIT, released 2026-08-13, verified) — "everything is a plugin"
+  via a Cordis meta-framework: model/tools/session/sandbox/orchestration/UI all swappable via config,
+  no source changes. Architecturally interesting (this is where a serious competitor is placing its
+  bet) but a much bigger refactor than anything else here — not urgent, filed as a longer-term
+  architectural direction, not a near-term build.
+- **SIA paper novelty correction** — see §0 above. Important: re-sharpens our "unify harness+weights"
+  claim, doesn't invalidate the project.
+- All leads found via haiku sub-agent research, independently re-verified against primary sources before
+  trusting (accurate every time on substance, but the Hermes star count was initially wrong/stale —
+  always re-check specific numbers). Memory: `external_intel_ornith_primeagent.md`.
 
 ## 2. INVENTION HUNT (KEY to the goal — never stop)
 - **Failure-signature embeddings** — VALIDATED (rename-invariant 0.93 vs text 0.14). Embed by which
