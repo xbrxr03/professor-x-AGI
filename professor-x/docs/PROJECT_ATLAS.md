@@ -411,6 +411,18 @@ unrelated pre-existing WIP localization checkpoint, see §1b). Committed 2542939
   beyond the current snippet/file-shape family.
 - **Rust port / codex-portability** — PLANNED (Frankenstein master plan).
 - **Tool timeout, reward-hack guard, native baseline pin** — BUILT (Stage 0).
+- **⚠ 2026-08-14 audit correction:** the June 10 Frankenstein plan's 7 flagged gaps were never marked
+  done as they closed. Re-checked against current code: hash-anchored/fuzzy edits, windowed ACI, loop/
+  repeated-failure detection, context compaction, checkpoints (`git.undo`), judge-gated trajectory
+  collection, and skills-as-context injection are ALL now ✅ BUILT (see
+  `docs/research/2026-08-14-harness-competitive-audit.md` for the file-level evidence). Genuinely still
+  open: Plan/Act hard enforcement (advisory scratchpad only, nothing blocks edits before a plan exists),
+  tool minimalism (grew from ~16 to ~25-33 registered tools, never pruned/dynamically surfaced — the
+  Vercel "-80% tools beat a model upgrade" finding has been known since June and never acted on), and
+  CodeAct (open BY CHOICE — contradicts our own "minimal beats complex ReAct" finding, treat as a real
+  ablation not an assumed win). Also added this week: Hermes Agent (Nous, 230.6k★) and DeepSeek Harness
+  v0.1 (released 2026-08-13) to the competitive catalog — see the audit doc for the full harness list +
+  feature-to-add mapping. NEXT BUILD: generalized skill-mining (Hermes-inspired, extends `harness_state.rs`).
 
 ## 4. BENCHMARKS / RULERS (verify-the-ruler discipline)
 - **repo-fix** (red→green, stdlib check.py, pass@1, K-pass) — ACTIVE headline ruler.
