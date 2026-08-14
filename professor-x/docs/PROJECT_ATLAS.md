@@ -15,30 +15,37 @@ Status legend: ACTIVE · NEXT · BUILT · VALIDATED · PARKED · SHELVED(evidenc
   Refs: MILESTONE.md, memory: local_models_mission_and_ux, milestone_north_star.
 
 ## 1. SELF-IMPROVEMENT LEVERS (the MHE portfolio — all stay alive)
-- **Lever 1 Parametric / weights** — distillation flywheel. **SHELVED 2026-06-26 (hardware/data-blocked,
-  6-strike evidence) — NOT deleted.** Across 6 honest attempts (turn-1 → distilled-clean → p3 → p4 → p5
-  → p6) distillation never beat stock. p6 (on-policy + gold-teacher) FIXED adherence (made_edit 100%)
-  but pass@1 0.438 < stock 0.562 on held-out MBPP — small-corpus SFT degrades the base. Root cause:
-  stock qwen3:8b is already heavily Qwen-distilled; can't out-distill it with ~hundreds of examples and
-  no stronger LIVE teacher (32b ~46min/task, 14b-coder ~21min/task = intractable on 12GB). **The base 8b
-  is the capability ceiling for this hardware.** RESUME only with a 24GB GPU (live 32b teacher) or a much
-  larger diverse corpus. Verdict: docs/research/2026-06-26-VERDICT-distillation-shelved-6-strikes.md.
-  ❌ **RESOLVED (2026-06-22, TGC gate): the "0.40 > 0.30" un-pause claim is FALSE.** D-integration ran
-  the trust gate on the recipe-fixed `profx-distilled-p3`: held-out renamed-anchor pass@1 (K=3) =
-  **0.238 (p3) vs 0.500 (stock qwen3:8b) → −0.262, REJECT** (does not generalize; 26pts worse than
-  stock). Earlier `profx-distilled-clean` also lost on the hard set (0.133 vs 0.400). So **distilled
-  does NOT beat stock**; the harness stays on qwen3:8b. The flywheel is ACTIVE but its current
-  candidates underperform — resume = RECIPE iteration (assistant-only mask + EPOCHS=2 + more frontier
-  teacher passes), re-gate. Results: docs/research/2026-06-22-RESULT-D-integration-tgc-gate-p3.md +
-  audit F1.
-- **Lever 2 Contextual / memory** — ICE / memory-driven recall. PARTIAL. Resume: behavior-keyed
-  retrieval (see Inventions §2 failure-signature).
-- **Lever 3 Structural / harness** — harness self-evolution, SkillOpt-style skill optimizer. ACTIVE.
+- **Lever 1 Parametric / weights** — distillation flywheel. **REVIVED 2026-08-07/13 — no longer
+  SHELVED.** Six prior strikes (through 06-26) all failed on a TRAINING-RECIPE bug: the distilled
+  model reasoned correctly but never emitted proper ReAct format or stopped (`done_reason=length`).
+  2026-08-07: discovered the recipe fix (assistant-only loss masking + `PX_EPOCHS=2`) had already
+  been implemented in code but never re-gated. Re-ran it: **stop-sanity now PASSES** — the bug is
+  genuinely fixed. But the K=3 gate on the 14-task bench is REJECT: baseline itself now scores
+  `1.000` (up from the pinned `0.857`) because of unrelated harness gains since June — the bench is
+  SATURATED, no headroom left to show a weights-only lift. Checked the harder 30-task manifest
+  instead (real headroom there, baseline `0.200` under the plain ReAct loop): an exploratory,
+  UNCONFIRMED single-pass signal suggests the distilled model may be WORSE than baseline on hard
+  tasks (`0.000` vs `0.200`) — plausible mechanism: self-play-only training (the model only ever
+  learns from its own verified-correct trajectories) narrows behavior toward what it can already
+  solve instead of adding capability. DECISION (2026-08-13): act on this without full K≥2
+  confirmation — not worth the wall-clock (a single hard30 pass takes 1+ hour). **NEXT: redesign the
+  training corpus around a stronger teacher's trajectories on tasks the 8B currently FAILS**, not
+  more curated copies of its own successes. Also fixed a real infra bug found along the way:
+  `distill/merge_fp16.py`'s CPU merge reliably OOM-killed (held the full ~16GB base + merge overhead
+  at once); rewrote to stream one safetensors shard at a time (peak RSS 20GB+ → 7.4GB). See
+  `PLAN_11_10.md` progress log (2026-08-07/13 entries) for the full trail.
+- **Lever 2 Contextual / memory** — ICE / memory-driven recall. Far more advanced than "PARTIAL" now
+  suggests: verified-fix memory replay (§1c below) is a real, working recall system — exact replay,
+  renamed-identifier replay, and multi-file composed replay are all BUILT+VALIDATED.
+- **Lever 3 Structural / harness** — harness self-evolution, SkillOpt-style skill optimizer. ACTIVE
+  — the most mature lever. 2026-08-07: the three benchmark-gated evolve loops (prompt/skill/code)
+  are now unified into one versioned, rollback-by-id store (see §1c) instead of three disconnected
+  one-off commands with no shared history.
 - **Lever 4 Representational / verifier-driven quant** — SHELVED (precheck: symmetric collapse, no
   asymmetry; base was NaN-corrupt → confounded). Resume only if a Q3/per-layer probe + serving-fix get cheap.
 - **Metacognitive self-model** — PARKED (ties levers together; build after kernel proven).
 
-## 1b. THE 07-01→07-03 ARC (harness breakthrough → conductor thesis) — CURRENT PRIMARY
+## 1b. THE 07-01→07-03 ARC (harness breakthrough → conductor thesis)
 - **Focused-fix beats the ReAct loop** — VALIDATED across 2 benchmarks (hard-30: 0.30 noisy → 0.667
   K=3 zero-variance / 0.733 Rust K=1; real-feel-9: 0.444 → 1.000). Apparent 8B "ceilings" and noise
   were harness artifacts. Docs: 2026-07-01-BREAKTHROUGH-harness-not-model.md, RESULT-generalizes-realfeel.
@@ -298,6 +305,41 @@ Status legend: ACTIVE · NEXT · BUILT · VALIDATED · PARKED · SHELVED(evidenc
 - **M1.4 model bake-off** — ACTIVE (2026-07-03 overnight): qwen3:14b / gpt-oss:20b / qwen3-coder:30b /
   nemotron-cascade-2:30b through focused-fix, speed-screened (>300s/task = DQ), hard-30 + real-feel.
   Prize: complementarity vs the 8B on the residual {001,003,005,009,028}. Runner: ~/px-bakeoff-20260703/.
+
+## 1c. UNIFIED HARNESS-STATE STORE (2026-08-07) — Lever 3 unification
+The three benchmark-gated self-improvement loops (`--evolve-on-repofix` prompt, `--evolve-skill-on-repofix`
+skill, `--evolve-code-on-repofix` code) were disconnected — no shared history, no rollback, and the prompt
+lever's winner was silently thrown away when the process exited (a real bug). BUILT+VALIDATED: a new
+`src/evolved/harness_state.rs` (SQLite `harness_change_log`, deliberately separate from the legacy/untrusted
+`evolution_nodes`/`loop_runner.rs` path) gives all three levers one versioned, rollback-by-id CRUD store,
+plus a new `--evolve-rollback <id>` command. Directly inspired by researching Prime Intellect's Prime Agent
+(see §1d) but stricter: every entry here already passed a real K=2/holdout-MDE repo-fix gate, not
+"evidence-backed" LLM trajectory review. `cargo test --bins` clean (461/462; the one failure is an
+unrelated pre-existing WIP localization checkpoint, see §1b). Committed 2542939.
+
+## 1d. EXTERNAL INTEL (industry moves mined for ideas — refresh periodically)
+- **Ornith-1.0** (DeepReinforce, MIT license, 2026-06-25) — verified real. 9B/31B dense + 35B/397B MoE on
+  Gemma 4/Qwen 3.5 bases. Core idea: RL training where the model learns its OWN scaffold (memory layout,
+  tool orchestration, decomposition) jointly with the solution, instead of a fixed hand-built harness.
+  Flagship ~Opus-4.7-level on SWE-Bench Verified. Relevance: a trained, sharper version of what we do by
+  hand — worth a bake-off (Ornith-9B/35B vs qwen3:8b under OUR harness) and worth reading their reward
+  design for the stuck distillation recipe. NOT yet actioned.
+- **Prime Agent** (Prime Intellect, open-source, released 2026-08-05) — verified real
+  (github.com/PrimeIntellect-ai/prime-agent). Self-modifying harness: persistent IPython kernel as the
+  sole tool interface (CodeAct-style, not JSON tool-calls), "Continual Harness" = CRUD-editable durable
+  state (skills/memories/prompt-notes/subagents), `/refine` applies the smallest evidence-backed edit,
+  immutable base prompt + mutable harness layer, rollback-by-id, "nuclear family" (parent/sibling/child
+  only) restriction on multi-agent messaging. Documented failure mode (Factorio case study): prompt-based
+  "don't cheat" instructions failed to stop reward-hacking — validates that our structural gates
+  (`code_safety.rs` default-deny, reward-hack guard) are the right shape of defense, not paranoia. ACTIONED:
+  the CRUD+rollback pattern → §1c above. NOT yet actioned: their CodeAct-style execution model (persistent
+  kernel, context-as-variable) is a genuinely different paradigm from our ReAct/minimal-harness loop and
+  contradicts our own "minimal beats complex" finding — real ablation candidate, not an assumed win. Also
+  not yet mined: their `verifiers` library (taskset/harness/runtime decomposition) and Environments Hub
+  (2,500+ RL task environments) — headline-verified only, not independently deep-checked.
+- Both leads found via haiku sub-agent research, independently re-verified against primary sources before
+  trusting (sub-agent reports were accurate both times, but always re-check specific claims). Memory:
+  `external_intel_ornith_primeagent.md`.
 
 ## 2. INVENTION HUNT (KEY to the goal — never stop)
 - **Failure-signature embeddings** — VALIDATED (rename-invariant 0.93 vs text 0.14). Embed by which
