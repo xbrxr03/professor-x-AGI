@@ -422,7 +422,18 @@ unrelated pre-existing WIP localization checkpoint, see §1b). Committed 2542939
   CodeAct (open BY CHOICE — contradicts our own "minimal beats complex ReAct" finding, treat as a real
   ablation not an assumed win). Also added this week: Hermes Agent (Nous, 230.6k★) and DeepSeek Harness
   v0.1 (released 2026-08-13) to the competitive catalog — see the audit doc for the full harness list +
-  feature-to-add mapping. NEXT BUILD: generalized skill-mining (Hermes-inspired, extends `harness_state.rs`).
+  feature-to-add mapping.
+- **Generalized skill-mining** — BUILT 2026-08-15 (Hermes-inspired). Wired up `src/memd/procedural.rs`'s
+  `ProceduralStore` (Voyager-style, had readers but zero writers before this) with a new
+  `mine_procedural_skill_from_trajectory` (writes, on any verified-successful task) and
+  `prepare_mined_skill_context`/`build_context_parts` (retrieval + injection, with a real
+  quality-score feedback loop via `record_outcome`). Both sides gated OFF by default
+  (`PX_SKILL_MINING`/`PX_SKILL_MINING_USE`) to protect repo-fix bench's "never change the ruler
+  mid-gate" discipline. Live-smoke-tested against 3 real repo-fix tasks: 2 valid skills mined, 1
+  invalid model-proposed name correctly rejected, retrieval+injection+quality-score-update all
+  confirmed working end to end via direct DB inspection. NEXT: a real bake-off (mining ON vs OFF,
+  measured pass@1 delta) before ever defaulting it on. Then: Plan/Act hard enforcement and tool
+  minimalism (see the audit doc) are the remaining open harness-richness gaps.
 
 ## 4. BENCHMARKS / RULERS (verify-the-ruler discipline)
 - **repo-fix** (red→green, stdlib check.py, pass@1, K-pass) — ACTIVE headline ruler.
