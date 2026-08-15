@@ -690,6 +690,12 @@ impl HiroRunner {
         // (outcome.success) is not proof the answer was right.
         if evaluation.passed {
             crate::agentd::react::ReactLoop::collect_trajectory(&task);
+            crate::agentd::react::ReactLoop::mine_procedural_skill_from_trajectory(
+                &self.ollama,
+                &self.memory,
+                &task,
+            )
+            .await;
         }
         let attempts = summarize_attempts(
             hiro_task,

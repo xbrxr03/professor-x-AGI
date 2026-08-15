@@ -8250,6 +8250,7 @@ async fn run_self_authored_tests(
             // Judge-gated self-distillation corpus: only the LLM-judge-verified
             // trajectory becomes a lesson, never a merely agent-finished run.
             ReactLoop::collect_trajectory(&task);
+            ReactLoop::mine_procedural_skill_from_trajectory(&ollama, &memory, &task).await;
         }
         println!(
             "  test #{id} [{}]  {}  — {}",
@@ -8981,6 +8982,7 @@ async fn repo_fix_measure(
             // (verbose) to avoid polluting the corpus during evolution's internal measurements.
             if verbose {
                 ReactLoop::collect_trajectory(&node);
+                ReactLoop::mine_procedural_skill_from_trajectory(ollama, memory, &node).await;
             }
         } else {
             // Record HOW it failed so the proposer targets the real pattern (item 3).

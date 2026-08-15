@@ -154,6 +154,15 @@ pub struct ReactLoop {
     /// a running plan/notes via scratchpad.write; it persists across steps and
     /// is injected into every prompt. Cleared per task.
     scratchpad: std::sync::Mutex<String>,
+    /// Skill-mining retrieval (`PX_SKILL_MINING_USE`, default OFF — see
+    /// `mine_procedural_skill_from_trajectory`). Mined `procedural` skills relevant to the current
+    /// task, formatted for context injection. Populated once per task in `run()`; read synchronously
+    /// by `build_context_parts` (which cannot itself be async).
+    mined_skill_context: std::sync::Mutex<String>,
+    /// Names of skills injected into the current task's context, so their outcome (did the task
+    /// succeed) can be recorded via `record_outcome` at task completion — closing the quality-score
+    /// feedback loop that `list_by_quality`'s ranking already depends on.
+    injected_skill_names: std::sync::Mutex<Vec<String>>,
     /// Sub-agent recursion depth. The primary loop is 0; a delegated sub-agent
     /// runs at depth+1 and is forbidden from delegating further (depth cap),
     /// preventing runaway spawn trees.
@@ -198,6 +207,8 @@ impl ReactLoop {
             self_prediction: std::sync::Mutex::new(SelfPrediction::uninformed()),
             causal_hint: std::sync::Mutex::new(String::new()),
             scratchpad: std::sync::Mutex::new(String::new()),
+            mined_skill_context: std::sync::Mutex::new(String::new()),
+            injected_skill_names: std::sync::Mutex::new(Vec::new()),
             session_id,
             depth: 0,
             signal_baselines: std::sync::Mutex::new(SignalBaselines::prior()),
@@ -599,6 +610,15 @@ impl ReactLoop {
             sp.clear();
         }
 
+        // Skill-mining retrieval (PX_SKILL_MINING_USE, default OFF — see prepare_mined_skill_context).
+        if let Ok(mut ctx) = self.mined_skill_context.lock() {
+            ctx.clear();
+        }
+        if let Ok(mut n) = self.injected_skill_names.lock() {
+            n.clear();
+        }
+        self.prepare_mined_skill_context(&task.description).await;
+
         // LCAP: select context budget (Balanced before round 10, UCB1 after)
         let category = LcapPolicy::classify(&task.description);
 
@@ -799,6 +819,7 @@ impl ReactLoop {
                     task.completed_at = Some(Utc::now());
                     task.outcome_score = Some(1.0);
 
+                    self.record_injected_skill_outcomes(true);
                     self.write_episodic(task, true, predicted_success).await;
                     // NOTE: trajectory collection for the self-distillation corpus
                     // is NOT done here. The agent declaring `finish` is not proof
@@ -946,6 +967,7 @@ impl ReactLoop {
         task.completed_at = Some(Utc::now());
         task.outcome_score = Some(0.0);
 
+        self.record_injected_skill_outcomes(false);
         self.write_episodic(task, false, predicted_success).await;
         let transcript_path = self.record_transcript(task, "failed", &failure_mode);
         let _ = task_runs.finished(task, Some(&failure_mode), transcript_path.as_deref());
@@ -2453,6 +2475,13 @@ impl ReactLoop {
             }
         }
 
+        // Mined skills relevant to this task (PX_SKILL_MINING_USE, default OFF).
+        if let Ok(ctx) = self.mined_skill_context.lock() {
+            if !ctx.trim().is_empty() {
+                parts.push(ctx.clone());
+            }
+        }
+
         // ICE: similar past tasks
         if !ice_examples.is_empty() {
             let examples = ice_examples
@@ -2742,6 +2771,79 @@ impl ReactLoop {
                 format!("Past task ({outcome}): {}", e.content)
             })
             .collect()
+    }
+
+    /// Skill-mining retrieval (flag `PX_SKILL_MINING_USE`, default OFF — mirrors the write-side
+    /// `PX_SKILL_MINING` gate on `mine_procedural_skill_from_trajectory`; kept separately-gated so
+    /// mining and using mined skills can each be A/B'd independently, and so `--repo-fix-bench`'s
+    /// historical numbers stay comparable unless BOTH are explicitly turned on). Embeds the task
+    /// description, finds nearby mined skills by cosine similarity, filters to ones that have
+    /// actually proven useful (quality_score), and caches up to `MAX_INJECTED` for
+    /// `build_context_parts` (which cannot itself be async) to inject. Called once per task.
+    async fn prepare_mined_skill_context(&self, task_desc: &str) {
+        const K: usize = 3;
+        const MIN_SIMILARITY: f32 = 0.5;
+        const MIN_QUALITY: f32 = 0.5;
+        const MAX_INJECTED: usize = 2;
+        if std::env::var("PX_SKILL_MINING_USE").is_err() {
+            return;
+        }
+        let Ok(query_vec) = self.ollama.embed(task_desc).await else {
+            return;
+        };
+        let Ok(hits) = self.memory.embeddings.top_k("procedural", &query_vec, K) else {
+            return;
+        };
+        let names = select_mined_skills(
+            &hits,
+            |name| {
+                self.memory
+                    .procedural
+                    .get_by_name(name)
+                    .ok()
+                    .flatten()
+                    .map(|e| e.quality_score())
+            },
+            MIN_SIMILARITY,
+            MIN_QUALITY,
+            MAX_INJECTED,
+        );
+        if names.is_empty() {
+            return;
+        }
+        let mut blocks = Vec::new();
+        for name in &names {
+            if let Ok(Some(entry)) = self.memory.procedural.get_by_name(name) {
+                blocks.push(format!("### {}\n{}", entry.name, entry.skill_body));
+            }
+        }
+        if blocks.is_empty() {
+            return;
+        }
+        if let Ok(mut ctx) = self.mined_skill_context.lock() {
+            *ctx = format!("<learned-skills>\n{}\n</learned-skills>", blocks.join("\n\n"));
+        }
+        info!("skill-mining: injected {} mined skill(s): {:?}", names.len(), names);
+        if let Ok(mut n) = self.injected_skill_names.lock() {
+            *n = names;
+        }
+    }
+
+    /// Close the quality-score feedback loop for any skills injected via `prepare_mined_skill_context`
+    /// this task: `record_outcome` updates each entry's running `verification_score`
+    /// (EvolveR-style, `(succeeded+1)/(used+2)`), which is exactly what `list_by_quality`/the
+    /// `MIN_QUALITY` filter in `prepare_mined_skill_context` reads on the next task. No-ops if
+    /// nothing was injected (i.e. `PX_SKILL_MINING_USE` was off).
+    fn record_injected_skill_outcomes(&self, success: bool) {
+        let names = match self.injected_skill_names.lock() {
+            Ok(n) if !n.is_empty() => n.clone(),
+            _ => return,
+        };
+        for name in names {
+            if let Err(e) = self.memory.procedural.record_outcome(&name, success) {
+                warn!("skill-mining: failed to record outcome for '{name}': {e}");
+            }
+        }
     }
 
     /// Behavior-keyed retrieval (flag `PROFESSOR_X_BEHAVIOR_RETRIEVAL`, default OFF). Compute the
@@ -3044,6 +3146,98 @@ impl ReactLoop {
         }
     }
 
+    /// Hermes-Agent-inspired skill mining (see docs/research/2026-08-14-harness-competitive-audit.md):
+    /// after a VERIFIED-correct trajectory, ask the model whether it represents a genuinely reusable
+    /// procedure distinct from what's already stored, and if so persist it to `memory.procedural` for
+    /// future retrieval (see `build_context_parts`). Gated behind `PX_SKILL_MINING=1` — OFF by default
+    /// so it never silently changes cost/behavior on `--repo-fix-bench` (never change the ruler
+    /// mid-gate). Same caller-gating contract as `collect_trajectory`: only call after independent
+    /// verification, never on a bare agent `finish` claim.
+    pub(crate) async fn mine_procedural_skill_from_trajectory(
+        ollama: &Arc<OllamaClient>,
+        memory: &Arc<MemoryManager>,
+        task: &TaskNode,
+    ) {
+        if std::env::var("PX_SKILL_MINING").is_err() {
+            return;
+        }
+        if task.steps.len() < 2 || task.steps.len() > 30 {
+            return; // too trivial or too thrashy to generalize (mirrors distill/curate.py bounds)
+        }
+        let existing = match memory.procedural.list_by_quality(0, 20) {
+            Ok(entries) => entries,
+            Err(e) => {
+                warn!("skill-mining: failed to list existing skills: {e}");
+                Vec::new()
+            }
+        };
+        let existing_block = if existing.is_empty() {
+            "(none yet)".to_string()
+        } else {
+            existing
+                .iter()
+                .map(|e| format!("- {}: {}", e.name, e.description))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let steps_block = task
+            .steps
+            .iter()
+            .map(|s| format!("Thought: {}\nAction: {}", s.thought, s.action.tool_name))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let system = "You extract REUSABLE skills from a coding agent's verified-successful \
+            trajectories. A skill is worth extracting only if the same procedure would help on \
+            OTHER, different tasks — not if it's specific to this one task's exact files/bug. If \
+            this trajectory doesn't teach a new generalizable procedure (or duplicates one already \
+            listed), output exactly the single word NONE. Otherwise output exactly:\n\
+            NAME: <kebab-case-name, lowercase letters/digits/hyphens only>\n\
+            DESCRIPTION: <one line, when to use this skill>\n\
+            PROCEDURE:\n<a short markdown procedure a weak local model can follow>";
+        let prompt = format!(
+            "EXISTING SKILLS (do not duplicate):\n{existing_block}\n\n\
+             VERIFIED-SUCCESSFUL TRAJECTORY:\nTask: {}\n{steps_block}\n\n\
+             Extract a reusable skill, or output NONE:",
+            task.description
+        );
+        let resp = match ollama
+            .generate(&prompt, Some(system), Some(ModelOptions::for_reflection()))
+            .await
+        {
+            Ok(r) => r,
+            Err(e) => {
+                warn!("skill-mining: proposal call failed: {e}");
+                return;
+            }
+        };
+        let (_, text) = resp.split_thinking();
+        let Some((name, description, body)) = parse_mined_skill(&text) else {
+            return;
+        };
+        if crate::toolbridge::skill_loader::validate_skill_name(&name).is_err() {
+            warn!("skill-mining: model proposed an invalid skill name '{name}', dropping");
+            return;
+        }
+        let entry = crate::memd::procedural::ProceduralEntry::new(
+            name.clone(),
+            description.clone(),
+            body,
+        );
+        if let Err(e) = memory.procedural.upsert(&entry) {
+            warn!("skill-mining: failed to persist mined skill '{name}': {e}");
+            return;
+        }
+        let _ = crate::embeddings::embed_and_store(
+            ollama,
+            &memory.embeddings,
+            "procedural",
+            &name,
+            &description,
+        )
+        .await;
+        info!("skill-mining: mined new skill '{name}' from a verified trajectory");
+    }
+
     async fn write_episodic(&self, task: &TaskNode, success: bool, predicted_success: f32) {
         // Seed 1 (oscillatory / predictive coding): encoding depth scales with
         // SURPRISE, not a flat success/failure value. The brain encodes
@@ -3190,6 +3384,54 @@ fn tool_specs() -> Vec<ToolSpec> {
             obj(json!({"reason": {"type": "string"}}), json!(["reason"])),
         ),
     ]
+}
+
+/// Parse a mined-skill proposal from `mine_procedural_skill_from_trajectory`. Returns `None` for an
+/// explicit "NONE" or malformed output — a pure function so it's unit-testable without a live model.
+fn parse_mined_skill(text: &str) -> Option<(String, String, String)> {
+    let text = text.trim();
+    if text.len() < 8 || text.to_lowercase().starts_with("none") {
+        return None;
+    }
+    let name = text
+        .lines()
+        .find_map(|l| l.strip_prefix("NAME:"))
+        .map(|s| s.trim().to_lowercase())?;
+    let description = text
+        .lines()
+        .find_map(|l| l.strip_prefix("DESCRIPTION:"))
+        .map(|s| s.trim().to_string())?;
+    let body = text.split_once("PROCEDURE:")?.1.trim().to_string();
+    if name.is_empty() || description.is_empty() || body.len() < 20 {
+        return None;
+    }
+    Some((name, description, body))
+}
+
+/// Pure selection logic for mined-skill injection: given `(name, similarity)` hits and a quality
+/// lookup, pick up to `max_injected` names that clear BOTH the similarity and quality thresholds, in
+/// hit order. Separated from the embedding/DB I/O in `prepare_mined_skill_context` so it's
+/// unit-testable without a live model or database.
+fn select_mined_skills(
+    hits: &[(String, f32)],
+    quality_of: impl Fn(&str) -> Option<f32>,
+    min_similarity: f32,
+    min_quality: f32,
+    max_injected: usize,
+) -> Vec<String> {
+    let mut chosen = Vec::new();
+    for (name, similarity) in hits {
+        if chosen.len() >= max_injected {
+            break;
+        }
+        if *similarity < min_similarity {
+            continue;
+        }
+        if quality_of(name).map(|q| q >= min_quality).unwrap_or(false) {
+            chosen.push(name.clone());
+        }
+    }
+    chosen
 }
 
 fn parse_react_step(text: &str) -> Option<ParsedStep> {
@@ -4446,9 +4688,10 @@ mod tests {
         deterministic_verifier_finish_answer, duplicate_action_guidance,
         duplicate_action_retry_allowed, edit_required_synthesis_guidance, edit_task_protocol,
         effective_memory_ceiling, finish_answer_from_params, has_successful_file_mutation,
-        heuristic_self_prediction, is_file_mutation_tool, normalize_action, parse_react_step,
-        predict_success_from_ice, repeated_failure_block_observation, retry_monitor_key,
-        run_verifier_command, should_force_synthesis, should_forfeit_after_synthesis,
+        heuristic_self_prediction, is_file_mutation_tool, normalize_action, parse_mined_skill,
+        parse_react_step, predict_success_from_ice, repeated_failure_block_observation,
+        retry_monitor_key, run_verifier_command, select_mined_skills, should_force_synthesis,
+        should_forfeit_after_synthesis,
         successful_observation_summary, synthesis_blocked_by_verifier, task_requires_file_edit,
         task_target_file_path, traceback_file_line, try_python_verifier_repair,
         verifier_failed_observation, verifier_failed_since_latest_file_mutation,
@@ -4479,6 +4722,76 @@ mod tests {
     #[test]
     fn override_equal_to_lcap_is_identity() {
         assert_eq!(effective_memory_ceiling(8192, Some(8192)), 8192);
+    }
+
+    #[test]
+    fn parse_mined_skill_extracts_well_formed_triple() {
+        let text = "NAME: read-before-write\n\
+                     DESCRIPTION: Always read a file before editing it.\n\
+                     PROCEDURE:\n1. fs.read the target file\n2. Make one minimal edit\n3. Verify";
+        let (name, description, body) = parse_mined_skill(text).expect("should parse");
+        assert_eq!(name, "read-before-write");
+        assert_eq!(description, "Always read a file before editing it.");
+        assert!(body.contains("fs.read the target file"));
+    }
+
+    #[test]
+    fn parse_mined_skill_rejects_none() {
+        assert!(parse_mined_skill("NONE").is_none());
+        assert!(parse_mined_skill("  none  ").is_none());
+        assert!(parse_mined_skill("None, this trajectory is too task-specific.").is_none());
+    }
+
+    #[test]
+    fn parse_mined_skill_rejects_malformed_output() {
+        assert!(parse_mined_skill("").is_none());
+        assert!(parse_mined_skill("just some free-form chatter with no fields").is_none());
+        // missing PROCEDURE section
+        assert!(parse_mined_skill("NAME: foo\nDESCRIPTION: bar").is_none());
+        // body too short to be a real procedure
+        assert!(parse_mined_skill("NAME: foo\nDESCRIPTION: bar\nPROCEDURE:\nx").is_none());
+    }
+
+    #[test]
+    fn parse_mined_skill_lowercases_name() {
+        let text = "NAME: Read-Before-Write\nDESCRIPTION: d\nPROCEDURE:\nsome real procedure text";
+        let (name, _, _) = parse_mined_skill(text).unwrap();
+        assert_eq!(name, "read-before-write");
+    }
+
+    #[test]
+    fn select_mined_skills_filters_by_similarity_and_quality() {
+        let hits = vec![
+            ("high-quality-relevant".to_string(), 0.9),
+            ("low-similarity".to_string(), 0.2),
+            ("low-quality".to_string(), 0.8),
+        ];
+        let quality_of = |name: &str| match name {
+            "high-quality-relevant" => Some(0.9),
+            "low-similarity" => Some(0.9), // would pass quality, but similarity too low
+            "low-quality" => Some(0.1),    // similarity fine, quality too low
+            _ => None,
+        };
+        let chosen = select_mined_skills(&hits, quality_of, 0.5, 0.5, 10);
+        assert_eq!(chosen, vec!["high-quality-relevant".to_string()]);
+    }
+
+    #[test]
+    fn select_mined_skills_respects_max_injected_cap() {
+        let hits = vec![
+            ("a".to_string(), 0.9),
+            ("b".to_string(), 0.8),
+            ("c".to_string(), 0.7),
+        ];
+        let chosen = select_mined_skills(&hits, |_| Some(1.0), 0.0, 0.0, 2);
+        assert_eq!(chosen, vec!["a".to_string(), "b".to_string()]);
+    }
+
+    #[test]
+    fn select_mined_skills_empty_when_no_hits_qualify() {
+        let hits = vec![("a".to_string(), 0.3)];
+        let chosen = select_mined_skills(&hits, |_| Some(1.0), 0.5, 0.5, 10);
+        assert!(chosen.is_empty());
     }
 
     #[test]

@@ -1,0 +1,57 @@
+{
+  "run_id": "d653ec32-3ce8-482d-bb33-7db5dd408fa4",
+  "recorded_at": "2026-08-15T00:35:32.495527572+00:00",
+  "harness_commit": "38c061b",
+  "manifest_path": "scripts/benchmarks/repo_fix/tasks.json",
+  "model": "qwen3:8b-q4_K_M",
+  "passed": 3,
+  "ran": 3,
+  "pass_at_1": 1.0,
+  "tasks": [
+    {
+      "id": "fix_001",
+      "description": "In calc.py, the add(a, b) function returns a - b instead of a + b. Fix it so the tests pass.",
+      "setup": "scripts/benchmarks/repo_fix/fix_001",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-08-15/f3421561-3467-4ba1-9db0-a3d84b05e81b.json",
+      "localized_files": [],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fix_001/calc.py /tmp/px-repofix-fix_001-128330-44a968f8efd54a1a875961f56ed2422e/calc.py\n--- scripts/benchmarks/repo_fix/fix_001/calc.py\t2026-06-11 03:28:26.081959625 -0400\n+++ /tmp/px-repofix-fix_001-128330-44a968f8efd54a1a875961f56ed2422e/calc.py\t2026-08-14 20:35:15.342164675 -0400\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b"
+    },
+    {
+      "id": "fix_002",
+      "description": "In seq.py, last(xs) raises IndexError because it uses xs[len(xs)] (off by one). Fix it to return the last element.",
+      "setup": "scripts/benchmarks/repo_fix/fix_002",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-08-15/84f1b7be-9893-4a72-a262-795d8ae5cd49.json",
+      "localized_files": [],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fix_002/seq.py /tmp/px-repofix-fix_002-128330-b641789d7fc949039e2fd25e1ec80569/seq.py\n--- scripts/benchmarks/repo_fix/fix_002/seq.py\t2026-06-11 03:28:26.083654258 -0400\n+++ /tmp/px-repofix-fix_002-128330-b641789d7fc949039e2fd25e1ec80569/seq.py\t2026-08-14 20:35:23.664338934 -0400\n@@ -1,2 +1,2 @@\n def last(xs):\n-    return xs[len(xs)]\n+    return xs[-1]"
+    },
+    {
+      "id": "fix_003",
+      "description": "In mathx.py, double(x) computes x * 2 but never returns it (returns None). Add the missing return.",
+      "setup": "scripts/benchmarks/repo_fix/fix_003",
+      "verify_cmd": "python3 check.py",
+      "pre_exit": 1,
+      "post_exit": 0,
+      "expect_exit": 0,
+      "passed": true,
+      "made_edit": true,
+      "workdir": null,
+      "transcript_path": "artifacts/transcripts/2026-08-15/0bece0c9-78dd-443f-ad2b-ff900f474c97.json",
+      "localized_files": [],
+      "diff_summary": "diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.git' '--exclude=artifacts' '--exclude=target' scripts/benchmarks/repo_fix/fix_003/mathx.py /tmp/px-repofix-fix_003-128330-51fbfc361e1342369935693a0edfa5d5/mathx.py\n--- scripts/benchmarks/repo_fix/fix_003/mathx.py\t2026-06-11 03:28:26.085633805 -0400\n+++ /tmp/px-repofix-fix_003-128330-51fbfc361e1342369935693a0edfa5d5/mathx.py\t2026-08-14 20:35:32.281519426 -0400\n@@ -1,2 +1,2 @@\n def double(x):\n-    x * 2\n+    return x * 2"
+    }
+  ]
+}
